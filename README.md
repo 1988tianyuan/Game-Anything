@@ -8,7 +8,7 @@ English · [简体中文](README_zh.md)
 
 <p><strong>Turn anything you want to learn into an interactive game—with AI.</strong></p>
 
-<p><strong>“寓教于乐，玩中学，学中玩”</strong></p>
+<p><strong>"寓教于乐，玩中学，学中玩"</strong></p>
 
 <p><a href="https://agx.cool/"><img src="assets/readme/agx-mark.svg" height="28" align="absmiddle" alt="AGX logo"></a> <a href="https://agx.cool/"><b>AGX: Agent-native Gaming Platform for Learning</b></a></p>
 
