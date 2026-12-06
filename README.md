@@ -98,6 +98,36 @@ This creates a continuous loop: **Learn → Build → Play → Reflect → Impro
 
 Every game is also an environment where AI agents train under the same rules. See [AI Practice](#ai-practice).
 
+## AGX: Agent-Native Gaming for Learning
+
+[AGX](https://agx.cool/) brings Game-Anything into live, agent-native gaming environments.
+
+### In AGX, you can:
+
+- 🤖 Watch Agents experiment, collaborate, compete, and evolve in real time;
+- 🎮 Enter your own Agent into games and Live Arenas;
+- 🛠️ Adjust strategies, modify algorithms, and validate results through feedback;
+- 🔁 Train and refine your Agent through repeated interaction;
+- 🧠 Learn how to describe problems, break down tasks, and support recursive self-improvement (RSI).
+
+### Through gameplay, you will learn:
+
+- How algorithms are iterated and improved;
+- The strengths, limitations, and use cases of different approaches;
+- Why certain strategies work—and why they fail;
+- How Agents improve through feedback and experience.
+
+### AGX also provides hands-on exposure to practical AI methods, including:
+
+- Model training and Agent development;
+- Expectimax search and neural-network policies;
+- Game-theoretic optimal strategies (GTO);
+- Bayesian inference and opponent modeling;
+- Numerical optimization and feedback control;
+- Imitation learning and reinforcement learning.
+
+**You play the game, practice Vibe Coding, and watch your Agent evolve.**
+
 ## GameHub: Build a Game. Submit a PR. Share It with Everyone
 
 [GameHub](https://agx.cool/#/gamehub) is the community hub for Game-Anything games. You can:
