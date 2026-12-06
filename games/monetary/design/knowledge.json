@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "player": "Adults who read the news but have never set an interest rate.",
+  "goal": "Set the policy rate and the forward guidance from the inflation forecast (a Taylor-type rule), look through short energy spikes while expectations hold, and act ahead of the policy lag, so inflation lands near 2% without a recession or a loss of trust.",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "Set the policy rate near the neutral real rate plus inflation, plus half the inflation gap from the 2% target and half the output gap: raise it more than one-for-one when inflation rises, and cut when the economy runs below potential.",
+      "source": "John B. Taylor (1993), \"Discretion versus policy rules in practice\", Carnegie-Rochester Conference Series on Public Policy 39: 195-214, eq. (1) r = p + .5y + .5(p - 2) + 2 on p. 202 (scan opened 2026-12-02) · https://web.stanford.edu/~johntayl/Onlinepaperscombinedbyyear/1993/Discretion_versus_Policy_Rules_in_Practice.pdf ; Board of Governors of the Federal Reserve System, \"Policy Rules and How Policymakers Use Them\" (Taylor (1993) rule with 0.5 coefficients on the inflation gap and the output gap, opened 2026-12-02) · https://www.federalreserve.gov/monetarypolicy/policy-rules-and-how-policymakers-use-them.htm",
+      "boundary": "simplified",
+      "boundaryNote": "One meeting stands for one month and a year of twelve meetings is compressed. The rule is applied to a two-meeting-ahead forecast of core inflation and the output gap (a forecast-based variant, not Taylor's backward four-quarter average), with r* = 2% and rates moved in 0.25-point steps between 0% and 12%. The economy is a three-equation teaching model (IS curve, expectations-augmented Phillips curve, adaptive-anchored expectations) with made-up coefficients; it is not calibrated to any country.",
+      "misconception": "Inflation is high, so any hike is enough; or the economy is fine, so leaving the rate where it is is always safe.",
+      "misconceptionSource": "Design hypothesis; Taylor (1993) p. 202 notes the rule raises the rate when inflation rises above target, which a timid or frozen policy fails to do.",
+      "dependsOn": [],
+      "mechanic": "Each meeting the chair stamps a move (cut 0.5, cut 0.25, hold, hike 0.25, hike 0.5). The real rate that reaches the street two to three meetings later drives the output gap, which drives core inflation. A rate far from the rule lets inflation or unemployment run past the year-end bands or the 8.5% crisis lines.",
+      "verification": "game/rules.js taylor(S) and tags(): a move that brings the rate closer to taylor(S) is K1:follow; a move away while more than 0.5 off, or a hold while at least 1 point off, is K1:violate.",
+      "jurisdiction": "Generic inflation-targeting central bank with a 2% target, fictional city",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "statement": "Monetary policy works with long and variable lags, so steer by where inflation is heading, not by this month's print: keep hiking after the forecast has turned and you overshoot into a slump; wait for the print to fall before easing and you are late.",
+      "source": "European Central Bank, \"Transmission mechanism of monetary policy\": \"The transmission mechanism is characterised by long, variable and uncertain time lags\" (opened 2026-12-02) · https://www.ecb.europa.eu/mopo/intro/transmission/html/index.en.html",
+      "boundary": "simplified",
+      "boundaryNote": "Real lags run to a year or more and vary; here a rate change reaches demand after two to three monthly meetings (the average of the real rates three and four meetings back), always the same length, and is shown as balloons drifting from the bank to the factories.",
+      "misconception": "Respond to the latest headline number: hike harder while inflation is still high even though tightening already in the pipeline will bring it down.",
+      "misconceptionSource": "Design hypothesis, following the ECB transmission page: with long lags, a policy that reacts only to current prints acts too late.",
+      "dependsOn": ["K1"],
+      "mechanic": "Earlier moves are still in flight (balloons on the way to town, listed in the observation's pipe). Chasing a hot print with a hike that lands above the rule, or holding a hike in place after the forecast has already fallen below the current rate, lets the delayed real rate push the economy past the target band later.",
+      "verification": "game/rules.js tags(): chase (hike while the print is >0.5 above 2% and the new rate is above taylor+0.25, or the mirror for cuts) or late (no cut while the print is still hot but taylor is at least 0.5 below the rate, or the mirror) is K2:violate; a move that closes the gap to the rule while the print is far from 2% is K2:follow. Probe: misconception K2 wins 2/12 versus informed 12/12.",
+      "jurisdiction": "Generic inflation-targeting central bank, fictional city",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "statement": "A short, one-off energy-price spike can be looked through while inflation expectations stay anchored: core inflation, not the headline jump, guides the rate; it is the large or persistent shock that calls for action.",
+      "source": "Christine Lagarde, \"Navigating energy shocks: risks and policy responses\", keynote at The ECB and Its Watchers, 25 March 2026: \"Small, one-off and short-lived supply shocks can be looked through\" and \"large, sustained deviations call for forceful monetary policy action\" (opened 2026-12-02) · https://ecb.europa.eu/press/key/date/2026/html/ecb.sp260325~ac2916a211.en.html ; ECB, \"Transmission mechanism of monetary policy\": \"A central bank with a high degree of credibility firmly anchors expectations of price stability\" · https://www.ecb.europa.eu/mopo/intro/transmission/html/index.en.html",
+      "boundary": "simplified",
+      "boundaryNote": "The oil shock is a two-month jump in the energy component that halves every month and also dents demand slightly; whether it is 'anchored' is a simple test (expectations within 0.8 point of 2% and trust at least 50). Real look-through judgements also weigh wage bargaining and second-round effects that the model folds into one expectations equation.",
+      "misconception": "Headline inflation jumped on oil, so hike hard right now.",
+      "misconceptionSource": "Design hypothesis; the Lagarde 2026 keynote names the opposite case (small one-off shocks) as the one to look through.",
+      "dependsOn": ["K1"],
+      "mechanic": "During the oil months the headline gauge leaps while core barely moves. Hiking above the rule then deepens the slump that follows; holding or moving toward the rule rides it out, as long as trust keeps expectations near 2%.",
+      "verification": "game/rules.js tags(): while energy > 0.75 and expectations are anchored, a hike that lands above taylor is K3:violate and a hold or cut that stays at or above taylor-0.25 is K3:follow. Probe: misconception K3 wins 6/12 versus informed 12/12 (offered in 10-12 of 12 informed games).",
+      "jurisdiction": "Generic inflation-targeting central bank, fictional city",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K4",
+      "kind": "skill",
+      "statement": "There is no lasting trade-off between inflation and unemployment: cutting rates to buy jobs when the economy is already at or above potential only raises inflation and then inflation expectations, which later costs more jobs to undo.",
+      "source": "Milton Friedman (1968), \"The Role of Monetary Policy\", American Economic Review 58(1): 1-17 (natural rate of unemployment; bibliographic reference, page not opened in this session); Board of Governors of the Federal Reserve System, \"Monetary Policy: What Are Its Goals? How Does It Work?\": \"the maximum level of employment is largely determined by nonmonetary factors\" (opened 2026-12-02) · https://www.federalreserve.gov/monetarypolicy/monetary-policy-what-are-its-goals-how-does-it-work.htm",
+      "boundary": "simplified",
+      "boundaryNote": "Unemployment is read off the output gap with a fixed Okun coefficient (0.5) around a natural rate of 4.5%; the Phillips curve is linear. Real natural rates are unobserved and move.",
+      "misconception": "Unemployment could always be lower, so a cut during a boom is a free gift to workers.",
+      "misconceptionSource": "Design hypothesis, the short-run Phillips-curve reading that Friedman (1968) argues against.",
+      "dependsOn": ["K1"],
+      "mechanic": "In the boom months the minister and the dove press for a cut. Cutting while the output gap is near or above zero and core is at or above 2% pushes core up, unanchors expectations and drains trust.",
+      "verification": "game/rules.js tags(): a cut while gap >= -0.2 and core >= 2 is K4:violate. Probe: misconception K4 wins 0/12 versus informed 12/12.",
+      "jurisdiction": "Generic inflation-targeting central bank, fictional city",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K5",
+      "kind": "skill",
+      "statement": "Forward guidance moves expectations only while it is credible: say what the outlook calls for, and then do what you said; a broken promise costs trust, and with less trust expectations drift with every price shock.",
+      "source": "European Central Bank, \"What is forward guidance?\" (guidance is \"providing information about its future monetary policy intentions\" and must stay \"consistent with the Governing Council's assessment\" of the outlook; opened 2026-12-02) · https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me/html/what-is-forward_guidance.en.html ; ECB, \"Transmission mechanism of monetary policy\" on credibility anchoring expectations · https://www.ecb.europa.eu/mopo/intro/transmission/html/index.en.html",
+      "boundary": "simplified",
+      "boundaryNote": "Guidance is one of three press-conference lines (tighten, steady, ease) or no comment. Trust is a single 0-100 score: a broken promise costs 15, a kept one earns 4. Trust sets how strongly expectations are pulled back to 2% each month.",
+      "misconception": "Talk is cheap: promise whatever calms the room today and decide next month.",
+      "misconceptionSource": "Design hypothesis based on the ECB explainer's requirement that guidance stay consistent with the outlook.",
+      "dependsOn": ["K1"],
+      "mechanic": "After each decision the chair answers the press. Guidance in the direction the rule implies nudges expectations; the next decision is checked against it, and breaking it costs trust shown on the TRUST gauge (and previewed on the stamps).",
+      "verification": "game/rules.js tags(): in the press stage, guidance equal to the direction taylor implies is K5:follow and a non-steady mismatch is K5:violate; in the decide stage, moving against the promise is K5:violate; decide() applies -15 trust for a broken promise. Probe: misconception K5 wins 0/12 versus informed 12/12.",
+      "jurisdiction": "Generic inflation-targeting central bank, fictional city",
+      "asOf": "2026-12-02"
+    }
+  ]
+}

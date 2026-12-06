@@ -1,0 +1,830 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "morning",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1",
+        "K2"
+      ],
+      "newConcepts": [
+        "meaning slot + sound slot",
+        "the 青 family: one sound, many meanings"
+      ],
+      "goal": "Morning lesson: serve the 青 and 包 families; mistakes cost no lantern.",
+      "minutes": 2
+    },
+    {
+      "id": "noon",
+      "kind": "practise",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1",
+        "K2"
+      ],
+      "newConcepts": [
+        "four sound families on the rack",
+        "sound drift (工 gōng → 红 hóng)"
+      ],
+      "goal": "Lunch rush: each unhappy customer dims one lantern of five.",
+      "minutes": 2
+    },
+    {
+      "id": "dusk",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K3",
+        "K1"
+      ],
+      "newConcepts": [
+        "meaning compounds with no sound part"
+      ],
+      "goal": "Dusk lesson: build 休 and 明 from two meanings; mistakes cost no lantern.",
+      "minutes": 1.5
+    },
+    {
+      "id": "evening",
+      "kind": "twist",
+      "intendedDifficulty": 3,
+      "rules": [
+        "K1",
+        "K3",
+        "K2"
+      ],
+      "newConcepts": [
+        "sound and meaning-compound orders mixed on one rack"
+      ],
+      "goal": "Lantern hour: compounds and sound-part orders mixed; reach the goal.",
+      "minutes": 2.5
+    }
+  ],
+  "mortalityCohorts": [
+    {
+      "beat": "noon",
+      "routes": [
+        {
+          "seed": 3001,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-eye",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3018,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3035,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3052,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-sun",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3069,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-sun",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3086,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-sun",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3103,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-heart",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3120,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3137,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3154,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-water",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3171,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing"
+          ]
+        },
+        {
+          "seed": 3188,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing"
+          ]
+        }
+      ]
+    },
+    {
+      "beat": "dusk",
+      "routes": [
+        {
+          "seed": 3001,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-eye",
+            "b-qing",
+            "a-silk",
+            "b-fang",
+            "a-cloth",
+            "b-bao",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-food",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3018,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-gong",
+            "a-hand",
+            "b-bao",
+            "a-food",
+            "b-bao",
+            "a-cloth",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3035,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-food",
+            "b-bao",
+            "a-woman",
+            "b-ma",
+            "a-silk",
+            "b-gong",
+            "a-fire",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3052,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-fire",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-hand",
+            "b-gong",
+            "a-foot",
+            "b-bao",
+            "a-cloth",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3069,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-sun",
+            "b-qing",
+            "a-hand",
+            "b-bao",
+            "a-cloth",
+            "b-bao",
+            "a-grass",
+            "b-fang",
+            "a-foot",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3086,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-woman",
+            "b-ma",
+            "a-grass",
+            "b-bao",
+            "a-silk",
+            "b-fang",
+            "a-silk",
+            "b-gong"
+          ]
+        },
+        {
+          "seed": 3103,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-food",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-grass",
+            "b-fang"
+          ]
+        },
+        {
+          "seed": 3120,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-foot",
+            "b-bao",
+            "a-grass",
+            "b-fang",
+            "a-silk",
+            "b-gong",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma"
+          ]
+        },
+        {
+          "seed": 3137,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-grass",
+            "b-fang",
+            "a-woman",
+            "b-ma",
+            "a-fire",
+            "b-bao",
+            "a-foot",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3154,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-food",
+            "b-bao",
+            "a-silk",
+            "b-fang",
+            "a-silk",
+            "b-gong",
+            "a-grass",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3171,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-silk",
+            "b-fang",
+            "a-foot",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-grass",
+            "b-bao"
+          ]
+        },
+        {
+          "seed": 3188,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-silk",
+            "b-gong",
+            "a-woman",
+            "b-ma",
+            "a-fire",
+            "b-bao",
+            "a-cloth",
+            "b-bao"
+          ]
+        }
+      ]
+    },
+    {
+      "beat": "evening",
+      "routes": [
+        {
+          "seed": 3001,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-eye",
+            "b-qing",
+            "a-silk",
+            "b-fang",
+            "a-cloth",
+            "b-bao",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-food",
+            "b-bao",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3018,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-gong",
+            "a-hand",
+            "b-bao",
+            "a-food",
+            "b-bao",
+            "a-cloth",
+            "b-bao",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        },
+        {
+          "seed": 3035,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-food",
+            "b-bao",
+            "a-woman",
+            "b-ma",
+            "a-silk",
+            "b-gong",
+            "a-fire",
+            "b-bao",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        },
+        {
+          "seed": 3052,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-fire",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-hand",
+            "b-gong",
+            "a-foot",
+            "b-bao",
+            "a-cloth",
+            "b-bao",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3069,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-sun",
+            "b-qing",
+            "a-hand",
+            "b-bao",
+            "a-cloth",
+            "b-bao",
+            "a-grass",
+            "b-fang",
+            "a-foot",
+            "b-bao",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3086,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-woman",
+            "b-ma",
+            "a-grass",
+            "b-bao",
+            "a-silk",
+            "b-fang",
+            "a-silk",
+            "b-gong",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3103,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-food",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-grass",
+            "b-fang",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3120,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-rice",
+            "b-qing",
+            "a-foot",
+            "b-bao",
+            "a-grass",
+            "b-fang",
+            "a-silk",
+            "b-gong",
+            "a-hand",
+            "b-fang",
+            "a-hand",
+            "b-bao",
+            "a-hand",
+            "b-ma",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        },
+        {
+          "seed": 3137,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-heart",
+            "b-qing",
+            "a-eye",
+            "b-qing",
+            "a-grass",
+            "b-fang",
+            "a-woman",
+            "b-ma",
+            "a-fire",
+            "b-bao",
+            "a-foot",
+            "b-bao",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        },
+        {
+          "seed": 3154,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-sun",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-food",
+            "b-bao",
+            "a-silk",
+            "b-fang",
+            "a-silk",
+            "b-gong",
+            "a-grass",
+            "b-bao",
+            "a-person",
+            "b-tree",
+            "a-sun",
+            "b-moon"
+          ]
+        },
+        {
+          "seed": 3171,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-speech",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-silk",
+            "b-fang",
+            "a-foot",
+            "b-bao",
+            "a-hand",
+            "b-bao",
+            "a-grass",
+            "b-bao",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        },
+        {
+          "seed": 3188,
+          "actions": [
+            "a-water",
+            "b-qing",
+            "a-heart",
+            "b-qing",
+            "a-water",
+            "b-bao",
+            "a-rice",
+            "b-qing",
+            "a-silk",
+            "b-gong",
+            "a-woman",
+            "b-ma",
+            "a-fire",
+            "b-bao",
+            "a-cloth",
+            "b-bao",
+            "a-sun",
+            "b-moon",
+            "a-person",
+            "b-tree"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "id": "orbit",
+  "title": "Space Courier",
+  "tagline": "Haul cargo between stations on a thimble of fuel: plan each burn and watch the ellipse play out.",
+  "knowledgeGoal": "Plan two-body orbital transfers: size burns for two-burn tangent transfers with the vis-viva equation, leave at the phase window, drop to a lower orbit to catch up, and keep the low point above the atmosphere, all on a rocket-equation fuel budget.",
+  "genre": "orbital delivery puzzle",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deadline": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "vx": {
+          "type": "number"
+        },
+        "vy": {
+          "type": "number"
+        },
+        "fuel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cargo": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetRadius": {
+          "type": "number",
+          "minimum": 6000,
+          "maximum": 21000
+        },
+        "targetAngle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6.2832
+        },
+        "legsDone": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legsTotal": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "retroAllowed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "actionSpace": {
+      "coast": {},
+      "warp": {},
+      "burn-pro-200": {},
+      "burn-pro-50": {},
+      "burn-pro-10": {},
+      "burn-retro-200": {},
+      "burn-retro-50": {},
+      "burn-retro-10": {},
+      "dock": {}
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "orbital-transfer-planning",
+        "description": "Plan impulsive burns in two-body orbits: wait for the phase window, size burns for two-burn tangent transfers with vis-viva, catch stations on the same orbit by dropping lower, all on a propellant budget set by the rocket equation and a delivery deadline.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "fuelSaved",
+            "dvUsed"
+          ]
+        },
+        "leakCheck": "Vary the cargo and fuel margin of contracts not yet issued, the reset seed and the kernel RNG while keeping the current contract and orbits fixed."
+      }
+    ]
+  },
+  "engine": "plain",
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "space-age-poster",
+    "stylisation": "1960s space-age travel poster: five flat inks, screen-print grain, halftone shading, condensed type, hard offset shadows.",
+    "palette": [
+      "#1E3346",
+      "#F2E3C2",
+      "#E0592A",
+      "#EDB23C",
+      "#2F8C86"
+    ],
+    "camera": "Tilted orbital plane around a poster Earth, crew portholes in the lower corners.",
+    "conceit": "Space-age poster"
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "domain": "orbital mechanics",
+  "onboarding": {
+    "firstAction": "burn-pro-200"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "delivering cargo between space stations",
+        "orbital delivery",
+        "flying a cargo tug in orbit",
+        "space cargo delivery game"
+      ],
+      "goal": [
+        "deliver the cargo to Mustard",
+        "deliver 630 kg to Mustard",
+        "deliver cargo to Mustard station"
+      ],
+      "firstAction": [
+        "burn +200",
+        "200",
+        "speed up 200",
+        "burn 200"
+      ],
+      "confirmed": [
+        "the orbit stretched",
+        "the high point went up",
+        "orbit stretched"
+      ],
+      "nextAction": [
+        "burn +50",
+        "50",
+        "speed up 50",
+        "burn 50 more"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "在空间站之间送货",
+        "太空送货",
+        "开拖船在轨道上送货"
+      ],
+      "goal": [
+        "把货送到芥末站",
+        "把630公斤货送到芥末站"
+      ],
+      "firstAction": [
+        "加速200",
+        "200",
+        "点火200"
+      ],
+      "confirmed": [
+        "轨道拉长了",
+        "最高点升高了"
+      ],
+      "nextAction": [
+        "再加速50",
+        "50",
+        "加速50"
+      ]
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "burn",
+        "seed": 1,
+        "prefix": [],
+        "action": "burn-pro-200"
+      },
+      {
+        "id": "burn-trim",
+        "seed": 1,
+        "prefix": [
+          "burn-pro-200"
+        ],
+        "action": "burn-pro-50"
+      },
+      {
+        "id": "burn-fine",
+        "seed": 1,
+        "prefix": [
+          "burn-pro-200",
+          "burn-pro-50"
+        ],
+        "action": "burn-pro-10"
+      }
+    ]
+  },
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/fonts/barlow-condensed-700.woff2"
+    ]
+  },
+  "workflow": "management-sim",
+  "catalogue": {
+    "setting": "low-earth-orbit-stations",
+    "era": "space-age-1960s",
+    "coreVerb": "time-and-size-burns",
+    "layout": "tilted-orbital-plane-with-portholes",
+    "paletteFamily": "five-ink-screen-print"
+  }
+}

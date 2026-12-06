@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "goal": "Choose dose size and timing so each patient's drug level stays inside the therapeutic window, accounting for drug still on board, loading doses for slow drugs and slower elimination with weak kidneys.",
+  "player": "A casual player with no pharmacology background who knows turn-based management games; also an RL agent reading the same observation.",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "Drug already in the blood adds to the next dose: with first-order elimination the level after a dose is the remaining level plus dose ÷ volume of distribution, so a dose given before the level has fallen pushes the peak higher (accumulation).",
+      "boundary": "simplified",
+      "boundaryNote": "One-compartment model with instantaneous IV bolus absorption and first-order elimination (k = ln2 ÷ t½), evaluated once per hour. Distribution phases, oral absorption, protein binding and inter-patient variability beyond weight and creatinine clearance are omitted. Drug names, windows and vial sizes are invented game values.",
+      "misconception": "Each dose is independent: if a regular dose was right an hour ago, the same dose is right now.",
+      "misconceptionSource": "hypothesised; Katzung ch. 3 (Holford) presents accumulation as the consequence of dosing at intervals shorter than about four half-lives, which is the situation this misconception ignores.",
+      "source": "Hallare J, Gerriets V. Elimination Half-Life of Drugs. StatPearls, 2025 (PMID 32119385, NBK554498): first-order elimination removes a constant fraction per unit time and 50% per half-life. Holford NHG, ch. 3 'Pharmacokinetics & Pharmacodynamics: Rational Dosing & the Time Course of Drug Action', in Katzung BG, Basic & Clinical Pharmacology (accumulation and the accumulation factor).",
+      "dependsOn": [],
+      "mechanic": "Each bed's clay jar shows the level against the green window. A dose adds dose ÷ (Vd × weight) to whatever is still in the jar, then the hour drains it by e^(−k). Dosing while the jar is still high overflows the window (high mood, then a lost heart if it stays out or goes 1.5× over).",
+      "verification": "requirements.json R1 (rise and hourly decay match the formula), R3 (second regular dose one hour later overshoots), R4 (stacked loading doses cause a severe overdose and cost a heart); rules.js tags K1:violate when the dose alone fits but dose + remaining level exceeds the ceiling; ga verify --only groundTruth compares informed play with mis:K1."
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "statement": "A drug with a long half-life takes about four to five half-lives to reach steady state on maintenance doses alone; a loading dose (target concentration × volume of distribution) reaches the target at once.",
+      "boundary": "simplified",
+      "boundaryNote": "Loading dose = target level × Vd × weight with bioavailability 1 (IV). The 20 h half-life drug would need roughly four days of maintenance dosing to accumulate; the game compresses the cost of that delay into hearts lost each hour an acute patient stays under the window. Values are game tuning.",
+      "misconception": "Start every patient on the regular maintenance dose and let it build up; a big first dose is dangerous.",
+      "misconceptionSource": "hypothesised; Miniaci & Gupta (StatPearls, Loading Dose) discuss loading versus maintenance dosing errors (search-result excerpt, full text not read).",
+      "source": "Miniaci A, Gupta V. Loading Dose. StatPearls, 2023 (PMID 32491350, NBK557418): loading doses reach the therapeutic concentration quickly, are larger than maintenance doses and are usually given once. Wadhwa RR, Cascella M. Steady State Concentration. StatPearls, 2023 (PMID 31985925, NBK553132).",
+      "dependsOn": ["K1"],
+      "mechanic": "The acute patient on Cardolin (t½ 20 h) arrives at zero. The Loading vial puts the jar inside the window in one round; the Regular vial leaves it under the floor, and every hour under the floor a heart drops from the bed.",
+      "verification": "requirements.json R5 (loading dose lands in the window), R6 (regular dose leaves the acute patient under the window and costs a heart); rules.js tags K2:violate for doses that leave a slow-drug patient under the floor and for waiting while one is under; ga verify --only groundTruth compares informed play with mis:K2."
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "statement": "When creatinine clearance is low, a renally cleared drug is eliminated more slowly (k scales with (1 − fe) + fe × CrCl ÷ normal CrCl), so the dosing interval must be extended or the dose reduced to avoid accumulation.",
+      "boundary": "simplified",
+      "boundaryNote": "Dettli's linear relation between elimination rate and creatinine clearance with normal CrCl taken as 100 mL/min; fe is an invented game value per drug (Renomycin fe = 0.9). Creatinine clearance is shown directly instead of being estimated from serum creatinine (Cockcroft–Gault). No dialysis, no nonrenal compensation.",
+      "misconception": "Follow the standard order: give the regular dose every label interval, whatever the kidneys are doing.",
+      "misconceptionSource": "hypothesised; the FDA renal impairment guidance (2024) exists because labelled regimens need adjustment in impaired renal function.",
+      "source": "Dettli L. Drug dosage in renal disease. Clin Pharmacokinet 1976;1(2):126-134 (PMID 797495). Shahbaz H, Rout P, Gupta M. Creatinine Clearance. StatPearls, 2024 (PMID 31334948, NBK544228). FDA Guidance for Industry, Pharmacokinetics in Patients with Impaired Renal Function — Study Design, Data Analysis, and Impact on Dosing (March 2024).",
+      "dependsOn": ["K1"],
+      "mechanic": "The kidney patient's card shows kidneys at 20–35%. Their jar drains about a third as fast as the label says. Repeating the regular dose on the label's schedule stacks it over the window; waiting much longer between doses keeps it in.",
+      "verification": "requirements.json R7 (trough ÷ peak over one hour > 0.9 for Renomycin at CrCl < 50, versus e^(−ln2/3) ≈ 0.79 at normal kidneys); rules.js tags K3:violate for a regular or loading dose on the label schedule while the impaired patient is still in the window; ga verify --only groundTruth compares informed play with mis:K3."
+    },
+    {
+      "id": "K4",
+      "kind": "fact",
+      "statement": "One elimination half-life removes 50% of the drug present; after about four to five half-lives a drug is considered essentially eliminated, or, on repeated dosing, essentially at steady state.",
+      "boundary": "simplified",
+      "boundaryNote": "Shown as each card's 'halves every N h' and as the jar draining; the game does not ask the player to compute steady state.",
+      "misconception": "A drug leaves the body at a fixed amount per hour.",
+      "misconceptionSource": "hypothesised",
+      "source": "Hallare J, Gerriets V. Elimination Half-Life of Drugs. StatPearls, 2025 (PMID 32119385, NBK554498).",
+      "dependsOn": [],
+      "mechanic": "Every hour each jar drains by the same fraction, so a full jar drops by more than a nearly empty one.",
+      "verification": "requirements.json R2 (six hours without a dose halves a 6 h half-life drug's level)."
+    },
+    {
+      "id": "K5",
+      "kind": "fact",
+      "statement": "A narrow therapeutic window with a short half-life needs smaller, more frequent doses; a dose that is large relative to the window overshoots before it is cleared.",
+      "boundary": "simplified",
+      "boundaryNote": "The interval that keeps a drug inside a window is about t½ × log2(ceiling ÷ floor). Airaphylline's window (10–16, ratio 1.6) and 4 h half-life are invented values that make that interval under three hours.",
+      "misconception": "A bigger dose given less often is the same as small doses given often.",
+      "misconceptionSource": "hypothesised",
+      "source": "Holford NHG, ch. 3 in Katzung BG, Basic & Clinical Pharmacology (dosing interval, peak–trough fluctuation and the target concentration strategy).",
+      "dependsOn": ["K1"],
+      "mechanic": "The narrow-window patient (Airaphylline, t½ 4 h, band 10–16) arrives empty. The Loading vial (target × Vd) lands her at about 15, inside the band; a Small vial from zero leaves her near 2–3, under it. Once she is in the band, a Small vial whenever she nears the floor keeps her there; the Regular vial often overflows it. The arrival line and the ending lesson say this in that order (load first, then small and often); the 2026-12-03 blind playtest (qa/playtest-v2.json, P1) found the earlier 'Small doses, often' line misleading on arrival.",
+      "verification": "Covered by K1 tags on that bed (an overflowing dose is K1:violate) and by the informed and ablated arena policies."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "tool": "image_gen.imagegen",
+  "transparent_background": false,
+  "outputs": [
+    {
+      "prompt": "Generate landscape artwork with an exact 16:9 aspect ratio, 2048×1152 pixels preferred, minimum 1600×900. Compose for the wide frame, with breathing room between the dominant banked glider on the right and the small rival on the left.\n\nCreate luminous store-quality cover key art for the original browser soaring game Glide Home. The attached gameplay screenshot is a visual style reference only. Recreate the same flat-shaded, triangular low-poly world with a warm, muted, paper-like pastel finish. A patchwork valley below has sage green, butter yellow, lilac and ploughed terracotta fields, cone trees, a tiny village with coral and plum roofs, and a very small distant home airfield with a windsock at the far end of the valley. Long, soft cloud shadows cross the fields. Pastel sky bands transition from periwinkle above through lilac to peach near the horizon. A low golden late-afternoon sun glows on the left and gently rim-lights the wings.\n\nIn the right foreground, show the player's white engineless sailplane with teal wingtips, clean and realistic sailplane silhouette with very long slender wings, banked around 30 degrees in a climbing turn beneath a large growing faceted white cumulus with softly lilac undersides. A few rising sparkling motes suggest the thermal and exactly two small hawks circle beside it near the cloud. In the midground left, a smaller cream sailplane with coral wingtips flies fast and level toward the distance. Use a strong diagonal from lower left to upper right. Keep the entire top 28% calm and low-detail with soft banded sky only. Every cloud, sun, aircraft, bird and mote must be below this reserved title zone. Keep both complete aircraft clear of the bottom 12%. Full bleed. No text, letters, numbers, logos, UI, borders, watermark, or pure black anywhere.\n\nFraming precision takes priority. Leave the entire upper THIRD of the wide image as clean open sky across every column. Start the highest point of the hero cloud around 36% down the picture, with a visible sky margin above it. Center the player’s aircraft around 76% of the width and 64% of the height, leaving clear sky or landscape surrounding both tips. Keep its projected wingspan to about 40% of the canvas width. Set the horizon around 62% down and retain an ample patchwork foreground.",
+      "crop": {
+        "x": 4,
+        "y": 0,
+        "width": 1664,
+        "height": 936
+      },
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "sha256": "469d1f528400de5d5f7256ee69777d033cd43b0cbfa57c67369dd519bf913981"
+    },
+    {
+      "prompt": "Generate portrait artwork with an exact 3:4 aspect ratio, 1200×1600 pixels preferred, minimum 1050×1400. Recompose natively for portrait, with the complete foreground sailplane and both teal wingtips inside the frame, the small rival left of it, and a deep, receding valley below.\n\nCreate luminous store-quality cover key art for the original browser soaring game Glide Home. The attached gameplay screenshot is a visual style reference only. Recreate the same flat-shaded, triangular low-poly world with a warm, muted, paper-like pastel finish. A patchwork valley below has sage green, butter yellow, lilac and ploughed terracotta fields, cone trees, a tiny village with coral and plum roofs, and a very small distant home airfield with a windsock at the far end of the valley. Long, soft cloud shadows cross the fields. Pastel sky bands transition from periwinkle above through lilac to peach near the horizon. A low golden late-afternoon sun glows on the left and gently rim-lights the wings.\n\nIn the right foreground, show the player's white engineless sailplane with teal wingtips, clean and realistic sailplane silhouette with very long slender wings, banked around 30 degrees in a climbing turn beneath a large growing faceted white cumulus with softly lilac undersides. A few rising sparkling motes suggest the thermal and exactly two small hawks circle beside it near the cloud. In the midground left, a smaller cream sailplane with coral wingtips flies fast and level toward the distance. Use a strong diagonal from lower left to upper right. Keep the entire top 28% calm and low-detail with soft banded sky only. Every cloud, sun, aircraft, bird and mote must be below this reserved title zone. Keep both complete aircraft clear of the bottom 12%. Full bleed. No text, letters, numbers, logos, UI, borders, watermark, or pure black anywhere.",
+      "crop": {
+        "x": 15,
+        "y": 0,
+        "width": 1056,
+        "height": 1408
+      },
+      "pixel_size": {
+        "width": 1056,
+        "height": 1408
+      },
+      "sha256": "6a056806f194a6f04f38f123e6cfbe13f537bcfd0621bbb8c66dfd4a1de2c75d"
+    }
+  ],
+  "alternate_prompts": [
+    "Generate landscape artwork with an exact 16:9 aspect ratio, 2048×1152 pixels preferred, minimum 1600×900. Compose for the wide frame, with breathing room between the dominant banked glider on the right and the small rival on the left.\n\nCreate luminous store-quality cover key art for the original browser soaring game Glide Home. The attached gameplay screenshot is a visual style reference only. Recreate the same flat-shaded, triangular low-poly world with a warm, muted, paper-like pastel finish. A patchwork valley below has sage green, butter yellow, lilac and ploughed terracotta fields, cone trees, a tiny village with coral and plum roofs, and a very small distant home airfield with a windsock at the far end of the valley. Long, soft cloud shadows cross the fields. Pastel sky bands transition from periwinkle above through lilac to peach near the horizon. A low golden late-afternoon sun glows on the left and gently rim-lights the wings.\n\nIn the right foreground, show the player's white engineless sailplane with teal wingtips, clean and realistic sailplane silhouette with very long slender wings, banked around 30 degrees in a climbing turn beneath a large growing faceted white cumulus with softly lilac undersides. A few rising sparkling motes suggest the thermal and exactly two small hawks circle beside it near the cloud. In the midground left, a smaller cream sailplane with coral wingtips flies fast and level toward the distance. Use a strong diagonal from lower left to upper right. Keep the entire top 28% calm and low-detail with soft banded sky only. Every cloud, sun, aircraft, bird and mote must be below this reserved title zone. Keep both complete aircraft clear of the bottom 12%. Full bleed. No text, letters, numbers, logos, UI, borders, watermark, or pure black anywhere."
+  ]
+}

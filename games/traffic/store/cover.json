@@ -1,0 +1,15 @@
+{
+  "title": { "en": "Green Wave", "zh-CN": "一路绿灯" },
+  "entry": "game/index.html",
+  "font": { "stylePack": "low-poly-diorama" },
+  "colors": { "fill": ["#259050", "#1d6b3e"], "rim": "#fff4e0", "stroke": "#3a3138" },
+  "logo": {
+    "tilt": -3,
+    "box": { "16x9": [0.22, 0.05, 0.78, 0.27], "3x4": [0.08, 0.06, 0.92, 0.25] },
+    "scrim": 0.1
+  },
+  "keyart": {
+    "pitch": "Keep a growing voxel town moving through rush hour. Retime the cycle at the clock tower and the green split at each junction so every queue stays within its block.",
+    "scene": "The green wave: a platoon of voxel cars and a school bus sweeps through three green lights while the engineer cheers at her controller cabinet and a cross-street queue waits at red."
+  }
+}

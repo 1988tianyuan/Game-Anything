@@ -1,0 +1,367 @@
+{
+ "version": 1,
+ "sessionMinutes": 8,
+ "beats": [
+  {
+   "id": "pink",
+   "kind": "teach",
+   "intendedDifficulty": 1,
+   "rules": [
+    "K4",
+    "K5"
+   ],
+   "newConcepts": [
+    "pick and cross-pollinate",
+    "incomplete dominance"
+   ],
+   "goal": "Cross red Ruby with ivory Snow and hand a pink seedling to the florist. No deadline, no strikes.",
+   "minutes": 1
+  },
+  {
+   "id": "dwarf",
+   "kind": "practise",
+   "intendedDifficulty": 2,
+   "rules": [
+    "K1",
+    "K2",
+    "K5"
+   ],
+   "newConcepts": [
+    "hidden recessive carriers",
+    "selfing a carrier"
+   ],
+   "goal": "Bring out a short plant from tall carriers. No deadline and no strikes, but every week spent here is gone from the season.",
+   "minutes": 2
+  },
+  {
+   "id": "twins",
+   "kind": "practise",
+   "intendedDifficulty": 3,
+   "rules": [
+    "K3",
+    "K6"
+   ],
+   "newConcepts": [
+    "linkage phase on the label",
+    "deadline and strikes"
+   ],
+   "goal": "Self the double heterozygote whose phase holds the wanted alleles together.",
+   "minutes": 2
+  },
+  {
+   "id": "seed",
+   "kind": "climax",
+   "intendedDifficulty": 4,
+   "rules": [
+    "K2",
+    "K1"
+   ],
+   "newConcepts": [
+    "test cross and grow-out"
+   ],
+   "goal": "Raise a pure tall plant of the right colour and prove it with a test cross before selling it as seed.",
+   "minutes": 3
+  }
+ ],
+ "mortalityCohorts": [
+  {
+   "beat": "seed",
+   "routes": [
+    {
+     "seed": 1,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-2",
+      "pick-3",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-5",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 2,
+     "actions": [
+      "pick-0",
+      "cross-1",
+      "pick-2",
+      "deliver",
+      "pick-1",
+      "cross-2",
+      "pick-6",
+      "deliver",
+      "pick-1",
+      "self",
+      "pick-2",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 3,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "compost",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-5",
+      "compost",
+      "pick-6",
+      "compost",
+      "pick-0",
+      "cross-1",
+      "pick-4",
+      "deliver",
+      "pick-1",
+      "self",
+      "pick-1",
+      "self",
+      "pick-2",
+      "compost",
+      "pick-3",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-5",
+      "compost",
+      "pick-1",
+      "self",
+      "pick-2",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 4,
+     "actions": [
+      "pick-0",
+      "cross-1",
+      "pick-2",
+      "deliver",
+      "pick-1",
+      "cross-2",
+      "pick-5",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-4",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 5,
+     "actions": [
+      "pick-0",
+      "cross-1",
+      "pick-2",
+      "deliver",
+      "pick-1",
+      "cross-2",
+      "pick-4",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-0",
+      "self",
+      "pick-8",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 6,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-2",
+      "pick-3",
+      "compost",
+      "pick-0",
+      "cross-2",
+      "pick-9",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-0",
+      "self",
+      "pick-8",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 7,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-1",
+      "cross-2",
+      "pick-3",
+      "compost",
+      "pick-1",
+      "cross-2",
+      "pick-8",
+      "deliver",
+      "pick-1",
+      "self",
+      "pick-3",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 8,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-1",
+      "pick-6",
+      "deliver",
+      "pick-1",
+      "self",
+      "pick-1",
+      "self",
+      "pick-2",
+      "compost",
+      "pick-3",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-7",
+      "compost",
+      "pick-1",
+      "self",
+      "pick-2",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-7",
+      "compost",
+      "pick-8",
+      "compost",
+      "pick-1",
+      "self",
+      "pick-2",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-7",
+      "compost",
+      "pick-8",
+      "compost",
+      "pick-1",
+      "self",
+      "pick-7",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 9,
+     "actions": [
+      "pick-0",
+      "cross-1",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "compost",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "compost",
+      "pick-4",
+      "compost",
+      "pick-5",
+      "compost",
+      "pick-6",
+      "compost",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-0",
+      "self",
+      "pick-9",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 10,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-3",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 11,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-1",
+      "cross-2",
+      "pick-4",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-2",
+      "deliver"
+     ]
+    },
+    {
+     "seed": 12,
+     "actions": [
+      "pick-1",
+      "cross-0",
+      "pick-2",
+      "deliver",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "compost",
+      "pick-0",
+      "cross-1",
+      "pick-3",
+      "deliver",
+      "pick-0",
+      "self",
+      "pick-5",
+      "deliver"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,416 @@
+{
+  "id": "hanzi",
+  "title": "Piece by Piece",
+  "tagline": "Run a calligraphy stall on an old market street: snap a meaning part onto a sound part, brush the character, stamp it, before the queue walks off.",
+  "knowledgeGoal": "Build the right character from its parts: pick the meaning component by what the word is about and the sound component by how it sounds, and recognise meaning compounds that have no sound part.",
+  "genre": "order-rush shop sim",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 16
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "enum": [
+            "morning",
+            "noon",
+            "dusk",
+            "evening"
+          ]
+        },
+        "customer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orders": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "served": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "goal": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lanterns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "patience": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "patienceMax": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wantMeaning": {
+          "type": "string"
+        },
+        "wantSound": {
+          "type": "string"
+        },
+        "rackA": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "bao",
+                  "big",
+                  "cloth",
+                  "eye",
+                  "fang",
+                  "field",
+                  "fire",
+                  "food",
+                  "foot",
+                  "gong",
+                  "grass",
+                  "hand",
+                  "heart",
+                  "ma",
+                  "moon",
+                  "person",
+                  "power",
+                  "qing",
+                  "rice",
+                  "silk",
+                  "small",
+                  "speech",
+                  "sun",
+                  "tree",
+                  "water",
+                  "woman"
+                ]
+              },
+              "sound": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rackB": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "bao",
+                  "big",
+                  "cloth",
+                  "eye",
+                  "fang",
+                  "field",
+                  "fire",
+                  "food",
+                  "foot",
+                  "gong",
+                  "grass",
+                  "hand",
+                  "heart",
+                  "ma",
+                  "moon",
+                  "person",
+                  "power",
+                  "qing",
+                  "rice",
+                  "silk",
+                  "small",
+                  "speech",
+                  "sun",
+                  "tree",
+                  "water",
+                  "woman"
+                ]
+              },
+              "sound": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "slotA": {
+          "type": "string"
+        },
+        "slotB": {
+          "type": "string"
+        },
+        "last": {
+          "enum": [
+            "none",
+            "right",
+            "wrong",
+            "fake",
+            "walkout"
+          ]
+        }
+      }
+    },
+    "actionSpace": {
+      "a-cloth": {},
+      "a-eye": {},
+      "a-field": {},
+      "a-fire": {},
+      "a-food": {},
+      "a-foot": {},
+      "a-grass": {},
+      "a-hand": {},
+      "a-heart": {},
+      "a-person": {},
+      "a-rice": {},
+      "a-silk": {},
+      "a-small": {},
+      "a-speech": {},
+      "a-sun": {},
+      "a-tree": {},
+      "a-water": {},
+      "a-woman": {},
+      "b-bao": {},
+      "b-big": {},
+      "b-fang": {},
+      "b-fire": {},
+      "b-gong": {},
+      "b-ma": {},
+      "b-moon": {},
+      "b-power": {},
+      "b-qing": {},
+      "b-tree": {},
+      "clear": {},
+      "wait": {}
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 1,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "character-composition",
+        "description": "Compose Chinese characters from a meaning component and a sound component (or two meaning components) for orders given only as a meaning and a pinyin sound, under a patience clock and a mistake budget.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "served"
+          ]
+        },
+        "leakCheck": "Reorder later customers within a beat and change the kernel RNG while keeping the current order, racks and slots fixed."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/style-ink-and-paper/display.woff2"
+    ]
+  },
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "ink-wash",
+    "stylisation": "Chinese ink wash with seal-red accents on rice paper: wet washes, dry-brush contours, paper fibre.",
+    "palette": [
+      "#EFE5CF",
+      "#26221F",
+      "#8C877C",
+      "#B5302A",
+      "#C9A25E"
+    ],
+    "camera": "Eye level from behind the calligrapher's counter, looking down a curving market street into misty hills.",
+    "conceit": "Every signboard on the street is a character you built."
+  },
+  "domain": "Chinese character structure: meaning components (形旁), sound components (声旁), and the 六书 categories 象形, 会意 and 形声, judged against the 2013 standard character list",
+  "pipeline": 2,
+  "onboarding": {
+    "firstAction": "a-water"
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "pick-water",
+        "seed": 1,
+        "prefix": [],
+        "action": "a-water"
+      },
+      {
+        "id": "pick-sun",
+        "seed": 1,
+        "prefix": [],
+        "action": "a-sun"
+      },
+      {
+        "id": "pick-qing",
+        "seed": 1,
+        "prefix": [],
+        "action": "b-qing"
+      },
+      {
+        "id": "wash",
+        "seed": 1,
+        "prefix": [
+          "a-water"
+        ],
+        "action": "clear"
+      }
+    ]
+  },
+  "catalogue": {
+    "setting": "old-town-market-street",
+    "era": "late-imperial-china",
+    "coreVerb": "compose-characters-from-parts",
+    "layout": "counter-view-street-with-queue",
+    "paletteFamily": "rice-paper-ink-seal-red"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "building Chinese characters",
+        "making Chinese characters",
+        "a calligraphy shop",
+        "writing shop signs",
+        "combining character parts",
+        "a Chinese character game",
+        "calligraphy stall",
+        "making signs from radicals"
+      ],
+      "goal": [
+        "hang 11 correct signs",
+        "make 11 correct signs before the market closes",
+        "hang eleven signs",
+        "serve customers correct signs",
+        "make signs before closing",
+        "keep the lanterns lit and hang 11 signs"
+      ],
+      "firstAction": [
+        "tap water",
+        "tap the water radical",
+        "click water",
+        "pick the water part",
+        "tap 氵",
+        "choose the meaning part water"
+      ],
+      "confirmed": [
+        "water is on the paper",
+        "the meaning half is done",
+        "water was placed",
+        "the water part is on the paper"
+      ],
+      "nextAction": [
+        "tap qing",
+        "tap 青",
+        "pick the sound part qing",
+        "click the sound part",
+        "choose 青 qīng",
+        "tap the sound tile"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "拼汉字",
+        "写招牌",
+        "偏旁组字",
+        "书法摊",
+        "形声字",
+        "用偏旁拼字",
+        "写字摊",
+        "汉字游戏"
+      ],
+      "goal": [
+        "挂出11块对的招牌",
+        "收市前挂11块招牌",
+        "写对11块招牌",
+        "给客人写对招牌",
+        "灯笼不灭挂满招牌"
+      ],
+      "firstAction": [
+        "点氵",
+        "点水",
+        "点三点水",
+        "选水旁",
+        "点管意思的水"
+      ],
+      "confirmed": [
+        "氵落纸了",
+        "意思这一半有了",
+        "水放上纸了",
+        "水旁写上了"
+      ],
+      "nextAction": [
+        "点青",
+        "点青qīng",
+        "选管读音的青",
+        "点声旁青",
+        "点读音那一块"
+      ]
+    }
+  }
+}

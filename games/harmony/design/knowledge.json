@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "goal": "Harmonise a sung melody bar by bar in a major key so that every chord fits the note, functions flow tonic → predominant → dominant → tonic, the outer voices stay independent, tendency tones resolve, and each phrase ends with the cadence it needs — before the downbeat.",
+  "player": "Casual rhythm-game players with no theory training; anyone who has heard pop or folk songs. Keyboard players who know chord names but not function.",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "The melody note on the downbeat must be a member of the chord played under it (chord tone); otherwise it clashes.",
+      "boundary": "simplified",
+      "boundaryNote": "Only the downbeat note is judged; embellishing (non-chord) tones on weak beats are not modelled.",
+      "misconception": "Any chord from the key sounds fine under any note of the key.",
+      "source": "Gotham, M. et al., Open Music Theory 2nd ed., §4.4 \"Embellishing Tones\" (chord tones vs. embellishing tones). https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.04%3A_Embellishing_Tones",
+      "dependsOn": [],
+      "mechanic": "judge(): sop degree ∉ tones(chord) → fault K1, hype −3 (−1 in the warm-up tier), the band winces and the crowd boos.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K1\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "statement": "Chords follow harmonic function: tonic (I, vi, iii) may go anywhere; predominants (IV, ii) go to dominants (V, V7, vii°6), with IV–I (plagal) the only predominant-to-tonic move and ii coming after IV, never before; dominants go to tonic (V–I, V–vi). A dominant moving back to a predominant is a retrogression. Each phrase starts on tonic.",
+      "boundary": "simplified",
+      "boundaryNote": "Common-practice major-key norms. Sequences, secondary dominants and pop exceptions (e.g. V–IV in blues/rock) are out of scope.",
+      "misconception": "Chords from the same key can follow each other in any order — V then IV sounds just as good as IV then V.",
+      "source": "Hutchinson, R. (2023). Music Theory for the 21st-Century Classroom, §9.4 \"Harmonic Function\". University of Puget Sound. https://musictheory.pugetsound.edu/mt21c/HarmonicFunction.html; Open Music Theory 2e §4.3 \"Strengthening Endings with Strong Predominants\" (\"ii always comes after IV, never before IV\") https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.03%3A_Strengthening_Endings_with_Strong_Predominants; §4.7 phrase model Tb–PD–D–Te https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.07%3A_Performing_Harmonic_Analysis_Using_the_Phrase_Model",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "judge(): D→PD, ii→IV, PD→T other than IV–I, D→iii, vii°6→not-I, non-V→vi from a dominant, or a non-tonic first bar → fault K2.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K2\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "statement": "A phrase that must close ends with a perfect authentic cadence: V (or V7) in root position resolving to I in root position, with do in the melody.",
+      "boundary": "exact",
+      "boundaryNote": "Inverted V or I gives an imperfect authentic cadence, and IV–I is plagal motion; neither counts as the closing cadence here.",
+      "misconception": "Landing on the I chord is enough to end a song, however you get there.",
+      "source": "Gotham, M. et al. (2021). Open Music Theory, 2nd ed., §4.1 \"Introduction to Harmony, Cadences, and Phrase Endings\" (J. Peterson). VIVA Pressbooks, CC BY-SA 4.0. https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/ (mirror: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.01%3A_Introduction_to_Harmony_Cadences_and_Phrase_Endings) — \"An authentic cadence occurs when the harmonic progression V–I … marks the end of a phrase\"; PAC needs both chords in root position and do in the soprano.",
+      "dependsOn": [
+        "K2"
+      ],
+      "mechanic": "end bars: prev ∈ {V, V7} and chord = I → PAC (+2 hype, +4 tips, crowd roar); anything else → fault K3.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K3\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K4",
+      "kind": "skill",
+      "statement": "An antecedent phrase can pause on a half cadence: it ends on the V triad, leaving the question open for the next phrase.",
+      "boundary": "simplified",
+      "boundaryNote": "V7 at a half cadence is treated as a fault because the source calls it much less common (the 19th-century HC); minor-key Phrygian HCs are out of scope.",
+      "misconception": "Every phrase has to end on the tonic chord (or V7 is just a stronger V anywhere).",
+      "source": "Gotham, M. et al. (2021). Open Music Theory, 2nd ed., §4.1 \"Introduction to Harmony, Cadences, and Phrase Endings\" (J. Peterson). VIVA Pressbooks, CC BY-SA 4.0. https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/ (mirror: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.01%3A_Introduction_to_Harmony_Cadences_and_Phrase_Endings) — \"A half cadence (HC) occurs when a phrase ends on V\"; §4.2 \"Strengthening Endings with V7\": V7 is much less common in a HC. https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.02%3A_Strengthening_Endings_with_V7",
+      "dependsOn": [
+        "K2"
+      ],
+      "mechanic": "half bars: chord = V → half cadence (+1 hype, +2 tips); anything else → fault K4.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K4\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K5",
+      "kind": "skill",
+      "statement": "The melody (soprano) and bass must not move in parallel perfect fifths or octaves (same perfect interval, both voices moving the same way).",
+      "boundary": "simplified",
+      "boundaryNote": "Only the two outer voices are checked; the bass takes the nearest register of the chosen chord's bass note (root, or the third for 6-chords). Contrary and hidden fifths/octaves are not judged.",
+      "misconception": "If each chord is right on its own, how the bass moves against the tune does not matter.",
+      "source": "Hutchinson, R., Music Theory for the 21st-Century Classroom, §26.3 \"Objectionable Parallels\" (\"avoid having any two voices move in parallel fifths or parallel octaves\"). https://musictheory.pugetsound.edu/mt21c/ObjectionableParallels.html",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "judge(): perfect(prevSop, prevBass) = perfect(sop, bass) and both moved in the same direction → fault K5 (Lou the bassist looks confused). Choosing an inverted chord or another chord changes the bass and avoids it.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K5\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K6",
+      "kind": "skill",
+      "statement": "Tendency tones resolve: the seventh of V7 (fa) falls by step, so V7 goes to I, I6 or vi; the leading tone in the bass of V6 rises to do, so V6 goes to I (or stays dominant).",
+      "boundary": "simplified",
+      "boundaryNote": "Exceptions such as I–V4/3–I6 with a rising seventh are out of scope (no V4/3 in the vocabulary).",
+      "misconception": "Once a V7 or V6 has been played, the next chord can be anything.",
+      "source": "Hutchinson, R., Music Theory for the 21st-Century Classroom, \"Voice Leading Seventh Chords\" (\"resolve the 7th of the chord down by step\"). https://musictheory.pugetsound.edu/mt21c/VoiceLeadingSeventhChordsIntro.html; Iowa State Comprehensive Musicianship §10.1 (leading tone in the bass resolves to tonic unless it moves to another dominant chord). https://iastate.pressbooks.pub/comprehensivemusicianship/chapter/10-1-chord-voicing-and-voice-leading-general-principles-tutorial/",
+      "dependsOn": [
+        "K2"
+      ],
+      "mechanic": "judge(): prev V7 and chord ∉ {I, I6, vi}, or prev V6 and chord ∉ {I, V, V7} → fault K6.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K6\"",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K7",
+      "kind": "skill",
+      "statement": "Deceptive motion V(7)–vi at a phrase ending avoids the cadence, so the phrase continues and must reach an authentic cadence later.",
+      "boundary": "simplified",
+      "boundaryNote": "The game extends the phrase by three bars (predominant, dominant, tonic); one extension per phrase.",
+      "misconception": "vi after V at the end is simply a wrong chord (or, conversely, it is a proper ending).",
+      "source": "Gotham, M. et al., Open Music Theory 2e §4.11: deceptive motion V(7)–vi \"avoids a cadence rather than creating one\". https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.11%3A_La_(Scale_Degree_6)_in_the_Bass_at_Beginnings_Middles_and_Endings; Hutchinson, R. (2023). Music Theory for the 21st-Century Classroom, §9.4 \"Harmonic Function\". University of Puget Sound. https://musictheory.pugetsound.edu/mt21c/HarmonicFunction.html (\"V goes to vi in the deceptive cadence\")",
+      "dependsOn": [
+        "K3"
+      ],
+      "mechanic": "end bars: prev ∈ {V, V7}, chord = vi → three bars are inserted; on an encore bar (crowd chants \"one more!\") it pays +2 hype, +50 tips, and V–I there closes the song too soon → fault K7. A second V–vi after the one extension → faults K3 and K7.",
+      "verification": "games/harmony/tools/rules-test.mjs \"K7\"",
+      "asOf": "2026-12-02"
+    }
+  ]
+}

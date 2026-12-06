@@ -1,0 +1,471 @@
+{
+  "id": "traffic",
+  "title": "Green Wave",
+  "knowledgeGoal": "Set a common cycle near the delay-minimizing cycle, split green in proportion to each street's flow ratio, and offset downstream greens by the travel time so a growing town's rush hour clears without spillback.",
+  "genre": "traffic management sim",
+  "entry": "game/index.html",
+  "version": "0.1.1",
+  "minutes": 8,
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "periods": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cycle": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 150
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "avgDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warned": {
+          "type": "boolean"
+        },
+        "junctions": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "open": {
+                "type": "boolean"
+              },
+              "share": {
+                "type": "integer",
+                "minimum": 25,
+                "maximum": 80
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 149
+              },
+              "travel": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "flows": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "forecast": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "queues": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "peaks": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "storage": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "run": {},
+      "cycle-up": {},
+      "cycle-down": {},
+      "main-0": {},
+      "cross-0": {},
+      "main-1": {},
+      "cross-1": {},
+      "early-1": {},
+      "late-1": {},
+      "main-2": {},
+      "cross-2": {},
+      "early-2": {},
+      "late-2": {}
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "signal-timing",
+        "description": "Retime a three-junction arterial through a two-hour rush: choose a common cycle, per-junction green splits and progression offsets from detector counts and the time-of-day plan, with limited retimings per 10-minute period, so no queue overruns its block and average control delay stays at LOS D or better.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "avgDelay"
+          ]
+        },
+        "leakCheck": "Vary the hidden demand-noise seed, the cross-street rush timing of junctions not yet open, and the kernel RNG while keeping counts, forecasts, queues and timings fixed."
+      }
+    ]
+  },
+  "look": {
+    "dimension": "3d",
+    "style": "voxel",
+    "stylisation": "Voxel town framed with tilt-shift photography: chunky cube houses and cars, a sharp focus band with blurred foreground and background, warm low morning sun.",
+    "palette": [
+      "#f4dcbc",
+      "#8fbf6a",
+      "#6f6a72",
+      "#f3e3c3",
+      "#d2573e",
+      "#2f8f8a",
+      "#e9b53b",
+      "#3fe07a",
+      "#ff4a36",
+      "#3a3138"
+    ],
+    "camera": "High perspective camera with a narrow lens over the junctions, focus band on the newest junction; Main Street runs diagonally on phones.",
+    "conceit": "A miniature town on a model railway table whose lights you retime."
+  },
+  "engine": "3d",
+  "style": {
+    "pack": "low-poly-diorama"
+  },
+  "art": {
+    "line": "open"
+  },
+  "tagline": "Time the lights of a growing miniature town through rush hour without gridlock.",
+  "domain": "Traffic signal timing: the delay-minimizing cycle, saturation flow and capacity, green splits, offsets and queue storage.",
+  "workflow": "management-sim",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 200,
+    "minWinSteps": 12,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "onboarding": {
+    "firstAction": "main-0"
+  },
+  "shots": {
+    "seeds": [
+      1001,
+      1002,
+      1003
+    ],
+    "visits": [
+      {
+        "kind": "phase",
+        "id": "school",
+        "seed": 1001
+      },
+      {
+        "kind": "phase",
+        "id": "peak",
+        "seed": 1001
+      },
+      {
+        "kind": "event",
+        "id": "green-wave"
+      }
+    ]
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "dawn-main-0",
+        "seed": 17,
+        "prefix": [],
+        "action": "main-0"
+      },
+      {
+        "id": "dawn-cross-0",
+        "seed": 17,
+        "prefix": [],
+        "action": "cross-0"
+      },
+      {
+        "id": "dawn-cycle-down",
+        "seed": 17,
+        "prefix": [],
+        "action": "cycle-down"
+      },
+      {
+        "id": "school-cycle-up",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "cycle-up"
+      },
+      {
+        "id": "school-cycle-down",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "cycle-down"
+      },
+      {
+        "id": "school-main-0",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "main-0"
+      },
+      {
+        "id": "school-cross-0",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "cross-0"
+      },
+      {
+        "id": "school-main-1",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "main-1"
+      },
+      {
+        "id": "school-cross-1",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "cross-1"
+      },
+      {
+        "id": "school-early-1",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "early-1"
+      },
+      {
+        "id": "school-late-1",
+        "seed": 17,
+        "prefix": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "action": "late-1"
+      }
+    ]
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "timing traffic lights",
+        "time the traffic lights",
+        "traffic light timing",
+        "signal timing",
+        "run the traffic lights of a town",
+        "traffic signals in rush hour",
+        "timing the lights of a toy town through rush hour"
+      ],
+      "goal": [
+        "reach 9:00 with no queue past its block and waits of 55 s or less",
+        "reach 9 00 without gridlock",
+        "keep traffic moving until 9:00",
+        "reach 9:00 with short waits",
+        "get through rush hour without gridlock",
+        "keep queues inside their blocks until 9:00"
+      ],
+      "firstAction": [
+        "main st",
+        "the main st button",
+        "give main st more green",
+        "the +5% button on main st",
+        "the button under the tip",
+        "more green for main st",
+        "tap to give it more green"
+      ],
+      "confirmed": [
+        "main st now gets more of the green",
+        "main st got more green",
+        "the split changed",
+        "main st now gets 55% of the green",
+        "more green for main st",
+        "the green split at oak st changed"
+      ],
+      "nextAction": [
+        "shorter",
+        "shorten the cycle",
+        "the −10 button",
+        "the shorter button on the clock tower",
+        "tap −10",
+        "the clock tower −10",
+        "make the cycle shorter"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "调红绿灯",
+        "给红绿灯配时",
+        "信号灯配时",
+        "早高峰调红绿灯",
+        "管理小城的红绿灯",
+        "给玩具小城的早高峰调红绿灯",
+        "交通信号配时"
+      ],
+      "goal": [
+        "撑到9点排队不出街区平均等待不超过55秒",
+        "撑到9点不堵死",
+        "撑到9点",
+        "早高峰不堵车",
+        "排队不出街区",
+        "让车流一直走到9点"
+      ],
+      "firstAction": [
+        "主街",
+        "主街按钮",
+        "给主街多些绿灯",
+        "主街的加5按钮",
+        "提示下面的按钮",
+        "点这里给主街多些绿灯",
+        "加5%"
+      ],
+      "confirmed": [
+        "主街拿到更多绿灯",
+        "主街绿灯变多了",
+        "绿信比变了",
+        "主街现在拿55的绿灯",
+        "橡树街路口绿灯分配变了",
+        "给主街加了绿灯"
+      ],
+      "nextAction": [
+        "缩短",
+        "缩短周期",
+        "减10",
+        "点减10",
+        "钟楼减10",
+        "钟楼的缩短按钮",
+        "把周期调短"
+      ]
+    }
+  },
+  "catalogue": {
+    "setting": "growing-toy-town-main-street",
+    "era": "present-day-morning-commute",
+    "coreVerb": "retime-signal-cycles-and-splits",
+    "layout": "tilted-voxel-miniature-diorama",
+    "paletteFamily": "saturated-toy-primaries-on-grass"
+  }
+}

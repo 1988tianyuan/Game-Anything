@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "sessionMinutes": 9,
+ "beats": [
+  {
+   "id": "first-sky",
+   "kind": "teach",
+   "intendedDifficulty": 1,
+   "rules": [
+    "K3",
+    "K5"
+   ],
+   "newConcepts": [
+    "pennant then flag",
+    "upwind town"
+   ],
+   "goal": "Days 1–2: read Westbrook and the fair cumulus, publish two forecasts and see the reveal.",
+   "minutes": 2
+  },
+  {
+   "id": "fronts",
+   "kind": "practise",
+   "intendedDifficulty": 3,
+   "rules": [
+    "K1",
+    "K2",
+    "K4",
+    "K6",
+    "K7"
+   ],
+   "newConcepts": [
+    "cloud ladder and towers",
+    "barometer tendency"
+   ],
+   "goal": "Days 3–8: a warm front, a cold front, a fog night and a towering-cumulus day, with the telegraph sometimes down.",
+   "minutes": 3
+  },
+  {
+   "id": "storm-season",
+   "kind": "climax",
+   "intendedDifficulty": 4,
+   "rules": [
+    "K1",
+    "K2",
+    "K3",
+    "K4",
+    "K6",
+    "K7"
+   ],
+   "newConcepts": [
+    "big days count double"
+   ],
+   "goal": "Days 9–16: big days count double, more storms and fog, a second front; finish above the trust target.",
+   "minutes": 4
+  }
+ ]
+}

@@ -1,0 +1,446 @@
+{
+  "id": "circuits",
+  "title": "Light the Town",
+  "pipeline": 2,
+  "tagline": "Wire a night-time town so every shop lights up without blowing a fuse.",
+  "domain": "electric circuits: voltage–current relationships and current and voltage conservation, series and parallel, fuse sizing",
+  "knowledgeGoal": "Choose which line and which connection (side by side or in a chain) each new load gets, and which fuse each wire may carry, so the town stays lit through the evening peak.",
+  "playerCapability": "Plan circuit topology and protection under rising, partly unknown loads.",
+  "genre": "wiring puzzle / town management",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "onboarding": {
+    "firstAction": "hang-a"
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "ticks": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 12
+        },
+        "patience": {
+          "type": "integer",
+          "minimum": -200,
+          "maximum": 40
+        },
+        "main": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "totalAmps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lines": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              },
+              "opens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "wireMax": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 30
+              },
+              "fuse": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 30
+              },
+              "blown": {
+                "type": "boolean"
+              },
+              "amps": {
+                "type": "number",
+                "minimum": 0
+              },
+              "branches": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "array",
+                  "maxItems": 12,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "house",
+                  "noodle",
+                  "karaoke",
+                  "arcade",
+                  "bakery",
+                  "laundry",
+                  "teahouse",
+                  "lantern"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "waiting",
+                  "on",
+                  "declined",
+                  "burnt"
+                ]
+              },
+              "line": {
+                "enum": [
+                  "",
+                  "a",
+                  "b",
+                  "c"
+                ]
+              },
+              "mode": {
+                "enum": [
+                  "",
+                  "parallel",
+                  "series"
+                ]
+              },
+              "ohms": {
+                "type": "number",
+                "minimum": 1
+              },
+              "lamps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "ratedVolts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              },
+              "applianceOhms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "applianceFrom": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "applianceTo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "volts": {
+                "type": "number",
+                "minimum": 0
+              },
+              "glow": {
+                "enum": [
+                  "dark",
+                  "lit",
+                  "dim",
+                  "burn"
+                ]
+              }
+            }
+          }
+        },
+        "pending": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "hang-a": {},
+      "hang-b": {},
+      "hang-c": {},
+      "chain-a": {},
+      "chain-b": {},
+      "chain-c": {},
+      "swap-a": {},
+      "swap-b": {},
+      "swap-c": {},
+      "mend-a": {},
+      "mend-b": {},
+      "mend-c": {},
+      "run": {}
+    },
+    "seats": {
+      "mode": "turn",
+      "ids": [
+        "player"
+      ]
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 2,
+      "scenarios": [
+        "solo"
+      ],
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "circuit-load-planning",
+        "description": "Compute branch currents using I = V/R, add them per line using current conservation, choose series or parallel by each load's rated volts using voltage conservation, and size fuses to the wire, while later appliance loads are known and surprise plug-ins are not.",
+        "eval": {
+          "split": "heldout",
+          "scenario": "solo",
+          "difficulties": [
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "lit half-hours for shops and lantern strings",
+            "patience left",
+            "fuses blown"
+          ]
+        },
+        "leakCheck": "Change future customers, surprise plug-ins and the RNG while keeping everything already on the street identical."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "pack": "flat-vector"
+  },
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "motion-graphics",
+    "stylisation": "Neon night town: glowing wires and neon shop signs on a dark-blue hillside, chunky painted shops and expressive residents.",
+    "palette": [
+      "#101c44",
+      "#1a2858",
+      "#f2f6ff",
+      "#3ff0ff",
+      "#0b1433",
+      "#ff5a3c",
+      "#ffb84d",
+      "#ff4fa3",
+      "#0b1433",
+      "#24346e"
+    ],
+    "camera": "Side-on view of three terraced streets fed from one fuse cabinet; wires glow with the current they carry.",
+    "conceit": "Neon night town"
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "hang-first-shop",
+        "seed": 1,
+        "prefix": [],
+        "action": "hang-a"
+      },
+      {
+        "id": "hang-second-line",
+        "seed": 1,
+        "prefix": [],
+        "action": "hang-b"
+      },
+      {
+        "id": "chain-on-a",
+        "seed": 1,
+        "prefix": [
+          "hang-a"
+        ],
+        "action": "chain-a"
+      },
+      {
+        "id": "chain-on-b",
+        "seed": 1,
+        "prefix": [
+          "hang-b"
+        ],
+        "action": "chain-b"
+      },
+      {
+        "id": "fuse-up-a",
+        "seed": 1,
+        "prefix": [
+          "hang-a"
+        ],
+        "action": "swap-a"
+      },
+      {
+        "id": "fuse-up-b",
+        "seed": 1,
+        "prefix": [
+          "hang-a"
+        ],
+        "action": "swap-b"
+      }
+    ]
+  },
+  "catalogue": {
+    "setting": "hillside-night-market-town",
+    "era": "present-day-neon",
+    "coreVerb": "wire-loads-and-size-fuses",
+    "layout": "side-view-stacked-terraces-with-fuse-cabinet",
+    "paletteFamily": "neon-cyan-pink-amber-on-navy"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "wiring a town at night",
+        "an electrician game",
+        "hooking shops up to power lines",
+        "electric circuits",
+        "ohms law and fuses",
+        "keeping the town lit without blowing fuses"
+      ],
+      "goal": [
+        "light every shop",
+        "keep the town lit until midnight",
+        "do not blow a fuse",
+        "light every shop without blowing a fuse",
+        "keep the lights on until midnight"
+      ],
+      "firstAction": [
+        "hang",
+        "hang grandma s house on line a",
+        "tap hang on line a",
+        "wire grandma s house to line a",
+        "connect the first house"
+      ],
+      "confirmed": [
+        "the house lit up",
+        "grandma s house is lit",
+        "3 a on line a",
+        "120 v 40 ohms 3 a",
+        "lit"
+      ],
+      "nextAction": [
+        "hang the tea house on line b",
+        "try line b",
+        "wire the tea house to line b",
+        "hang on line b"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "给小镇接电",
+        "电工游戏",
+        "夜里给小店接电",
+        "电路",
+        "欧姆定律和保险丝",
+        "让小镇亮着不烧保险丝"
+      ],
+      "goal": [
+        "点亮每家小店",
+        "让小镇一直亮到午夜",
+        "别烧断保险丝",
+        "点亮每家小店别烧断保险丝"
+      ],
+      "firstAction": [
+        "并联挂上",
+        "把奶奶家接到a线",
+        "点a线的并联挂上",
+        "接第一户人家"
+      ],
+      "confirmed": [
+        "奶奶家亮了",
+        "亮了",
+        "a线3安",
+        "120伏除以40欧等于3安"
+      ],
+      "nextAction": [
+        "把茶馆接到b线",
+        "试试b线",
+        "茶馆接b线",
+        "b线并联挂上"
+      ]
+    }
+  }
+}

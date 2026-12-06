@@ -1,0 +1,40 @@
+{
+  "title": {
+    "en": "Objection!",
+    "zh-CN": "异议！"
+  },
+  "entry": "game/index.html",
+  "font": {
+    "stylePack": "bold-comic"
+  },
+  "colors": {
+    "fill": [
+      "#f0503c",
+      "#c41e2e"
+    ],
+    "rim": "#fff6e4",
+    "stroke": "#1b2140"
+  },
+  "logo": {
+    "tilt": -4,
+    "box": {
+      "16x9": [
+        0.24,
+        0.04,
+        0.76,
+        0.26
+      ],
+      "3x4": [
+        0.08,
+        0.06,
+        0.92,
+        0.27
+      ]
+    },
+    "scrim": 0.12
+  },
+  "keyart": {
+    "pitch": "You are the defence attorney. The prosecutor asks one question at a time; shout Objection! with the right ground when the question breaks the rules of evidence, and let proper questions stand.",
+    "scene": "The climactic objection: the defence attorney leaps up, arm fully extended at the startled prosecutor; the judge raises the gavel, the witness recoils, jury and gallery react."
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: signal timing — Webster's optimal cycle, saturation flow and queues (cite the FHWA Signal Timing Manual). Time the lights of a growing toy city through rush hour without gridlock. Core decision: cycle length and green splits. Style: voxel toy city, tilt-shift miniature.",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Running a period without changes advances the clock ten minutes and refills three retimings.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "script": [
+          "main-0",
+          "run"
+        ],
+        "expect": "s.period === 1 && s.changes === 3 && s.junctions[0].share === 55"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Elm St opens at 07:30 and Pine St at 08:10.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "main-0",
+          "main-0",
+          "run",
+          "run",
+          "run"
+        ],
+        "expect": "s.period === 3 && s.junctions[1].open && !s.junctions[2].open"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Leaving the even split and the overnight cycle while Main St's load climbs overflows Main St and locks the town by 08:30 (v/c > 1 queues accumulate).",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "run",
+          "run",
+          "run",
+          "run",
+          "run",
+          "run",
+          "run",
+          "run",
+          "run"
+        ],
+        "expect": "s.status === 'lost' && s.reason === 'gridlock'"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Before 07:30 the clock tower can only shorten the overnight 60 s cycle; from the school run it can also lengthen it.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "cycle-down",
+          "run",
+          "run",
+          "run",
+          "cycle-up"
+        ],
+        "expect": "s.period === 3 && s.cycle === 60"
+      }
+    }
+  ]
+}

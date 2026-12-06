@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "calm",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "minutes": 2,
+      "rules": ["K1", "K5"],
+      "newConcepts": ["Move the rate toward the rule's number", "Say what you will do, then do it"],
+      "goal": "Nudge the rate toward the rule and keep your first promise."
+    },
+    {
+      "id": "oil",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "minutes": 2,
+      "rules": ["K1", "K2", "K3", "K5"],
+      "newConcepts": ["Look through a short oil spike", "Rate moves land months later"],
+      "goal": "Ride out the oil spike without hiking past the rule."
+    },
+    {
+      "id": "boom",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "minutes": 2,
+      "rules": ["K1", "K2", "K4", "K5"],
+      "newConcepts": ["A cut in a boom buys inflation, not jobs"],
+      "goal": "Cool the boom even while the minister begs for a cut."
+    },
+    {
+      "id": "crunch",
+      "kind": "climax",
+      "intendedDifficulty": 4,
+      "minutes": 2,
+      "rules": ["K1", "K2", "K3", "K4", "K5"],
+      "newConcepts": [],
+      "goal": "Ease ahead of the slump so the year ends near 2% with jobs."
+    }
+  ]
+}

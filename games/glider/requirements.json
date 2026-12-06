@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Fly a glider cross-country by reading thermals and managing speed: speed to fly, when to climb and when to glide (FAA Glider Flying Handbook).",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Hold advances one two-second tick at cruise speed without changing bank or target speed.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "wait"
+        ],
+        "expect": "s.turn === 1 && s.v === 100 && s.vt === 100 && s.bank === 0"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Circle from straight flight rolls into a 30° bank and pulls the target speed back to 100 km/h.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "faster",
+          "steeper"
+        ],
+        "expect": "s.turn === 2 && s.bank === 1 && s.vt === 100"
+      },
+      "rule": "K3"
+    },
+    {
+      "id": "R3",
+      "text": "Slowing to 60 km/h in a 45° bank (stall speed about 77 km/h) stalls the glider: it loses 120 m and rolls level.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "steeper",
+          "steeper",
+          "slower",
+          "slower"
+        ],
+        "expect": "s.stalls === 1 && s.bank === 0 && s.recover > 0 && s.events.some((e) => e.k === 'stall' && e.loss === 120)"
+      },
+      "rule": "K1"
+    },
+    {
+      "id": "R4",
+      "text": "Speeding up trades height for airspeed: three Faster presses reach 160 km/h and cost height.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "faster",
+          "faster",
+          "faster"
+        ],
+        "expect": "s.v === 160 && s.h < 960"
+      },
+      "rule": "K2"
+    }
+  ]
+}

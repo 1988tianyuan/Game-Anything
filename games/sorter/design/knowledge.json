@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "goal": "Pick the sorting or search move that suits each truck's data: nearly sorted, reversed, shuffled, small-keyed or growing, so that the comparisons spent stay under a fixed charge budget.",
+ "player": "A casual player who has never studied algorithms but knows card games and roguelites; also an RL agent reading the same observation.",
+ "rules": [
+  {
+   "id": "K1",
+   "kind": "skill",
+   "statement": "Insertion sort is adaptive: it makes about n + d comparisons, where d is the number of out-of-order pairs (inversions). On a nearly sorted truck it beats every Θ(n lg n) sort, and even beats the ⌈lg n!⌉ worst-case floor.",
+   "boundary": "simplified",
+   "boundaryNote": "Crate weights are the keys and one weighing is one key comparison. Swaps, moves and pivot picks are free; only comparisons cost charge. Comparison counts come from running the real algorithm on the real crates, so they are exact for this implementation, not asymptotic estimates. Natural merge (find runs, then merge) and bubble sort with an early exit are the other adaptive cards.",
+   "misconception": "An n log n sort is always the better choice, whatever the data looks like.",
+   "misconceptionSource": "hypothesised; the cited algorithms textbook §2.2 states insertion sort's best case is linear, the case this belief ignores.",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §2.1–2.2 (insertion sort, best case Θ(n) on sorted input) and Problem 2-4 (running time Θ(n + d) with d inversions). Knuth. The Art of Computer Programming, Vol. 3: Sorting and Searching, 2nd ed. (Addison-Wesley, 1998), §5.2.1 (straight insertion, comparisons = inversions + n − 1 minus left-end exits) §5.2.2 Algorithm B (bubble sort, stops after a pass with no exchange) and §5.2.4 Algorithm N (natural two-way merge).",
+   "dependsOn": [],
+   "mechanic": "The first truck and later 'nearly in order' and 'already sorted' trucks have few inversions. Insertion sort's real comparison count is replayed crate by crate; on such trucks it costs far less than merge, heap or quicksort.",
+   "verification": "requirements.json R1 (opening truck: cost = inversions + n − 1 = 6, floor ⌈lg 6!⌉ = 10); rules.js tags an n log n card K1:violate when it costs ≥ 1.5× + 4 the cheapest card and that cheapest card is adaptive; ga verify --only groundTruth compares informed play with mis:K1."
+  },
+  {
+   "id": "K2",
+   "kind": "skill",
+   "statement": "Quicksort that always uses the last item as its pivot splits badly when the data is already sorted, reversed or all equal: it makes n(n−1)/2 comparisons. A random pivot keeps the expected cost O(n lg n) for any order.",
+   "boundary": "simplified",
+   "boundaryNote": "Crate weights are the keys and one weighing is one key comparison. Swaps, moves and pivot picks are free; only comparisons cost charge. Comparison counts come from running the real algorithm on the real crates, so they are exact for this implementation, not asymptotic estimates. The plain quicksort card uses Lomuto partition with the last crate as pivot (the cited algorithms textbook 7.1). The random-pivot card's preview shows an average over 12 fixed pivot streams; the real play draws pivots from the run's seeded generator.",
+   "misconception": "Quicksort is the fastest sort, so it is always safe to play.",
+   "misconceptionSource": "hypothesised; the cited algorithms textbook §7.2 discusses exactly the sorted-input worst case that this belief overlooks.",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §7.1 (PARTITION with the last element as pivot), §7.2 (worst case Θ(n²) when the input is already sorted), Exercises 7.2-2 (all keys equal) and 7.2-3 (decreasing order), §7.3 (randomized quicksort, expected O(n lg n)).",
+   "dependsOn": [
+    "K3"
+   ],
+   "mechanic": "Reversed, sorted and few-heavy-sizes trucks punish the plain quicksort card: the robot's arms reach for the same last crate every pass and the battery drains n(n−1)/2. The random-pivot card can be drafted.",
+   "verification": "requirements.json R2 (12 sorted, reversed or equal crates cost 66 = 12·11/2; random pivot costs less); rules.js tags quick K2:violate when wasteful and ≥ 0.4·n(n−1)/2; ga verify --only groundTruth compares informed play with mis:K2."
+  },
+  {
+   "id": "K3",
+   "kind": "skill",
+   "statement": "On a big shuffled truck the quadratic sorts (selection, bubble, insertion) cost far more than merge sort: selection sort always makes n(n−1)/2 comparisons, merge sort at most n⌈lg n⌉. The gap grows with n.",
+   "boundary": "simplified",
+   "boundaryNote": "Crate weights are the keys and one weighing is one key comparison. Swaps, moves and pivot picks are free; only comparisons cost charge. Comparison counts come from running the real algorithm on the real crates, so they are exact for this implementation, not asymptotic estimates. Heapsort is Θ(n lg n) but makes about 2n lg n comparisons with this sift-down, so at these truck sizes it can lose to merge sort; the game reports the true counts.",
+   "misconception": "With only a few dozen crates any sort will do.",
+   "misconceptionSource": "hypothesised; the cited algorithms textbook §1.2 and §2.3.2 compare insertion and merge sort growth at small n to show where the difference starts to matter.",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §2.2 (insertion sort worst case Θ(n²)), Exercise 2.2-2 (selection sort), Problem 2-2 (bubble sort), §2.3 (merge sort; each level of the recursion merges at most n items, Θ(n lg n)), ch. 6 (heapsort).",
+   "dependsOn": [],
+   "mechanic": "Random and shuffled trucks grow from 10 to 22 crates; quadratic cards drain the battery faster than the truck pays, merge sort roughly breaks even.",
+   "verification": "requirements.json R3 (22 shuffled crates: selection 231, merge ≤ 110 and below insertion); rules.js tags a quadratic card K3:violate when it costs ≥ 1.5× + 4 the cheapest; ga verify --only groundTruth compares informed play with mis:K3."
+  },
+  {
+   "id": "K4",
+   "kind": "skill",
+   "statement": "Counting sort never compares two keys: it drops each crate into the bin for its weight, so it costs no comparisons. It only works when every key is a small integer with a bin ready for it.",
+   "boundary": "simplified",
+   "boundaryNote": "Crate weights are the keys and one weighing is one key comparison. Swaps, moves and pivot picks are free; only comparisons cost charge. Comparison counts come from running the real algorithm on the real crates, so they are exact for this implementation, not asymptotic estimates. Bins are the key range k (1..bins). A crate heavier than the last bin spills the whole truck: nothing is sorted and every crate is picked up and set back on the belt for two charges each (a game penalty; in real code the out-of-range key would index past the count array).",
+   "misconception": "Counting sort is free, so it works on any truck.",
+   "misconceptionSource": "hypothesised; the cited algorithms textbook §8.2 states the key-range assumption k = O(n) that this belief drops.",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §8.2 (counting sort, Θ(n + k) with keys in 0..k, no comparisons) and §8.1 (the comparison lower bound does not apply to it).",
+   "dependsOn": [],
+   "mechanic": "Small-parts trucks have weights 1–6 and fit the bins; on other trucks the counting card shows 'has a crate over 8' and spills if played.",
+   "verification": "requirements.json R4 (0 comparisons when keys fit; a spill costs 2n otherwise); rules.js tags count K4:follow or K4:violate by fit; ga verify --only groundTruth compares informed play with mis:K4."
+  },
+  {
+   "id": "K5",
+   "kind": "skill",
+   "statement": "To place one late crate on an already sorted shelf, binary search needs at most ⌊lg m⌋ + 1 weighings for m crates; walking from one end can take up to m.",
+   "boundary": "simplified",
+   "boundaryNote": "Late crates are inserted one at a time into the sorted shelf; only the search's comparisons cost charge, the shift of crates is free. Walking from either end stops at the first crate past the newcomer's place.",
+   "misconception": "Walking along the shelf from the near end is just as good as halving.",
+   "misconceptionSource": "hypothesised; Knuth §6.2.1 contrasts binary search with sequential search on ordered tables.",
+   "source": "Knuth. The Art of Computer Programming, Vol. 3: Sorting and Searching, 2nd ed. (Addison-Wesley, 1998), §6.2.1 Algorithm B (binary search, at most ⌊lg N⌋ + 1 comparisons) and §5.2.1 (binary insertion). Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), Exercise 2.3-5 (binary search Θ(lg n)).",
+   "dependsOn": [],
+   "mechanic": "From truck 5 on, late crates arrive after the truck is sorted. The player picks binary search or a walk from the light or heavy end; each weighing costs a charge.",
+   "verification": "requirements.json R5 (16 crates: binary ≤ 5, left walk = position + 1); rules.js tags a walk K5:violate when it costs ≥ binary + 3; ga verify --only groundTruth compares informed play with mis:K5."
+  },
+  {
+   "id": "K6",
+   "kind": "fact",
+   "statement": "No comparison sort can promise fewer than ⌈lg n!⌉ comparisons for every order of n items (the decision-tree lower bound). The truck pays exactly that floor, times a small bonus, in charge.",
+   "boundary": "exact",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §8.1 Theorem 8.1 (any comparison sort needs Ω(n lg n) comparisons in the worst case; a decision tree for n items has n! leaves and height at least lg(n!)).",
+   "dependsOn": [],
+   "mechanic": "After every sort the receipt shows 'Fewest any weighing sort can promise: ⌈lg n!⌉'; each truck pays ⌈lg n!⌉ × pay so a sort near the floor breaks even.",
+   "verification": "requirements.json R1 (⌈lg 6!⌉ = 10 shown and paid as round(10 × 1.1) = 11)."
+  },
+  {
+   "id": "K7",
+   "kind": "fact",
+   "statement": "Merge sort does not sort in place: merging needs extra room proportional to n.",
+   "boundary": "simplified",
+   "boundaryNote": "Extra room is modelled as floor slots, one per crate; natural merge uses the same rule. Real merge sort needs n extra array cells. A merge card played without enough slots spills like counting sort: nothing sorted, two charges per crate.",
+   "source": "Cormen, Leiserson, Rivest, Stein. Introduction to Algorithms, 3rd ed. (MIT Press, 2009), §2.3.1 (MERGE copies into arrays L and R) and the Part II introduction (merge sort's MERGE does not operate in place).",
+   "dependsOn": [],
+   "mechanic": "Merge cards show 'Space n/slots'. Trucks of 18 and 22 crates need the floor-space upgrade; without it a merge card spills.",
+   "verification": "requirements.json R6 (18 crates with 16 slots spill and cost 36; 24 slots fit); rules.js tags an unfit merge K7:violate."
+  }
+ ]
+}

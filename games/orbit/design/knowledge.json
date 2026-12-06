@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "goal": "Plan two-body orbital transfers: two-burn transfers sized by vis-viva, departures timed to the phase window, catching up by dropping lower, the low point kept above the air, all on a rocket-equation fuel budget.",
+ "player": "Curious players with no orbital mechanics; people who have watched launches and wondered why rockets slow down to catch up.",
+ "rules": [
+  {
+   "id": "K1",
+   "kind": "skill",
+   "statement": "A burn changes the far side of the orbit: speeding up at one point raises the opposite point, slowing down lowers it. A two-burn tangent transfer between two circular orbits is one burn to stretch the orbit until its far point touches the target orbit, then a second burn there to round it off; the size of each burn follows from vis-viva.",
+   "boundary": "simplified",
+   "boundaryNote": "Coplanar circular orbits, impulsive burns along the velocity vector only, burns allowed only on a circular orbit or at the low/high point, burn sizes 200/50/10 m/s.",
+   "misconception": "Burn as hard as you can toward the target: more speed always gets you there sooner.",
+   "source": "NASA Science, Basics of Space Flight, Chapter 4: Trajectories (Hohmann transfer orbits, launch windows). https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/",
+   "dependsOn": [
+    "K4"
+   ],
+   "mechanic": "rules.js burnTags(): a burn toward the target ring whose new far point overshoots it by more than the 400 km capture radius is K1:violate (fuel wasted, ellipse misses); one that brings the far point closer is K1:follow.",
+   "verification": "game/rules.js burnTags(). The groundTruth suite compares informed play with K1 misconception play.",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K2",
+   "kind": "skill",
+   "statement": "Leave only when the phase window is open: the target must lead you by the angle it will cover while you coast half an ellipse (lead = 180° − target motion during the transfer time). Leaving early or late means arriving where the station is not.",
+   "boundary": "simplified",
+   "boundaryNote": "The window counts as open within ±0.9×capture radius of the ideal lead angle; the transfer time is half the transfer ellipse period.",
+   "misconception": "Point at the station and go now.",
+   "source": "NASA Science, Basics of Space Flight, Chapter 4: Trajectories (Hohmann transfer orbits, launch windows). https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/",
+   "dependsOn": [
+    "K1",
+    "K5"
+   ],
+   "mechanic": "rules.js burnTags()/inWindow(): a departure burn from a circular orbit outside the window, or a burn away from the target ring while waiting, is K2:violate.",
+   "verification": "game/rules.js burnTags() and inWindow(). The groundTruth suite compares informed play with K2 misconception play.",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K3",
+   "kind": "skill",
+   "statement": "To catch a station ahead of you on your own orbit, slow down: the lower orbit has a shorter period, so you gain on it, then speed up again to rejoin. Speeding up raises you and makes you fall further behind.",
+   "boundary": "simplified",
+   "boundaryNote": "Single-lap phasing on the same circular ring.",
+   "misconception": "To catch something ahead, speed up.",
+   "source": "NASA Science, Orbits and Kepler's Laws. https://science.nasa.gov/resource/orbits-and-keplers-laws/",
+   "dependsOn": [
+    "K5"
+   ],
+   "mechanic": "rules.js burnTags(): on the target ring with the station ahead, a slow-down burn is K3:follow and a speed-up burn is K3:violate (and vice versa when it is behind).",
+   "verification": "game/rules.js burnTags(). The groundTruth suite compares informed play with K3 misconception play.",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K7",
+   "kind": "skill",
+   "statement": "Keep the low point of the orbit above the atmosphere (about 120 km). Slowing down lowers the far side of the orbit; if it dips into the air the tug burns up when it gets there.",
+   "boundary": "simplified",
+   "boundaryNote": "A periapsis below 6498 km radius (≈120 km altitude, the entry interface) ends the run when the tug reaches it; no drag above it.",
+   "misconception": "Slowing down just makes you go slower where you are.",
+   "source": "ESA, Types of orbits. https://www.esa.int/Enabling_Support/Space_Transportation/Types_of_orbits",
+   "dependsOn": [
+    "K1"
+   ],
+   "mechanic": "rules.js coast(): reaching a periapsis below R_ATM loses the run (cause reentry); burnTags() tags burns that leave rp < R_ATM as K7:violate.",
+   "verification": "game/rules.js coast() and burnTags(). The groundTruth suite compares informed play with K7 misconception play.",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K4",
+   "kind": "fact",
+   "statement": "Vis-viva: v² = μ(2/r − 1/a). Speed at any point of an orbit is fixed by the distance r and the orbit size a; μ for Earth is 398600.4418 km³/s².",
+   "boundary": "exact",
+   "boundaryNote": "Two-body point-mass gravity.",
+   "misconception": "Orbits need engines running to stay up.",
+   "source": "NASA NSSDCA, Earth Fact Sheet (GM = 0.39860e6 km^3/s^2, equatorial radius 6378.137 km). https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+   "dependsOn": [],
+   "mechanic": "rules.js elements(), hohmann(): orbit size from v²/2 − μ/r = −μ/2a; propagate() solves the equation relating mean and eccentric anomaly.",
+   "verification": "game/rules.js elements(), hohmann() and propagate().",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K5",
+   "kind": "fact",
+   "statement": "Two-body orbital motion: the tug moves fastest at its low point and slowest at its high point, and a smaller orbit has a shorter period (T² ∝ a³).",
+   "boundary": "exact",
+   "boundaryNote": "Point-mass two-body motion.",
+   "misconception": "Everything in orbit goes round at the same speed.",
+   "source": "NASA Science, Orbits and Kepler's Laws. https://science.nasa.gov/resource/orbits-and-keplers-laws/",
+   "dependsOn": [
+    "K4"
+   ],
+   "mechanic": "rules.js propagate(), stationAt(): station angular rate √(μ/r³).",
+   "verification": "game/rules.js propagate() and stationAt().",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K6",
+   "kind": "fact",
+   "statement": "Rocket equation: a speed change Δv costs propellant m·(1 − e^(−Δv/ve)); heavier cargo costs more fuel for the same burn.",
+   "boundary": "exact",
+   "boundaryNote": "Isp 320 s (ve ≈ 3.14 km/s), tug dry mass 1800 kg.",
+   "misconception": "Each burn costs the same fuel whatever you carry.",
+   "source": "NASA Glenn Research Center, Ideal Rocket Equation. https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ideal-rocket-equation/",
+   "dependsOn": [],
+   "mechanic": "rules.js fuelFor(); each button previews its fuel cost from the current mass.",
+   "verification": "games/orbit/game/main.js simulate() previews match state deltas (ux U4)",
+   "asOf": "2026-12-02"
+  }
+ ]
+}

@@ -1,0 +1,643 @@
+{
+ "id": "genetics",
+ "title": "What Will Bloom",
+ "titleZh": "开什么花",
+ "tagline": "Breed greenhouse snapdragons across generations to deliver each customer's exact flower before the deadline.",
+ "domain": "Mendelian inheritance: segregation, independent assortment, incomplete dominance, test crosses and two-gene linkage with recombination",
+ "knowledgeGoal": "Plan crosses from visible phenotypes and pedigrees: expose hidden recessives by crossing carriers, prove a dominant plant true-breeding with a test cross before selling it as seed, and pick the parent whose linked alleles sit on the same chromosome.",
+ "playerCapability": "Choose the cross that maximises the chance of the target phenotype from phenotype, pedigree and progeny records.",
+ "genre": "breeding sim (greenhouse order management)",
+ "minutes": 8,
+ "entry": "game/index.html",
+ "version": "0.1.1",
+ "pipeline": 2,
+ "viewport": {
+  "width": 1280,
+  "height": 800
+ },
+ "playtest": {
+  "episodes": 12,
+  "randomEpisodes": 40,
+  "idleEpisodes": 6,
+  "maxSteps": 600,
+  "minWinSteps": 20,
+  "rollouts": 3,
+  "rolloutDepth": 12
+ },
+ "i18n": {
+  "locales": [
+   "zh-CN",
+   "en"
+  ],
+  "default": "en",
+  "dir": "game/i18n",
+  "viewports": {
+   "phone": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3
+   }
+  }
+ },
+ "baselines": {
+  "informed": "agents/informed.mjs"
+ },
+ "engine": "plain",
+ "look": {
+  "dimension": "2d",
+  "style": "painterly-realistic",
+  "stylisation": "Hand-painted watercolour botanical plates on textured cream paper: soft washes, pencil-fine outlines, greenhouse greens with rose and terracotta accents.",
+  "palette": [
+   "#f2ead6",
+   "#efe4cc",
+   "#6b8f55",
+   "#2f4a35",
+   "#c47a4e",
+   "#a3313b",
+   "#e592a2",
+   "#d9a032",
+   "#3f3124"
+  ],
+  "camera": "Straight-on view of a potting bench inside a Victorian glasshouse; customer on the left, the breeder on the right.",
+  "conceit": "A botanical storybook greenhouse"
+ },
+ "catalogue": {
+  "setting": "victorian-glasshouse-nursery",
+  "era": "storybook-edwardian",
+  "coreVerb": "cross-pollinate-and-select",
+  "layout": "potting-bench-row-with-customer",
+  "paletteFamily": "sage-rose-terracotta-cream"
+ },
+ "onboarding": {
+  "firstAction": "pick-0"
+ },
+ "env": {
+  "version": 1,
+  "observationSpace": {
+   "type": "object",
+   "required": [
+    "week",
+    "weeksLeft",
+    "strikes",
+    "strikesMax",
+    "order",
+    "orders",
+    "filled",
+    "want",
+    "selected",
+    "pots"
+   ],
+   "properties": {
+    "week": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "weeksLeft": {
+     "type": "integer",
+     "minimum": -1,
+     "description": "-1 when the order has no deadline"
+    },
+    "strikes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "strikesMax": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "order": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "orders": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "filled": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "want": {
+     "type": "object",
+     "required": [
+      "colour",
+      "petal",
+      "height",
+      "seedLine"
+     ],
+     "properties": {
+      "colour": {
+       "type": "integer",
+       "minimum": -1,
+       "maximum": 2
+      },
+      "petal": {
+       "type": "integer",
+       "minimum": -1,
+       "maximum": 1,
+       "description": "1 smooth, 0 frilly, -1 any"
+      },
+      "height": {
+       "type": "integer",
+       "minimum": -1,
+       "maximum": 1,
+       "description": "1 tall, 0 short, -1 any"
+      },
+      "seedLine": {
+       "type": "boolean"
+      }
+     }
+    },
+    "selected": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 9
+    },
+    "pots": {
+     "type": "array",
+     "minItems": 10,
+     "maxItems": 10,
+     "items": {
+      "type": "object",
+      "required": [
+       "occupied",
+       "colour",
+       "frilly",
+       "dwarf",
+       "petalLabel",
+       "heightLabel",
+       "phase",
+       "testedPetal",
+       "testedHeight",
+       "parentA",
+       "parentB",
+       "stock"
+      ],
+      "properties": {
+       "occupied": {
+        "type": "boolean"
+       },
+       "colour": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 2,
+        "description": "dominant colour alleles shown: 0 ivory, 1 pink, 2 red; -1 empty"
+       },
+       "frilly": {
+        "type": "boolean"
+       },
+       "dwarf": {
+        "type": "boolean"
+       },
+       "petalLabel": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7,
+        "description": "bit mask of possible F allele counts (bit0=0, bit1=1, bit2=2) from phenotype, pedigree and progeny"
+       },
+       "heightLabel": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7,
+        "description": "same mask for T"
+       },
+       "phase": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2,
+        "description": "known C-F linkage phase of a double heterozygote: 0 unknown, 1 cis, 2 trans"
+       },
+       "testedPetal": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 99
+       },
+       "testedHeight": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 99
+       },
+       "parentA": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 11
+       },
+       "parentB": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 11
+       },
+       "stock": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "actionSpace": {
+   "pick-0": {},
+   "pick-1": {},
+   "pick-2": {},
+   "pick-3": {},
+   "pick-4": {},
+   "pick-5": {},
+   "pick-6": {},
+   "pick-7": {},
+   "pick-8": {},
+   "pick-9": {},
+   "cross-0": {},
+   "cross-1": {},
+   "cross-2": {},
+   "cross-3": {},
+   "cross-4": {},
+   "cross-5": {},
+   "cross-6": {},
+   "cross-7": {},
+   "cross-8": {},
+   "cross-9": {},
+   "self": {},
+   "deliver": {},
+   "compost": {},
+   "drop": {},
+   "wait": {}
+  },
+  "tasks": {
+   "scenarios": [
+    "season",
+    "shuffled"
+   ],
+   "difficulties": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "defaultDifficulty": 4,
+   "splits": {
+    "train": {
+     "from": 100000,
+     "to": 199999
+    },
+    "heldout": {
+     "from": 400000,
+     "to": 499999
+    }
+   }
+  },
+  "capabilities": [
+   {
+    "id": "cross-planning",
+    "description": "Plan crosses from phenotype, pedigree and progeny records to reach a target snapdragon, prove seed lines with test crosses, and use linkage phase.",
+    "eval": {
+     "split": "heldout",
+     "difficulties": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "metrics": [
+      "success",
+      "score",
+      "filled"
+     ]
+    },
+    "leakCheck": "Flip hidden alleles of plants whose labels leave them open, swap the unknown C-F phase of double heterozygotes, change later customers' stock and reseed the kernel RNG; the observation must stay identical."
+   }
+  ]
+ },
+ "anim": {
+  "cases": [
+   {
+    "id": "pick-first",
+    "seed": 1,
+    "prefix": [],
+    "action": "pick-0"
+   },
+   {
+    "id": "pick-second",
+    "seed": 1,
+    "prefix": [],
+    "action": "pick-1"
+   },
+   {
+    "id": "cross-a",
+    "seed": 1,
+    "prefix": [
+     "pick-0"
+    ],
+    "action": "cross-1"
+   },
+   {
+    "id": "cross-b",
+    "seed": 1,
+    "prefix": [
+     "pick-1"
+    ],
+    "action": "cross-0"
+   },
+   {
+    "id": "self",
+    "seed": 1,
+    "prefix": [
+     "pick-0"
+    ],
+    "action": "self"
+   },
+   {
+    "id": "deliver",
+    "seed": 1,
+    "prefix": [
+     "pick-0"
+    ],
+    "action": "deliver"
+   },
+   {
+    "id": "compost",
+    "seed": 1,
+    "prefix": [
+     "pick-0"
+    ],
+    "action": "compost"
+   },
+   {
+    "id": "drop",
+    "seed": 1,
+    "prefix": [
+     "pick-0"
+    ],
+    "action": "drop"
+   },
+   {
+    "id": "pick-2",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1"
+    ],
+    "action": "pick-2"
+   },
+   {
+    "id": "pick-3",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1"
+    ],
+    "action": "pick-3"
+   },
+   {
+    "id": "pick-4",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1"
+    ],
+    "action": "pick-4"
+   },
+   {
+    "id": "pick-5",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1"
+    ],
+    "action": "pick-5"
+   },
+   {
+    "id": "cross-2",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0"
+    ],
+    "action": "cross-2"
+   },
+   {
+    "id": "cross-3",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0"
+    ],
+    "action": "cross-3"
+   },
+   {
+    "id": "cross-4",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0"
+    ],
+    "action": "cross-4"
+   },
+   {
+    "id": "cross-5",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0"
+    ],
+    "action": "cross-5"
+   },
+   {
+    "id": "pick-6",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2"
+    ],
+    "action": "pick-6"
+   },
+   {
+    "id": "pick-7",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2"
+    ],
+    "action": "pick-7"
+   },
+   {
+    "id": "pick-8",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2"
+    ],
+    "action": "pick-8"
+   },
+   {
+    "id": "pick-9",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2"
+    ],
+    "action": "pick-9"
+   },
+   {
+    "id": "cross-6",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2",
+     "pick-9",
+     "compost",
+     "pick-0"
+    ],
+    "action": "cross-6"
+   },
+   {
+    "id": "cross-7",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2",
+     "pick-9",
+     "compost",
+     "pick-0"
+    ],
+    "action": "cross-7"
+   },
+   {
+    "id": "cross-8",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2",
+     "pick-9",
+     "compost",
+     "pick-0"
+    ],
+    "action": "cross-8"
+   },
+   {
+    "id": "cross-9",
+    "seed": 1,
+    "prefix": [
+     "pick-0",
+     "cross-1",
+     "pick-0",
+     "cross-2",
+     "pick-8",
+     "compost",
+     "pick-0"
+    ],
+    "action": "cross-9"
+   }
+  ]
+ },
+ "style": {
+  "source": "project",
+  "artBible": "design/art-bible.md",
+  "palette": "design/palette.json",
+  "fonts": []
+ },
+ "art": {
+  "line": "gen"
+ },
+ "firstlook": {
+  "en": {
+   "about": [
+    "breeding flowers",
+    "plant breeding",
+    "breeding snapdragons",
+    "a flower breeding game",
+    "growing flowers to order",
+    "a greenhouse breeding game",
+    "crossing plants",
+    "flower genetics"
+   ],
+   "goal": [
+    "breed a pink snapdragon for Mrs. Bao",
+    "breed a pink snapdragon",
+    "make a pink flower",
+    "breed a pink flower",
+    "get a pink snapdragon",
+    "grow a pink flower for the customer"
+   ],
+   "firstAction": [
+    "tap Snow",
+    "pick up Snow",
+    "pick Snow",
+    "click the white flower",
+    "tap the ivory flower",
+    "select Snow"
+   ],
+   "confirmed": [
+    "Snow is picked",
+    "its pollen is on the brush",
+    "Snow is selected",
+    "pollen is on your brush"
+   ],
+   "nextAction": [
+    "tap Ruby",
+    "dust the pollen on Ruby",
+    "cross with Ruby",
+    "pollinate Ruby",
+    "click the red flower",
+    "tap Ruby to dust the pollen on"
+   ]
+  },
+  "zh-CN": {
+   "about": [
+    "培育花",
+    "育种",
+    "培育金鱼草",
+    "花卉育种",
+    "照单育花",
+    "温室育种",
+    "杂交植物",
+    "花的遗传"
+   ],
+   "goal": [
+    "给包阿姨培育一株粉色金鱼草",
+    "培育粉色金鱼草",
+    "培育一株粉色的花",
+    "种出粉色的花",
+    "做出粉色金鱼草",
+    "培育粉色的花"
+   ],
+   "firstAction": [
+    "点白雪",
+    "选白雪",
+    "拿起白雪",
+    "点白色的花",
+    "选中白雪"
+   ],
+   "confirmed": [
+    "选中了白雪",
+    "花粉沾在刷子上",
+    "白雪的花粉在刷子上",
+    "选好了白雪"
+   ],
+   "nextAction": [
+    "点红宝",
+    "把花粉刷到红宝上",
+    "和红宝杂交",
+    "给红宝授粉",
+    "点红色的花"
+   ]
+  }
+ }
+}

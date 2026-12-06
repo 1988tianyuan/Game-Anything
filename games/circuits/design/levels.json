@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    { "id": "dusk", "kind": "teach", "intendedDifficulty": 1, "rules": ["K1", "K4"],
+      "newConcepts": ["Hang a shop on its own branch", "Amps = volts / ohms"],
+      "goal": "Light the first shops on Lines A and B", "minutes": 1.5 },
+    { "id": "supper", "kind": "practise", "intendedDifficulty": 2, "rules": ["K1", "K2", "K3", "K4"],
+      "newConcepts": ["Chain a lamp string in series", "Only a thick wire takes a bigger fuse"],
+      "goal": "Open Line C and light the lanterns", "minutes": 2 },
+    { "id": "peak", "kind": "test", "intendedDifficulty": 3, "rules": ["K1", "K2", "K3", "K4"],
+      "newConcepts": ["Appliances switch on later"],
+      "goal": "Hold every fuse through the supper rush", "minutes": 2.5 },
+    { "id": "finale", "kind": "climax", "intendedDifficulty": 4, "rules": ["K1", "K2", "K3", "K4"],
+      "newConcepts": [],
+      "goal": "Keep the town glowing until midnight", "minutes": 2 }
+  ]
+}

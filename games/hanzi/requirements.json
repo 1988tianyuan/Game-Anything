@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: Chinese character structure — semantic and phonetic components, 六书 (cite 通用规范汉字表 and 说文解字 or a scholarly source; component data must be real). Concept: assemble characters from components to fulfil a calligraphy shop's commissions. Style: Chinese ink wash with seal-red accents on rice paper. The English version must work for non-Chinese readers too (meanings, pronunciations shown).",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "assemble characters from components to fulfil a calligraphy shop's commissions",
+   "text": "Picking the meaning part 氵 and the sound part 青 for the tea house's 清 order makes 清, hangs the sign and brings the next customer.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "a-water",
+     "b-qing"
+    ],
+    "expect": "s.served === 1 && s.signs[0].c === '清' && s.at === 1"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "component data must be real",
+   "text": "A pair that makes a different real character (日 + 青 = 晴) is judged by the table: the customer refuses it and the same order stays open. In the morning lesson the mistake costs no lantern.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "a-sun",
+     "b-qing"
+    ],
+    "expect": "s.served === 0 && s.at === 0 && s.lanterns === s.lanternsMax && s.events.some((e) => e.kind === 'wrong' && e.made === '晴')"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "user",
+   "quote": "semantic and phonetic components",
+   "text": "The counter shows a Meaning rack and a Sound rack; every order asks for a meaning and a pinyin, and the result card names which part gave the meaning and which gave the sound (K1, K2).",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "user",
+   "quote": "The English version must work for non-Chinese readers too (meanings, pronunciations shown)",
+   "text": "In English every part tile shows its meaning (and pinyin for sound parts), orders show a meaning hint plus pinyin, and results gloss the character made.",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "user",
+   "quote": "Chinese ink wash with seal-red accents on rice paper",
+   "text": "Scene, cast, key art and UI read as ink wash on rice paper with seal-red stamps and accents.",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "domain",
+   "text": "A dusk lesson guides two meaning compounds (会意: 休 明), then the evening mixes compounds (林 炎 男 尖) with sound-part orders (伙): in a compound both parts give meaning and neither gives the sound (K3).",
+   "check": {
+    "kind": "play"
+   }
+  }
+ ]
+}

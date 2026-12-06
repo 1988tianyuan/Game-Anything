@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: Sorting and search algorithms, comparison counts, complexity (cite CLRS or similar). Concept: A warehouse robot roguelite: build a deck of algorithm moves to sort ever-bigger shipments under a comparison budget. Core decision: which algorithm/move suits the data. Style: 1-bit dithered monochrome with one accent colour.",
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Every comparison (a weighing) costs exactly one charge: insertion sort on the opening truck costs its real comparison count, which equals inversions + n − 1 here, and the truck pays ⌈lg n!⌉ × pay.",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "sort-insert"
+    ],
+    "expect": "s.last.cost === 6 && s.last.inv === 1 && s.last.cost === s.last.inv + s.last.before.length - 1 && s.last.lower === 10 && s.battery === 55 - 6 + s.history[0].pay"
+   }
+  },
+  {
+   "id": "R2",
+   "text": "Quicksort with the last crate as pivot (Lomuto) makes n(n−1)/2 comparisons on sorted, reversed and all-equal trucks; randomized pivots avoid this on average.",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const A = GAME_RULES.algos; const up = Array.from({length: 12}, (_, i) => i + 1); return A.run('quick', up).cmp === 66 && A.run('quick', up.slice().reverse()).cmp === 66 && A.run('quick', Array(12).fill(5)).cmp === 66 && A.cost('rquick', up, {slots: 16, bins: 8}) < 66; })()"
+   }
+  },
+  {
+   "id": "R3",
+   "text": "On a shuffled truck the quadratic sorts lose to merge sort: selection sort always makes n(n−1)/2 comparisons, merge sort at most n⌈lg n⌉.",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const A = GAME_RULES.algos; const keys = A.makeKeys('random', 22, A.prng(5), 8); return A.run('select', keys).cmp === 231 && A.run('merge', keys).cmp <= 22 * Math.ceil(Math.log2(22)) && A.run('merge', keys).cmp < A.run('insert', keys).cmp; })()"
+   }
+  },
+  {
+   "id": "R4",
+   "text": "Counting sort makes zero comparisons but only works when every key fits a bin; otherwise it spills and costs two charges per crate.",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const A = GAME_RULES.algos; const S = {slots: 16, bins: 8}; return A.cost('count', [3, 1, 2, 8, 1], S) === 0 && !A.fits('count', [9, 1], S) && A.cost('count', [9, 1, 4], S) === 6; })()"
+   }
+  },
+  {
+   "id": "R5",
+   "text": "A late crate is placed by binary search in at most ⌊lg m⌋ + 1 weighings on a sorted shelf of m crates, against up to m for a walk from either end.",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const A = GAME_RULES.algos; const shelf = Array.from({length: 16}, (_, i) => i + 1); const c = A.slotCosts(shelf, 8); return c.pos === 8 && c.binary <= Math.floor(Math.log2(16)) + 1 && c.left === c.pos + 1 && c.right === shelf.length - c.pos + 1; })()"
+   }
+  },
+  {
+   "id": "R6",
+   "text": "Merge sort needs a floor slot per crate (Θ(n) extra space); with too few slots it spills (two charges per crate).",
+   "source": "domain",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const A = GAME_RULES.algos; const keys = A.makeKeys('random', 18, A.prng(3), 8); return !A.fits('merge', keys, {slots: 16}) && A.cost('merge', keys, {slots: 16, bins: 8}) === 36 && A.fits('merge', keys, {slots: 24}); })()"
+   }
+  },
+  {
+   "id": "R7",
+   "text": "Build a deck of algorithm moves: after each truck the player drafts a card, a scrap or an upgrade, and the pick changes the deck.",
+   "source": "user",
+   "quote": "build a deck of algorithm moves",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "sort-insert",
+     "pick-1"
+    ],
+    "expect": "s.truck === 1 && s.deck.includes('rquick') && s.stage === 'sort'"
+   }
+  },
+  {
+   "id": "R8",
+   "text": "Ever-bigger shipments under a comparison budget: truck sizes never shrink across the shift and the battery is the only budget.",
+   "source": "user",
+   "quote": "sort ever-bigger shipments under a comparison budget",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "s.plan.every((p, i, a) => !i || p.n >= a[i - 1].n) && s.plan.at(-1).n > s.plan[0].n && s.battery === s.batteryStart"
+   }
+  },
+  {
+   "id": "R9",
+   "text": "The shift is lost when the battery runs out: stalling with redraws drains it.",
+   "source": "genre",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw",
+     "redraw"
+    ],
+    "expect": "st === 'lost' && s.battery === 0"
+   }
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "goal": "Plan a small 120 V town grid: predict each line's current from resistance, choose series or parallel wiring, and keep every fuse no larger than its wire allows.",
+  "learner": "A puzzle or management player running the night shift as the town electrician; no physics background assumed.",
+  "player": "Night electrician who hooks shops onto three street lines between 18:00 and midnight.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "A load on a fixed voltage draws I = V / R, and the current in a line is the sum of the currents of the branches on it, so a line holds only as many loads as its fuse rating allows.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Ideal 120 V source, purely resistive loads with fixed resistance, no wire resistance or voltage drop, fuses that open the instant current exceeds the rating (no time-current curve). Appliances add a parallel branch during a stated window.",
+      "misconception": "A line can take one more shop if it is lit now, ignoring that each new branch adds its own V / R and that appliances switch on later.",
+      "misconceptionSource": "hypothesised",
+      "source": "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law",
+      "sourceTitle": "OpenStax University Physics Volume 2, 9.4 Ohm's Law; 10.3 Kirchhoff's Rules (junction rule)",
+      "sources": [
+        "https://openstax.org/books/university-physics-volume-2/pages/9-4-ohms-law",
+        "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules"
+      ],
+      "dependsOn": [],
+      "mechanic": "rules.js lineCalc: branch current = 120 / sum of branch ohms; line amps = sum of branch currents. runTick blows the fuse when line amps exceed its rating. A hang or chain is tagged K1:violate when the trial placement's peak current over the rest of the night exceeds the fuse.",
+      "objective": "Place every shop where its peak current still fits under the line's fuse.",
+      "verification": "Grandma's house is 40 ohms: 120 / 40 = 3 A, the meter reads 3 / 15 A. Line A (15 A) with houses of 40, 24 and 30 ohms carries 3 + 5 + 4 = 12 A and holds; adding the 15-ohm kettle window adds 8 A, 20 A > 15 A, and the fuse blows at that tick."
+    },
+    {
+      "id": "K2",
+      "statement": "Parallel branches each get the full supply voltage; loads chained in series share it, so a shop wired in series with another runs dim, while a lamp string rated for a fraction of the voltage must be wired in series.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Lamps are fixed resistors. A lamp in a string is lit within 90-110% of its rated voltage, burns out above 125%, and is dim otherwise; a shop is lit at >= 90% of 120 V. Real lamp resistance rises with temperature; that is left out.",
+      "misconception": "Series and parallel are just two ways to hang the same thing: chaining a shop onto a neighbour is as good as giving it its own branch, and lamp strings can be hung straight across the line.",
+      "misconceptionSource": "hypothesised",
+      "source": "https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel",
+      "sourceTitle": "OpenStax University Physics Volume 2, 10.2 Resistors in Series and Parallel; 10.3 Kirchhoff's Rules (loop rule)",
+      "sources": [
+        "https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel",
+        "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules"
+      ],
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "rules.js elR and lampState: a chained element shares its branch's voltage in proportion to its ohms; a lantern string of n lamps of rated voltage vr burns when hung in parallel (each lamp sees 120 V > 1.25 vr) and lights when chained (n x vr = 120 V). Chain for a building or hang for a lantern is tagged K2:violate.",
+      "objective": "Give each shop its own parallel branch and chain lamp strings whose ratings add up to 120 V.",
+      "verification": "Four 30 V lamps chained: each sees 120 / 4 = 30 V and lights. The same string hung in parallel: each lamp sees 120 V, four times its rating, and burns out at the next tick. Two 40-ohm houses chained: each sees 60 V, half the supply, and stays dim."
+    },
+    {
+      "id": "K3",
+      "statement": "A fuse protects the wire, so its rating may not exceed what the wire can carry: 14 AWG copper at most 15 A, 12 AWG at most 20 A, 10 AWG at most 30 A.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Uses the small-conductor limits of NEC 240.4(D) for copper only, with no ambient, bundling or termination corrections and none of the 240.4(E)/(G) exceptions. Overloaded wire under an oversized fuse is modelled as an immediate fire that ends the night.",
+      "misconception": "When a fuse keeps blowing, put in a bigger fuse.",
+      "misconceptionSource": "hypothesised",
+      "source": "https://openstax.org/books/university-physics-volume-2/pages/10-6-household-wiring-and-electrical-safety",
+      "sourceTitle": "OpenStax University Physics Volume 2, 10.6 Household Wiring and Electrical Safety; NFPA 70 (National Electrical Code) 240.4(D) Small Conductors",
+      "sources": [
+        "https://openstax.org/books/university-physics-volume-2/pages/10-6-household-wiring-and-electrical-safety",
+        "https://www.nfpa.org/codes-and-standards/nfpa-70-standard-development/70",
+        "https://www.ecmweb.com/national-electrical-code/code-basics/article/20885916/article-240-overcurrent-protection"
+      ],
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "rules.js WIRE {14: 15, 12: 20, 10: 30}; swap raises a line's fuse to the next size (15, 20, 30). If line amps exceed the wire limit while the fuse is larger than that limit, runTick ends the game with cause 'fire'. A swap above the wire limit is tagged K3:violate; Line C's 10 AWG wire behind an old 15 A fuse is the legal upgrade.",
+      "objective": "Upgrade only the fuse whose wire can carry it, and move load instead of oversizing a fuse.",
+      "verification": "Line A is 14 AWG: swapping its 15 A fuse for 20 A is tagged K3:violate, and once the line draws more than 15 A the wire overheats and the night ends in fire. Line C is 10 AWG behind a 15 A fuse: swapping to 30 A is allowed and safe up to 30 A."
+    },
+    {
+      "id": "K4",
+      "statement": "All three lines meet at the main breaker, so the town's total current is the sum of the line currents and must stay under the main rating.",
+      "kind": "fact",
+      "boundary": "simplified",
+      "boundaryNote": "One main breaker with an instantaneous trip; no diversity or demand factors.",
+      "source": "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules",
+      "sourceTitle": "OpenStax University Physics Volume 2, 10.3 Kirchhoff's Rules (junction rule)",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "rules.js runTick: total = sum of line amps; total above the main rating trips the main, the whole town goes dark for the half hour and mood drops.",
+      "verification": "Lines at 12 A, 18 A and 25 A sum to 55 A; with a 52 A main (night 3) the main trips even though every line is inside its own fuse."
+    }
+  ]
+}

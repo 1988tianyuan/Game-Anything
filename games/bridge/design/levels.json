@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "goat-gap",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1",
+        "K2",
+        "K5"
+      ],
+      "newConcepts": [
+        "place timber in a slot",
+        "send the truck"
+      ],
+      "goal": "Two cable chords are already strung. Add the three timber members that close the triangles and send the pickup over. A failed test here is free: Bao brakes at the edge, and after three practice runs the crew finish the bridge.",
+      "minutes": 1
+    },
+    {
+      "id": "orchard-notch",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K5"
+      ],
+      "newConcepts": [
+        "cable takes pull only"
+      ],
+      "goal": "Three bays and cable unlocked: brace every panel, put cable only where the marks say pulled.",
+      "minutes": 1.5
+    },
+    {
+      "id": "mill-cut",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": [
+        "K3",
+        "K4",
+        "K5"
+      ],
+      "newConcepts": [
+        "steel",
+        "long struts buckle"
+      ],
+      "goal": "A heavier mail van and taller panels: long timber struts buckle, so spend steel where the push is largest.",
+      "minutes": 2
+    },
+    {
+      "id": "long-ravine",
+      "kind": "practise",
+      "intendedDifficulty": 4,
+      "rules": [
+        "K2",
+        "K3",
+        "K6"
+      ],
+      "newConcepts": [
+        "pier flips the chords"
+      ],
+      "goal": "A continuous truss over a pier: over the pier the top chord is pulled and the bottom chord pushed.",
+      "minutes": 2
+    },
+    {
+      "id": "quarry-road",
+      "kind": "climax",
+      "intendedDifficulty": 5,
+      "rules": [
+        "K1",
+        "K3",
+        "K4",
+        "K5"
+      ],
+      "newConcepts": [],
+      "goal": "The dump truck on a tight budget: every coin matters, every member must carry its worst load.",
+      "minutes": 1.5
+    }
+  ],
+  "turnPressure": {
+    "turnPath": [
+      "turn"
+    ],
+    "pressurePath": [
+      "site",
+      "pressure"
+    ],
+    "checkpoints": [
+      {
+        "turn": 0,
+        "intendedDifficulty": 1
+      },
+      {
+        "turn": 12,
+        "intendedDifficulty": 2
+      },
+      {
+        "turn": 30,
+        "intendedDifficulty": 3
+      },
+      {
+        "turn": 55,
+        "intendedDifficulty": 4
+      },
+      {
+        "turn": 74,
+        "intendedDifficulty": 5
+      }
+    ]
+  }
+}

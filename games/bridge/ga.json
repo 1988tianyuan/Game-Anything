@@ -1,0 +1,421 @@
+{
+  "id": "bridge",
+  "title": "Truss Me!",
+  "subtitle": "Build the bridge. Send the truck.",
+  "pipeline": 2,
+  "tagline": "Build a truss bridge from a handful of parts, then send the truck and watch every member show its pull or push.",
+  "domain": "Static equilibrium of plane trusses: method of joints, cable tension-only members, Euler buckling and member capacity",
+  "knowledgeGoal": "Decide which truss members are pulled and which are pushed, brace every panel into triangles, and give each member a material that carries its force before the truck crosses.",
+  "genre": "bridge-building physics puzzle",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 2,
+    "rolloutDepth": 2
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "onboarding": {
+    "firstAction": "slot-2"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "site": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "sites": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "bays": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 4
+        },
+        "pier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "daylightLeft": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trucks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "practiceLeft": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "tool": {
+          "enum": [
+            "timber",
+            "cable",
+            "steel"
+          ]
+        },
+        "tools": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "enum": [
+              "timber",
+              "cable",
+              "steel"
+            ]
+          }
+        },
+        "truckWeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "axleSpacing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rearShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "nodes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "fix": {
+                "enum": [
+                  "pin",
+                  "roller",
+                  "free"
+                ]
+              }
+            }
+          }
+        },
+        "slots": {
+          "type": "array",
+          "maxItems": 25,
+          "items": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "b": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mat": {
+                "enum": [
+                  "none",
+                  "timber",
+                  "cable",
+                  "steel"
+                ]
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "mark": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "lastResult": {
+          "enum": [
+            "none",
+            "pass",
+            "slack",
+            "unstable",
+            "snap",
+            "buckle",
+            "crush"
+          ]
+        }
+      }
+    },
+    "actionSpace": {
+      "tool-timber": {},
+      "tool-cable": {},
+      "tool-steel": {},
+      "slot-0": {},
+      "slot-1": {},
+      "slot-2": {},
+      "slot-3": {},
+      "slot-4": {},
+      "slot-5": {},
+      "slot-6": {},
+      "slot-7": {},
+      "slot-8": {},
+      "slot-9": {},
+      "slot-10": {},
+      "slot-11": {},
+      "slot-12": {},
+      "slot-13": {},
+      "slot-14": {},
+      "slot-15": {},
+      "slot-16": {},
+      "slot-17": {},
+      "slot-18": {},
+      "slot-19": {},
+      "slot-20": {},
+      "slot-21": {},
+      "slot-22": {},
+      "slot-23": {},
+      "slot-24": {},
+      "test": {}
+    },
+    "tasks": {
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        }
+      },
+      "difficulties": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 2
+    },
+    "capabilities": [
+      {
+        "id": "load-path-reasoning",
+        "description": "Read a truss geometry, supports and moving axle loads, infer which members are pulled or pushed, and choose a cheap material per member that survives the worst truck position, with a limited number of test drives.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "sitesCleared"
+          ]
+        },
+        "leakCheck": "Nothing is hidden: geometry, loads, budget and past test marks are all observed. The check varies the seed and the kernel RNG while keeping the current site fixed."
+      }
+    ]
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "engine": "plain",
+  "style": {
+    "pack": "cozy-pixel"
+  },
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "pixel",
+    "stylisation": "Isometric 16-bit pixel art: 2:1 iso grid, one-pixel plum outlines, dithered ramps, nearest-neighbour integer scaling.",
+    "palette": [
+      "#f3cf9b",
+      "#fbeccb",
+      "#2b1d2a",
+      "#f2c14e",
+      "#2b1d2a",
+      "#b43b30",
+      "#276d73",
+      "#5d6b7a",
+      "#3b3456",
+      "#d98c4a"
+    ],
+    "camera": "Fixed isometric camera over a sandstone ravine, framed on the bridge; shakes and flashes on a collapse.",
+    "conceit": "A mountain village's bridge crew test-drives every design with a real truck."
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "place-end-post",
+        "seed": 1,
+        "prefix": [],
+        "action": "slot-2"
+      },
+      {
+        "id": "place-second-post",
+        "seed": 1,
+        "prefix": [
+          "slot-2"
+        ],
+        "action": "slot-3"
+      },
+      {
+        "id": "place-vertical",
+        "seed": 1,
+        "prefix": [
+          "slot-2",
+          "slot-3"
+        ],
+        "action": "slot-4"
+      }
+    ]
+  },
+  "catalogue": {
+    "setting": "countryside-ravine-roads",
+    "era": "timeless-rural-present-day",
+    "coreVerb": "brace-trusses-and-load-test",
+    "layout": "isometric-ravine-diorama",
+    "paletteFamily": "warm-earth-grass-timber"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "build a bridge",
+        "build the bridge send the truck",
+        "bridge building",
+        "building a truss bridge",
+        "build a truss bridge",
+        "building bridges for trucks",
+        "build a bridge for a truck"
+      ],
+      "goal": [
+        "get the pickup across goat gap",
+        "get the pickup 34 kn across goat gap",
+        "get the pickup across",
+        "get the truck across",
+        "get the truck across the ravine",
+        "send the truck across the bridge",
+        "get the truck across goat gap"
+      ],
+      "firstAction": [
+        "tap here to add a timber strut",
+        "add a timber strut",
+        "build here timber",
+        "the glowing slot",
+        "the highlighted slot",
+        "the glowing slot on the bridge",
+        "the yellow tap here label",
+        "timber strut slot"
+      ],
+      "confirmed": [
+        "timber in",
+        "timber in each piece only pushes or pulls",
+        "a timber strut was added",
+        "a timber strut was placed",
+        "added a timber strut",
+        "a timber member was placed on the bridge",
+        "a timber piece was added to the bridge",
+        "timber placed"
+      ],
+      "nextAction": [
+        "add one here too",
+        "the next glowing slot",
+        "the next slot",
+        "the next highlighted slot",
+        "add another timber strut",
+        "add one here",
+        "the next timber slot"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "搭桥",
+        "造桥",
+        "搭好桥放卡车过去",
+        "搭桥让卡车过去",
+        "搭桁架桥",
+        "修桥",
+        "搭桥过卡车"
+      ],
+      "goal": [
+        "让小皮卡开过羊角沟",
+        "让小皮卡34千牛开过羊角沟",
+        "让小皮卡开过去",
+        "让卡车开过去",
+        "让卡车过桥",
+        "让卡车开过羊角沟",
+        "把卡车送过沟"
+      ],
+      "firstAction": [
+        "点这里装一根木撑杆",
+        "装一根木撑杆",
+        "在这里装木杆",
+        "发光的槽位",
+        "桥上发光的槽位",
+        "黄色提示框",
+        "木撑杆槽位",
+        "点这里"
+      ],
+      "confirmed": [
+        "木杆装好了",
+        "木杆装好了每根杆不是被压就是被拉",
+        "装上了一根木杆",
+        "装了一根木撑杆",
+        "桥上多了一根木杆",
+        "放上了木杆"
+      ],
+      "nextAction": [
+        "这里也装一根",
+        "下一个发光的槽位",
+        "下一个槽位",
+        "再装一根木撑杆",
+        "这里也装",
+        "下一根木杆"
+      ]
+    }
+  }
+}

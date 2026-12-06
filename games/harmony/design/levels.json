@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "beats": [
+    {
+      "id": "warmup",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1",
+        "K2",
+        "K3"
+      ],
+      "newConcepts": [
+        "chord tone under the melody",
+        "home, away and tension: V–I lands home"
+      ],
+      "goal": "Play I, IV or V under each sung note and close both phrases with V–I."
+    },
+    {
+      "id": "verse",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K4",
+        "K6"
+      ],
+      "newConcepts": [
+        "half cadence on V",
+        "ii, vi and V7 as new colours of the same three jobs"
+      ],
+      "goal": "Pause the first phrase on V, then answer it with a full V–I."
+    },
+    {
+      "id": "bridge",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K5",
+        "K6",
+        "K7"
+      ],
+      "newConcepts": [
+        "inversions move the bass",
+        "parallel fifths and octaves"
+      ],
+      "goal": "Use 6-chords to steer the bass away from the tune and keep the crowd."
+    },
+    {
+      "id": "finale",
+      "kind": "climax",
+      "intendedDifficulty": 4,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K4",
+        "K5",
+        "K6",
+        "K7"
+      ],
+      "newConcepts": [
+        "deceptive cadence for an encore"
+      ],
+      "goal": "When the crowd shouts for more, fake the ending with V–vi, then land the real V–I."
+    }
+  ],
+  "sessionMinutes": 8
+}

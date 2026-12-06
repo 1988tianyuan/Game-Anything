@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "settle",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": ["K1"],
+      "newConcepts": ["One med round per hour", "A dose adds to what is still in the jar"],
+      "goal": "The first patient, on Calmazine, is already in the window. Give one regular dose, watch the jar jump and drain."
+    },
+    {
+      "id": "load",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": ["K1", "K2"],
+      "newConcepts": ["Slow drugs need a loading dose"],
+      "goal": "An acute patient on a 20-hour drug arrives empty. Load them, then keep both jars in the window."
+    },
+    {
+      "id": "kidney",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": ["K1", "K3"],
+      "newConcepts": ["Weak kidneys keep the drug longer"],
+      "goal": "A patient with weak kidneys arrives. Load them once, then refill far later than the label says."
+    },
+    {
+      "id": "night",
+      "kind": "test",
+      "intendedDifficulty": 4,
+      "rules": ["K1", "K2", "K3"],
+      "newConcepts": ["Narrow window, quick drug: small doses often"],
+      "goal": "Four beds, one nurse. Spend each hour's round on whoever will leave the window first and sign the chart at sunrise."
+    }
+  ],
+  "turnPressure": {
+    "turnPath": ["hour"],
+    "pressurePath": ["pressure"],
+    "note": "pressure = Σ over present patients of 1 ÷ (hours a level can stay in the window without a dose); the med rounds each hour of the night must cover.",
+    "checkpoints": [
+      { "turn": 0, "intendedDifficulty": 1 },
+      { "turn": 6, "intendedDifficulty": 2 },
+      { "turn": 13, "intendedDifficulty": 3 },
+      { "turn": 20, "intendedDifficulty": 4 }
+    ]
+  }
+}

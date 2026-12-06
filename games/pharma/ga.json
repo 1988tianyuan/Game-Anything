@@ -1,0 +1,347 @@
+{
+  "id": "pharma",
+  "title": "Auntie Chen's Pills",
+  "titleZh": "陈阿姨的药",
+  "subtitle": "One nurse, four beds, and every dose is still in the blood.",
+  "tagline": "Keep four clay patients inside their drug window through a 24-hour ward shift.",
+  "domain": "Pharmacokinetics: half-life, accumulation and steady state, loading dose, renal dose adjustment",
+  "knowledgeGoal": "Choose dose size and timing so each patient's drug level stays inside the therapeutic window, accounting for drug still on board, loading doses for slow drugs and slower clearance with weak kidneys.",
+  "genre": "Turn-based ward management (one med round per hour)",
+  "entry": "game/index.html",
+  "version": "0.1.1",
+  "minutes": 8,
+  "pipeline": 2,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 200,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 6
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "onboarding": {
+    "firstAction": "dose-0-2"
+  },
+  "difficulty": {
+    "firstBeatSurvival": 0.85
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "hour": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minTir": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tir": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "beds": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "present": {
+                "type": "boolean"
+              },
+              "drug": {
+                "enum": [
+                  "calm",
+                  "cardo",
+                  "reno",
+                  "aira",
+                  "mild",
+                  "none"
+                ]
+              },
+              "level": {
+                "type": "number",
+                "minimum": 0
+              },
+              "lo": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hi": {
+                "type": "number",
+                "minimum": 0
+              },
+              "halfLife": {
+                "type": "number",
+                "minimum": 0
+              },
+              "renal": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "doses": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "vdPerKg": {
+                "type": "number",
+                "minimum": 0
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "crcl": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hearts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "out": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "since": {
+                "type": "integer",
+                "minimum": -1
+              },
+              "acute": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "wait": {},
+      "dose-0-1": {},
+      "dose-0-2": {},
+      "dose-0-3": {},
+      "dose-1-1": {},
+      "dose-1-2": {},
+      "dose-1-3": {},
+      "dose-2-1": {},
+      "dose-2-2": {},
+      "dose-2-3": {},
+      "dose-3-1": {},
+      "dose-3-2": {},
+      "dose-3-3": {}
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "pk-dose-scheduling",
+        "description": "Schedule one dose per hour across several patients so each drug level stays in its therapeutic window: predict first-order decay from half-life, load slow drugs, and stretch refills when kidneys are weak.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "metrics": [
+            "success",
+            "time in range"
+          ]
+        },
+        "leakCheck": "Vary patients who have not arrived yet (weight, kidney function, starting level, look) and the kernel RNG while the present beds stay fixed."
+      }
+    ]
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "engine": "3d",
+  "style": {
+    "pack": "low-poly-diorama"
+  },
+  "art": {
+    "line": "code"
+  },
+  "look": {
+    "dimension": "3d",
+    "style": "low-poly",
+    "stylisation": "Soft clay / claymation 3D: rounded hand-pressed forms, fingerprint dents, matte plasticine, stop-motion stepping on twos.",
+    "palette": [
+      "#f2e2cc",
+      "#fbf0df",
+      "#3e2d3f",
+      "#cf6f4c",
+      "#fff5e8",
+      "#c2473d",
+      "#5f9a6e",
+      "#8a78a6",
+      "#4a3b62",
+      "#c99d78"
+    ],
+    "camera": "Three-quarter perspective over a night ward of four beds, warm lamp key light, lavender fill.",
+    "conceit": "A plasticine night ward where each patient's drug level is a glass jar of glowing syrup."
+  },
+  "catalogue": {
+    "setting": "cottage-hospital-ward",
+    "era": "storybook-present",
+    "coreVerb": "time-and-size-doses",
+    "layout": "three-quarter-four-bed-diorama",
+    "paletteFamily": "lamplit-plum-clay-honey"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "a nurse giving patients drug doses",
+        "pharmacokinetics",
+        "drug half life",
+        "keeping drug levels in range",
+        "a hospital ward dosing game",
+        "medicine dosing on a night ward"
+      ],
+      "goal": [
+        "keep each patient's level inside the green band",
+        "keep levels in the green band",
+        "keep the drug level in the safe range",
+        "keep patients in the green until handover",
+        "keep everyone in range until the 8 pm handover"
+      ],
+      "firstAction": [
+        "give the regular dose",
+        "give a regular dose",
+        "tap regular",
+        "regular dose",
+        "dose the first patient"
+      ],
+      "confirmed": [
+        "the level jumped",
+        "dose in",
+        "the level went up",
+        "it halves every few hours",
+        "the jar filled up"
+      ],
+      "nextAction": [
+        "top up with a small dose",
+        "give a small dose",
+        "small dose",
+        "tap small",
+        "top them up"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "护士给病人打药",
+        "药代动力学",
+        "药物半衰期",
+        "让药物浓度保持在范围内",
+        "病房给药游戏",
+        "夜班病房给药"
+      ],
+      "goal": [
+        "让每位病人的药物浓度留在绿色区间",
+        "让浓度留在绿色区间",
+        "把药物浓度保持在安全范围",
+        "坚持到交班",
+        "直到晚上八点交班"
+      ],
+      "firstAction": [
+        "打一针常规剂量",
+        "常规剂量",
+        "点常规",
+        "给第一位病人打药",
+        "给药"
+      ],
+      "confirmed": [
+        "药进去了",
+        "浓度跳了上去",
+        "浓度上去了",
+        "每几小时会减半",
+        "罐子满了一些"
+      ],
+      "nextAction": [
+        "补一针小剂量",
+        "小剂量",
+        "点小",
+        "再补一针",
+        "打小剂量"
+      ]
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "first-round-small",
+        "seed": 1,
+        "prefix": [],
+        "action": "dose-0-1"
+      },
+      {
+        "id": "first-round-regular",
+        "seed": 1,
+        "prefix": [],
+        "action": "dose-0-2"
+      },
+      {
+        "id": "first-round-loading",
+        "seed": 1,
+        "prefix": [],
+        "action": "dose-0-3"
+      }
+    ]
+  }
+}

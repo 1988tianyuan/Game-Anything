@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "goal": "Before sending a load across, decide which members of a truss are pulled and which are pushed, brace every panel into triangles, and give each member a material that carries its force: cables only where pulled, stiff struts where pushed, short or steel where a long strut would buckle.",
+  "player": "A casual player of building and puzzle games with no statics background. They know trucks are heavy and triangles look strong, but not which members are in tension or compression.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "A truss stands only if it is built of triangles. A square panel without a diagonal folds into a parallelogram under load. For a simple plane truss with j joints, m members and r support reactions, 2j = m + r.",
+      "kind": "skill",
+      "boundary": "exact",
+      "misconception": "Strong members make a strong bridge, so a frame of thick squares is fine without diagonals.",
+      "misconceptionSource": "hypothesised",
+      "source": "Baker & Haynes, Engineering Statics: Open and Interactive, §6.3 Trusses (simple trusses are made of triangles; 2j = m + r) and §5.6 Stability and Determinacy. https://engineeringstatics.org/Chapter_06-trusses.html ; https://engineeringstatics.org/Chapter_05-stability-and-determinacy.html",
+      "dependsOn": [],
+      "mechanic": "Sending the truck over a structure with an untriangulated panel solves as a mechanism: the whole bridge folds at the first truck position and a truck is lost.",
+      "verification": "Historical authoring check K1 (goat gap 2j = m + r; square panel unstable, one diagonal stable)",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K2",
+      "statement": "Every joint of a truss is in equilibrium: the member forces and loads at a pin sum to zero in x and y. Each member is a two-force body, either pulled (tension) or pushed (compression) along its length.",
+      "kind": "fact",
+      "boundary": "simplified",
+      "boundaryNote": "Plane pin-jointed truss, loads only at joints, linear elastic small displacements. The game solves joint equilibrium with the direct stiffness method; for statically determinate trusses this gives exactly the method-of-joints forces. Member self-weight is folded into a fixed deck load of 4 kN per deck joint.",
+      "misconception": "Every member of a bridge just 'holds weight' the same way, pushing up.",
+      "misconceptionSource": "hypothesised",
+      "source": "Baker & Haynes, Engineering Statics: Open and Interactive, §6.4 Method of Joints and §3.3.3 Two-force Bodies. https://engineeringstatics.org/method-of-joints.html ; https://engineeringstatics.org/CH03-1d-particles.html",
+      "dependsOn": [],
+      "mechanic": "During the truck test each member shows a pulled (teal, arrows out) or pushed (red, arrows in) chalk mark with its peak force; these marks stay on the next attempt.",
+      "verification": "Historical authoring check K2 (goat gap with 30 kN at mid deck: end post -25 kN, bottom chord +20 kN, vertical +30 kN, equal to the hand method of joints)",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K3",
+      "statement": "A cable or rope carries tension only. Pushed, it goes slack and stops carrying load, so a cable can replace a member only where that member is pulled.",
+      "kind": "skill",
+      "boundary": "exact",
+      "misconception": "A cable is a cheap, strong member that can go anywhere.",
+      "misconceptionSource": "hypothesised",
+      "source": "Baker & Haynes, Engineering Statics: Open and Interactive, §3.3.3 Two-force Bodies (ropes and cables are in tension; 'tug of war' involves pulling, not pushing). https://engineeringstatics.org/CH03-1d-particles.html",
+      "dependsOn": [
+        "K2"
+      ],
+      "mechanic": "A cable whose member would be pushed drops out of the solve; if the remaining structure cannot stand, the cable sags and the bridge folds during the test.",
+      "verification": "Historical authoring check K3 (a cable as the pushed end post makes the goat-gap truss a mechanism)",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K4",
+      "statement": "A slender strut fails by buckling at the Euler load P_cr = π²EI/L², well before the material crushes. Doubling the length cuts the buckling load to a quarter.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Pin-ended struts (effective length = member length). The simulation calibrates EI so timber struts longer than about 4.1 m buckle before crushing at 70 kN. Steel struts crush at 170 kN at every playable length.",
+      "misconception": "A strut that is strong in a short piece is just as strong when it is long.",
+      "misconceptionSource": "hypothesised",
+      "source": "Lord, Richardson, Davison & Dillard, Strength of Materials (Engineering LibreTexts), Ch. 15 Columns, §15.1 Euler's Formula for Buckling, Eq. 15.1. https://eng.libretexts.org/Bookshelves/Mechanical_Engineering/Strength_of_Materials/15%3A_Columns",
+      "dependsOn": [
+        "K2",
+        "K5"
+      ],
+      "mechanic": "Each pushed member is checked against min(crush, π²EI/L²); exceeding it bows the strut and the truck test fails with 'buckled'.",
+      "verification": "Historical authoring check K4 (timber 5 m strut capacity 47.37 kN = π²·120/25; 5 m holds 4.00× a 10 m strut)",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K5",
+      "statement": "A member fails when its force exceeds its capacity: tension capacity when pulled, crushing or buckling capacity when pushed. The truss is only as strong as its most loaded member at the worst truck position.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "The simulation uses capacities of 70 kN for timber, 170 kN for steel and 140 kN in cable tension. No safety factors are imposed on the player; the reference design keeps a 15% reserve. The truck is checked every 1 m.",
+      "misconception": "If the bridge holds the truck at the middle, it holds the truck everywhere.",
+      "misconceptionSource": "hypothesised",
+      "source": "Baker & Haynes, Engineering Statics: Open and Interactive, §6.4 Method of Joints (member forces) with §6.3 Trusses on buckling of slender compression members. https://engineeringstatics.org/method-of-joints.html ; https://engineeringstatics.org/Chapter_06-trusses.html",
+      "dependsOn": [
+        "K2"
+      ],
+      "mechanic": "The truck rolls across in 1 m steps; at the first position where any member exceeds its capacity that member snaps, buckles or crushes and the truck falls.",
+      "verification": "Historical authoring check K5 (mill-cut reference passes; swapping its steel for timber buckles at x = 4 m)",
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K6",
+      "statement": "Over an interior pier of a continuous truss the bending reverses (hogging): the top chord there is pulled and the bottom chord pushed, the opposite of mid-span.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "The long-ravine truss is continuous over one pier and statically indeterminate to the first degree; forces come from the same stiffness solve with the given member stiffnesses (EA).",
+      "misconception": "Top chords are always pushed and bottom chords always pulled, so the bottom chord can be cable everywhere.",
+      "misconceptionSource": "hypothesised",
+      "source": "Udoeyo, Structural Analysis (Engineering LibreTexts), §1.4 Internal Forces in Beams and Frames, sign convention for sagging and hogging moments; force directions from joint equilibrium (K2). https://eng.libretexts.org/Bookshelves/Civil_Engineering/Structural_Analysis_(Udoeyo)/01%3A_Chapters/1.04%3A_Internal_Forces_in_Beams_and_Frames",
+      "dependsOn": [
+        "K2",
+        "K3"
+      ],
+      "mechanic": "On long ravine a cable bottom chord beside the pier goes slack and the deck folds there; the pulled top chord over the pier can be cable.",
+      "verification": "Historical authoring check K6 (long ravine under deck weight: top chord at pier +1.61 kN, bottom chord at pier -0.88 kN, mid-span top chord -2.64 kN)",
+      "asOf": "2026-12-02"
+    }
+  ]
+}

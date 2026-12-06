@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "player": "A courtroom drama player acting as defense counsel, including a newcomer to the federal courtroom evidence rules.",
+  "goal": "Decide whether to let each question stand, then choose a timely, specific ground when the presented facts warrant an objection.",
+  "rules": [
+    {
+      "id": "K1",
+      "section": "611(c)",
+      "statement": "In the Receipt, a question that suggests the answer is ordinarily objectionable when counsel questions its own witness on direct, and ordinarily permitted on cross-examination.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The docket uses friendly direct and opposing cross. It does not model hostile witnesses or leading necessary to develop direct testimony.",
+      "misconception": "Treat leading phrasing the same on direct and cross.",
+      "dependsOn": [],
+      "verification": "Receipt direct leading and first cross question, requirements R2 and R3."
+    },
+    {
+      "id": "K2",
+      "section": "801(c), 802",
+      "statement": "Object when an out-of-court statement is offered for its truth and the scripted facts provide no basis to admit it.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The Receipt models selected clear examples. Hearsay exceptions and statements offered for other purposes are separate questions.",
+      "misconception": "Let a second-hand statement prove what happened because a witness repeats it in court.",
+      "dependsOn": [],
+      "verification": "Receipt hearsay in requirements R2 and the cross-examination case file."
+    },
+    {
+      "id": "K3",
+      "section": "401–402",
+      "statement": "A question about an unrelated topic can be challenged if its answer makes no consequential fact more or less probable.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The Receipt scripts unrelated tangents. Counsel does not litigate relevance in close cases.",
+      "misconception": "Let an unrelated question stand merely because the witness knows the answer.",
+      "dependsOn": [],
+      "verification": "Receipt direct, cross and manager questions about unrelated topics."
+    },
+    {
+      "id": "K4",
+      "section": "602",
+      "statement": "Challenge a fact witness asked to guess about a matter outside that witness’s personal knowledge.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The manager may describe the cash count and what he saw on the monitor. The issue is guessing about events he did not perceive. Expert opinion is a separate rule.",
+      "misconception": "Allow a manager to infer another person’s motive or conduct through job title alone.",
+      "dependsOn": [],
+      "verification": "Receipt manager act pairs first-hand questions with speculation."
+    },
+    {
+      "id": "K5",
+      "section": "404(b)(1)–(3)",
+      "statement": "Object to prior acts used only to infer propensity. Let a noticed prior act offered for an independent purpose stand when the docket stipulates the other foundations.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The case stipulates notice and the other admissibility conditions for its non-propensity examples.",
+      "misconception": "Treat every mention of a prior act as admissible or every mention as barred.",
+      "dependsOn": [],
+      "verification": "Empty Trolley pair r02/r03."
+    },
+    {
+      "id": "K6",
+      "section": "803(2)",
+      "statement": "A statement about a startling event can be admitted if the declarant made it while still under stress from that event.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "Docket facts explicitly describe stress and the relation to the event. The court imposes no universal time cutoff.",
+      "misconception": "Treat a calm later account and a contemporaneous statement under stress alike.",
+      "dependsOn": [],
+      "verification": "Empty Trolley registrar and dispatch accounts."
+    },
+    {
+      "id": "K7",
+      "section": "803(6)(A)–(E)",
+      "statement": "A routine record needs a knowledgeable and timely source, regular creation and retention, competent foundation, and adequate trustworthiness.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The case scripts fact patterns with the foundation given or with a concrete missing requirement.",
+      "misconception": "Admit a late reconstruction because it has the museum’s letterhead, or reject a properly established log as hearsay.",
+      "dependsOn": [],
+      "verification": "Empty Trolley record questions contrast the ordinary gate log and litigation reconstruction."
+    },
+    {
+      "id": "K8",
+      "section": "805",
+      "statement": "Each hearsay layer must have an admissibility basis. A qualified museum log does not on its own establish the admissibility of each quoted statement.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The case supplies the decisive facts about both layers and stipulates other grounds.",
+      "misconception": "Assume a qualified log cures the embedded statement, or reject a statement even though both layers qualify.",
+      "dependsOn": [],
+      "verification": "Empty Trolley records act contrasts a logged anonymous account and a logged startled outcry."
+    },
+    {
+      "id": "K9",
+      "section": "702(a)–(d)",
+      "statement": "An expert opinion needs relevant qualifications, helpfulness, sufficient facts or data, and a reliable method reliably applied to the offered material.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The docket establishes a qualified analyst for a limited imaging task and supplies specific scope, data and method defects.",
+      "misconception": "Treat credentials as enough to support any opinion, or object to an opinion within a properly established scope.",
+      "dependsOn": [],
+      "verification": "Empty Trolley footage act contrasts validated measurements with extrapolation to an unvalidated transcode."
+    },
+    {
+      "id": "K10",
+      "section": "901(a), (b)(1), (9)",
+      "statement": "A proponent needs sufficient evidence that the exhibit is what they claim it is. Witness knowledge or a reliable system can establish that link.",
+      "kind": "skill",
+      "sourceId": "federal-rules-of-evidence",
+      "boundary": "simplified",
+      "boundaryNote": "The unlinked anonymous crop and the authenticated version are scripted. The stipulated full recording enters after the court sustains the objection in this case.",
+      "misconception": "Treat a filename as authentication, or challenge a recording supported by a knowledgeable witness or system.",
+      "dependsOn": [],
+      "verification": "Empty Trolley footage exhibit 12A/12B and the record in the result, requirement R7."
+    }
+  ]
+}

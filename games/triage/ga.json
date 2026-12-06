@@ -1,0 +1,916 @@
+{
+  "id": "triage",
+  "title": "Who's Next",
+  "titleZh": "下一位",
+  "tagline": "Clip each walk-in's ESI band before someone in the waiting room crashes.",
+  "domain": "Five-level emergency department triage for adult patients, algorithm version 5",
+  "knowledgeGoal": "Assign the ESI v5 level from lifesaving need, high-risk signs, resource types and adult high-risk vital signs, under time pressure.",
+  "genre": "time-pressure management (front-desk triage)",
+  "minutes": 7,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "version": "0.1.1",
+  "pipeline": 2,
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "harm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "maxHarm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "shiftTotal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "triaged": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "inLine": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "longestWait": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bedsFree": {
+          "type": "object",
+          "properties": {
+            "resus": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "acute": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            "fast": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          }
+        },
+        "waitingForBed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "desk": {
+          "type": "object",
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "assessed": {
+              "type": "boolean"
+            },
+            "signs": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "enum": [
+                  "unresponsive",
+                  "slow-breath",
+                  "swollen",
+                  "gasping",
+                  "sweaty",
+                  "pale",
+                  "blood",
+                  "tripod",
+                  "hand-chest",
+                  "face-droop",
+                  "hand-belly",
+                  "confused",
+                  "tearful",
+                  "shivering",
+                  "bald",
+                  "writhing",
+                  "hand-side",
+                  "hand-head",
+                  "coughing",
+                  "bucket",
+                  "wheelchair",
+                  "red-leg",
+                  "ice-pack",
+                  "hand-wrist",
+                  "bandage",
+                  "tired",
+                  "pill-bottle",
+                  "scarf",
+                  "hand-back",
+                  "hand-jaw",
+                  "scratching"
+                ]
+              }
+            },
+            "complaint": {
+              "enum": [
+                "none",
+                "overdose",
+                "anaphylaxis",
+                "lowsugar",
+                "bleed",
+                "asthma",
+                "chest",
+                "stroke",
+                "ectopic",
+                "confused",
+                "suicidal",
+                "chemo",
+                "sickle",
+                "kidney",
+                "headache",
+                "appendix",
+                "cough",
+                "vomiting",
+                "hip",
+                "leg",
+                "ankle",
+                "wrist",
+                "cut",
+                "urinary",
+                "weak",
+                "refill",
+                "throat",
+                "back",
+                "tooth",
+                "rash"
+              ]
+            },
+            "age": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 110
+            },
+            "pain": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "orders": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "enum": [
+                  "cbc",
+                  "chem",
+                  "urine",
+                  "culture",
+                  "trop",
+                  "preg",
+                  "xr-chest",
+                  "xr-ankle",
+                  "xr-wrist",
+                  "xr-hip",
+                  "ecg",
+                  "ct-head",
+                  "ct-abd",
+                  "us",
+                  "ivf",
+                  "iv-pain",
+                  "iv-abx",
+                  "iv-nausea",
+                  "neb",
+                  "consult",
+                  "stitches",
+                  "exam",
+                  "poc-strep",
+                  "poc-sugar",
+                  "po-med",
+                  "tetanus",
+                  "refill",
+                  "splint",
+                  "crutches",
+                  "sling",
+                  "dressing",
+                  "call"
+                ]
+              }
+            },
+            "waited": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "vitalsTaken": {
+              "type": "boolean"
+            },
+            "hr": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 250
+            },
+            "rr": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "spo2": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "temp10": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 450
+            }
+          }
+        },
+        "lastBand": {
+          "type": "object",
+          "properties": {
+            "given": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "correct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "assess": {},
+      "vitals": {},
+      "esi-1": {},
+      "esi-2": {},
+      "esi-3": {},
+      "esi-4": {},
+      "esi-5": {},
+      "wait": {}
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultDifficulty": 3,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "acuity-triage-under-time-pressure",
+        "description": "Assign ESI v5 levels from partial, visible evidence (signs, complaint, expected orders, optional vital signs) while each check costs time and beds are scarce; errors surface later as patients deteriorate.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "harm",
+            "correct"
+          ]
+        },
+        "leakCheck": "Vary the cases of patients who have not arrived, the unmeasured vital signs of the patient at the desk, and the kernel RNG; observations and legal actions must not change."
+      }
+    ]
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "engine": "plain",
+  "style": {
+    "pack": "bold-comic"
+  },
+  "art": {
+    "line": "code"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "pop-comic",
+    "stylisation": "Block ink, local halftone and spot fills: a printed night-shift strip in plum, amber and jade.",
+    "palette": [
+      "#20584d",
+      "#241f3a",
+      "#35304c",
+      "#3e8079",
+      "#553061",
+      "#5a8fd6",
+      "#79617f",
+      "#842950",
+      "#c4232f",
+      "#e3a94b",
+      "#ffe174",
+      "#fff0c4"
+    ],
+    "camera": "Low three-quarter view across the waiting room from the triage counter; care-bay doors behind the lit chair.",
+    "conceit": "Print-ink night shift"
+  },
+  "catalogue": {
+    "setting": "community-hospital-triage",
+    "era": "present-day",
+    "coreVerb": "assess-and-band",
+    "layout": "low-three-quarter-waiting-room",
+    "paletteFamily": "plum-amber-nocturne"
+  },
+  "onboarding": {
+    "firstAction": "assess"
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "first-hour-assess",
+        "seed": 1,
+        "prefix": [],
+        "action": "assess"
+      },
+      {
+        "id": "first-hour-vitals",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "vitals"
+      },
+      {
+        "id": "first-hour-esi-1",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "esi-1"
+      },
+      {
+        "id": "first-hour-esi-2",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "esi-2"
+      },
+      {
+        "id": "first-hour-esi-3",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "esi-3"
+      },
+      {
+        "id": "first-hour-esi-4",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "esi-4"
+      },
+      {
+        "id": "first-hour-esi-5",
+        "seed": 1,
+        "prefix": [
+          "assess"
+        ],
+        "action": "esi-5"
+      },
+      {
+        "id": "midnight-assess",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3"
+        ],
+        "action": "assess"
+      },
+      {
+        "id": "midnight-vitals",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "vitals"
+      },
+      {
+        "id": "midnight-esi-1",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "esi-1"
+      },
+      {
+        "id": "midnight-esi-2",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "esi-2"
+      },
+      {
+        "id": "midnight-esi-3",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "esi-3"
+      },
+      {
+        "id": "midnight-esi-4",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "esi-4"
+      },
+      {
+        "id": "midnight-esi-5",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess"
+        ],
+        "action": "esi-5"
+      },
+      {
+        "id": "rush-assess",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2"
+        ],
+        "action": "assess"
+      },
+      {
+        "id": "rush-vitals",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "vitals"
+      },
+      {
+        "id": "rush-esi-1",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "esi-1"
+      },
+      {
+        "id": "rush-esi-2",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "esi-2"
+      },
+      {
+        "id": "rush-esi-3",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "esi-3"
+      },
+      {
+        "id": "rush-esi-4",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "esi-4"
+      },
+      {
+        "id": "rush-esi-5",
+        "seed": 1,
+        "prefix": [
+          "assess",
+          "esi-4",
+          "wait",
+          "wait",
+          "assess",
+          "esi-5",
+          "wait",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess",
+          "vitals",
+          "esi-3",
+          "assess",
+          "esi-5",
+          "wait",
+          "assess",
+          "esi-2",
+          "assess",
+          "esi-1",
+          "assess",
+          "esi-4",
+          "wait",
+          "assess",
+          "vitals",
+          "esi-2",
+          "assess"
+        ],
+        "action": "esi-5"
+      }
+    ]
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "triage in an emergency room",
+        "an er triage nurse game",
+        "sorting patients at the er front desk",
+        "emergency severity index",
+        "deciding who goes in first",
+        "who's next in the er waiting room"
+      ],
+      "goal": [
+        "band every walk in before anyone gets worse",
+        "band every patient",
+        "do not let anyone get worse in the waiting room",
+        "decide who goes in first",
+        "give everyone the right band"
+      ],
+      "firstAction": [
+        "assess patient",
+        "assess the patient in the chair",
+        "tap assess patient",
+        "talk to the patient",
+        "check the patient"
+      ],
+      "confirmed": [
+        "chart open",
+        "the chart opened",
+        "chart open read the orders",
+        "i can see the likely orders",
+        "the patient said what is wrong"
+      ],
+      "nextAction": [
+        "count the kinds of help",
+        "clip band 4",
+        "band 4",
+        "count the kinds of help on the orders",
+        "pick a band"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "急诊分诊",
+        "急诊分诊护士的游戏",
+        "在急诊前台给病人分诊",
+        "急诊严重度指数",
+        "判断谁该先进去",
+        "急诊叫下一位"
+      ],
+      "goal": [
+        "给每位来诊的人夹上腕带",
+        "别让任何人在候诊时恶化",
+        "给每位来诊的人夹上腕带别让任何人在候诊时恶化",
+        "判断谁该先进去",
+        "给每个人夹对腕带"
+      ],
+      "firstAction": [
+        "查看患者",
+        "点查看患者",
+        "查看椅子上的患者",
+        "问病人哪里不舒服"
+      ],
+      "confirmed": [
+        "病历已打开",
+        "病历打开了",
+        "病历已打开看看医嘱",
+        "能看到预计医嘱",
+        "病人说了哪里不舒服"
+      ],
+      "nextAction": [
+        "数一数医嘱里有几类帮助",
+        "夹4号腕带",
+        "4号腕带",
+        "夹腕带",
+        "数医嘱里有几类帮助"
+      ]
+    }
+  }
+}

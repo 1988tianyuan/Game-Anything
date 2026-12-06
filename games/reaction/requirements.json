@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: balancing equations, limiting reagent, percent yield (cite). Run an alchemist's workshop and fill every order with exact amounts before the rent is due. Core decision: which reagents and how much of each. Style: painterly brass-and-glass alchemist workshop. Ship the full game with store cover key art and a gameplay GIF.",
+  "requirements": [
+    {
+      "id": "R1",
+      "source": "user",
+      "quote": "Domain: balancing equations, limiting reagent, percent yield (cite).",
+      "text": "Balancing, limiting reagent and percent yield decide every order; each rule cites the relevant textbook section in design/knowledge.json.",
+      "check": {
+        "kind": "play",
+        "how": "groundTruth ablation: K1, K2 and K3 misconception agents each lose (verify --only groundTruth)."
+      }
+    },
+    {
+      "id": "R2",
+      "source": "user",
+      "quote": "Style: painterly brass-and-glass alchemist workshop.",
+      "text": "Painted workshop background, painted cast with three poses each, brass and parchment UI, glass flask and jars.",
+      "check": {
+        "kind": "visual",
+        "how": "Desktop and phone screenshots in both languages."
+      }
+    },
+    {
+      "id": "R3",
+      "source": "user",
+      "quote": "store cover key art and a gameplay GIF",
+      "text": "Playable game, store/keyart-16x9.png, store/keyart-3x4.png and store/play.gif.",
+      "check": {
+        "kind": "visual",
+        "how": "Files exist at the stated sizes; GIF is real play."
+      }
+    },
+    {
+      "id": "R4",
+      "source": "domain",
+      "text": "Firing an unbalanced equation is a misfire: the flask is lost and the customer waits longer (conservation of mass, K1).",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "pour-0",
+          "fire"
+        ],
+        "expect": "s.last === 'misfire' && s.poured.every((n) => n === 0) && s.wasted === 1 && s.order === 1"
+      }
+    },
+    {
+      "id": "R5",
+      "source": "domain",
+      "text": "Product is set by the limiting reagent: extent = min(poured_i / coefficient_i); excess reagent stays in the flask as waste (K2).",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "up-0",
+          "up-2",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "pour-1",
+          "pour-1",
+          "fire"
+        ],
+        "expect": "s.delivered === 2 && Math.abs(s.wasted - 1) < 1e-9 && s.history[1].result === 'deliver'"
+      }
+    },
+    {
+      "id": "R6",
+      "source": "domain",
+      "text": "Actual yield = percent yield × theoretical yield; an order is short when actual < target even if theoretical ≥ target (K3).",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "up-0",
+          "up-2",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "pour-1",
+          "fire",
+          "up-0",
+          "up-0",
+          "up-0",
+          "up-1",
+          "up-1",
+          "up-2",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "pour-1",
+          "pour-1",
+          "fire",
+          "up-0",
+          "up-2",
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire"
+        ],
+        "expect": "s.history[3].result === 'short' && s.rep === 2"
+      }
+    },
+    {
+      "id": "R7",
+      "source": "genre",
+      "text": "Shop management: six customer orders, coins, rent at sundown and three reputation seals; win by paying rent with at least one seal left.",
+      "check": {
+        "kind": "play",
+        "how": "outcome suite: informed wins, random and idle lose."
+      }
+    },
+    {
+      "id": "R8",
+      "source": "harness",
+      "text": "Plays at 1280×800 and 390×844 in zh-CN and en.",
+      "check": {
+        "kind": "visual",
+        "how": "i18n and onboarding suites plus screenshots."
+      }
+    },
+    {
+      "id": "R9",
+      "source": "harness",
+      "text": "Same rules serve as an RL environment with difficulties 1–4, train/heldout/showcase seeds, informed and random baselines.",
+      "check": {
+        "kind": "play",
+        "how": "env suite and ga arena numbers in env-card.md."
+      }
+    }
+  ]
+}

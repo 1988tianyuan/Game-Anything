@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: Emergency Severity Index v5 (cite the AHRQ/ENA ESI handbook). Run the ER front desk on a busy night: assign each arriving patient an ESI level and a bed before someone deteriorates. Core decision: ESI level from danger signs, vitals and expected resources. Style: bold comic look. Title: 分诊夜班 / Triage: Night Shift.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "assign each arriving patient an ESI level and a bed before someone deteriorates",
+   "text": "The first walk-in can be assessed and banded; a correct band sends them to a bed in the matching area.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "assess",
+     "esi-4"
+    ],
+    "expect": "s.correct === 1 && s.patients[0].level === 4 && s.patients[0].zone === 'F'"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "before someone deteriorates",
+   "text": "Doing nothing lets a waiting patient deteriorate, and the shift is lost after two of them.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait"
+    ],
+    "expect": "st === 'lost' && s.harm >= 2"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "domain",
+   "text": "Decision point A: a patient who needs a lifesaving intervention is level 1 regardless of resources (ESI v5 Fig. 2-2).",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.esi('overdose',{hr:80,rr:16,spo2:98}).level === 1 && window.GAME_RULES.esi('asthma',{hr:80,rr:16,spo2:98}).level === 1"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "domain",
+   "text": "Decision point B: high-risk situations and severe pain from a systemic cause are level 2 even with normal vitals (ESI v5 Ch. 3).",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.esi('stroke',{hr:80,rr:16,spo2:98}).level === 2 && window.GAME_RULES.esi('sickle',{hr:80,rr:16,spo2:98}).level === 2 && window.GAME_RULES.esi('suicidal',{hr:80,rr:16,spo2:98}).level === 2"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "domain",
+   "text": "Decision point C counts resource TYPES: three labs are one resource; pills, splints, tetanus and simple dressings are none (ESI v5 Table 5-1).",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.resourceTypes(['cbc','chem','urine']) === 1 && window.GAME_RULES.resourceTypes(['po-med','splint','tetanus','dressing','crutches']) === 0 && window.GAME_RULES.esi('weak',{hr:80,rr:16,spo2:98}).level === 4 && window.GAME_RULES.esi('refill',{hr:80,rr:16,spo2:98}).level === 5"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "domain",
+   "text": "Decision point D: an adult needing 2+ resource types with HR > 100, RR > 20 or SpO2 < 92 is up-triaged to 2; otherwise 3 (ESI v5 Ch. 6).",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.esi('appendix',{hr:112,rr:18,spo2:96}).level === 2 && window.GAME_RULES.esi('appendix',{hr:80,rr:16,spo2:98}).level === 3 && window.GAME_RULES.esi('cough',{hr:90,rr:22,spo2:95}).level === 2 && window.GAME_RULES.esi('cough',{hr:90,rr:18,spo2:91}).level === 2"
+   }
+  },
+  {
+   "id": "R7",
+   "source": "learning",
+   "text": "A high pain score alone does not raise a sprain or toothache to level 2.",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.CASES.ankle.pain >= 7 && window.GAME_RULES.esi('ankle',{hr:80,rr:16,spo2:98}).level === 4 && window.GAME_RULES.esi('tooth',{hr:80,rr:16,spo2:98}).level === 5"
+   }
+  },
+  {
+   "id": "R8",
+   "source": "genre",
+   "text": "Talking to the patient is free; vitals and waiting each cost one 5-minute tick.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "assess"
+    ],
+    "expect": "s.tick === 0 && s.patients[0].assessed === true"
+   }
+  },
+  {
+   "id": "R9",
+   "source": "learning",
+   "text": "Clipping the wrong band is recorded with the true level and the deciding ESI branch, so the charge nurse can explain it.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "assess",
+     "esi-2"
+    ],
+    "expect": "s.verdict.ok === false && s.verdict.truth === 4 && s.verdict.by === 'C'"
+   }
+  }
+ ]
+}

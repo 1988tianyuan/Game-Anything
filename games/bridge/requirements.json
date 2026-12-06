@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: Static equilibrium, method of joints, member capacity (cite statics text). Concept: Build a truss bridge from limited parts and watch the truck test reveal every member's force. Core decision: which members carry tension/compression and where to brace. Style: isometric 16-bit pixel art.",
+  "requirements": [
+    {
+      "id": "R1",
+      "source": "user",
+      "quote": "Build a truss bridge from limited parts",
+      "text": "Placing a timber member in an open slot spends its cost from the site's limited budget.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "slot-2"
+        ],
+        "expect": "s.site.mats[2] === 'timber' && s.site.budget === 9 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R2",
+      "source": "user",
+      "quote": "watch the truck test reveal every member's force",
+      "text": "After the goat-gap truck test every member carries a signed peak force: bottom chords and vertical pulled, end posts pushed (method of joints).",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "slot-2",
+          "slot-3",
+          "slot-4",
+          "test"
+        ],
+        "expect": "s.lastTest.pass && s.siteIndex === 1 && s.lastTest.peak[0] > 0 && s.lastTest.peak[1] > 0 && s.lastTest.peak[2] < 0 && s.lastTest.peak[3] < 0 && s.lastTest.peak[4] > 0"
+      }
+    },
+    {
+      "id": "R3",
+      "source": "domain",
+      "text": "K1: sending the truck over panels that are not closed into triangles folds the bridge; on the tutorial ravine Bao brakes in time, so no truck is lost.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "test"
+        ],
+        "expect": "!s.lastTest.pass && s.lastTest.cause === 'unstable' && s.trucks === 3 && s.events[0].free === true"
+      }
+    },
+    {
+      "id": "R4",
+      "source": "domain",
+      "text": "K3: a cable used as a pushed end post goes slack during the test and is the member that fails.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "slot-2",
+          "slot-3",
+          "slot-4",
+          "test",
+          "tool-cable",
+          "slot-0",
+          "slot-1",
+          "slot-2",
+          "slot-5",
+          "slot-6",
+          "slot-3",
+          "tool-timber",
+          "slot-4",
+          "slot-7",
+          "slot-8",
+          "test"
+        ],
+        "expect": "s.siteIndex === 1 && s.lastTest.cause === 'slack' && s.lastTest.broken.includes(3)"
+      }
+    },
+    {
+      "id": "R5",
+      "source": "domain",
+      "text": "K3 and K2: the same orchard-notch truss with a timber end post carries the truck; the end posts are pushed and the bottom chords pulled.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "slot-2",
+          "slot-3",
+          "slot-4",
+          "test",
+          "tool-cable",
+          "slot-0",
+          "slot-1",
+          "slot-2",
+          "slot-5",
+          "slot-6",
+          "tool-timber",
+          "slot-3",
+          "slot-4",
+          "slot-7",
+          "slot-8",
+          "test"
+        ],
+        "expect": "s.siteIndex === 2 && s.lastTest.pass && s.lastTest.peak[3] < 0 && s.lastTest.peak[4] < 0 && s.lastTest.peak[0] > 0"
+      }
+    },
+    {
+      "id": "R6",
+      "source": "genre",
+      "text": "Losing every truck on a real site ends the run with a loss.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "slot-2",
+          "slot-3",
+          "slot-4",
+          "test",
+          "test",
+          "test",
+          "test"
+        ],
+        "expect": "st === 'lost' && s.trucks === 0 && s.siteIndex === 1"
+      }
+    },
+    {
+      "id": "R7",
+      "source": "genre",
+      "text": "The tutorial ravine always ends: after three practice collapses Lin's crew build the working bridge and wave Bao across, with no budget bonus and no truck lost.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "test",
+          "test",
+          "test"
+        ],
+        "expect": "st === 'playing' && s.siteIndex === 1 && s.trucks === 3 && s.results[0].crew === true && s.results[0].left === 0"
+      }
+    }
+  ]
+}

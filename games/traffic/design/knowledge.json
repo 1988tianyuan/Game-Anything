@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "goal": "Time a coordinated arterial: a common cycle near the delay-minimizing cycle, green split by flow ratio, and downstream offsets equal to the travel time, so no queue overruns its block.",
+ "player": "A management-sim player who retimes a miniature town's signals through morning rush hour.",
+ "sourceDocument": {
+  "title": "Traffic Signal Timing Manual (FHWA-HOP-08-024), Federal Highway Administration, June 2008",
+  "url": "https://ops.fhwa.dot.gov/publications/fhwahop08024/index.htm"
+ },
+ "rules": [
+  {
+   "id": "K1",
+   "statement": "The delay-minimising common cycle is C = (1.5L + 5) / (1 − Y), where L is lost time per cycle and Y is the sum of critical flow ratios (volume ÷ saturation flow) at the critical junction. Cycles far shorter waste a larger share of each cycle on lost time and overflow; cycles far longer add waiting and lengthen queues until they exceed block storage.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Two-phase junctions, L = 2 × 4 s, Y from the larger of the time-of-day plan and the last 10-minute count; the game clamps cycles to 40–150 s in 10 s steps. Cross-street blocks are 95–100 m (12–13 queued cars per lane), so at the cross-street rushes block storage, not the formula, caps the usable cycle.",
+   "misconception": "A longer cycle always moves more cars and makes everyone better off (or: the shortest cycle always means the shortest wait).",
+   "misconceptionSource": "FHWA STM 2008 §6.6.2 warns that cycle lengths that are too long may increase congestion rather than reducing it.",
+   "source": "FHWA Traffic Signal Timing Manual (2008) §6.6.2 Cycle Length Selection, Equation 6-1 (Webster); §3.3.3 Lost Time (HCM default 4 s per phase). https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter6.htm",
+   "dependsOn": [],
+   "mechanic": "The clock tower sets the common cycle. Each 10-minute period runs with capacity c = s·g/C; a short cycle loses 8 s of every cycle to switching and overflows as the rush builds, a very long one strands cross-street queues past their block."
+  },
+  {
+   "id": "K2",
+   "statement": "Green time is split so the critical movements reach equal volume-to-capacity ratios, i.e. effective green in proportion to each phase's critical flow ratio y = v/s. Capacity of a movement is c = s × g / C; when v/c exceeds 1 over the period, unserved vehicles accumulate every cycle.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Saturation flow 1800 veh/h/lane (STM's planning approximation), Main Street two lanes each way, cross streets one lane; splits move in 5% steps.",
+   "misconception": "Split the green equally between the two streets, or give it to whichever side has the longest queue right now.",
+   "misconceptionSource": "Equal-split fixed-time plans are the common default the STM's critical-movement method replaces; design hypothesis for the queue-chasing variant.",
+   "source": "FHWA Traffic Signal Timing Manual (2008) §6.6.3 Split Distribution (equal critical v/c); §3.3.2 Saturation Flow Rate; §3.3.4 Capacity, Equation 3-2 c = s(g/C); §3.3.5 Volume-to-Capacity Ratio. https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm",
+   "dependsOn": [],
+   "mechanic": "Green-arrow buttons on each street move 5% of the effective green. The rules compute v/c per approach every period; residual queues grow when v/c > 1 and are carried into the next period."
+  },
+  {
+   "id": "K3",
+   "statement": "On a coordinated street the offset of a downstream signal (start of its coordinated green relative to the upstream one) should match the platoon travel time between the two (distance ÷ progression speed), so platoons arrive on green.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Progression is modelled for the inbound (eastbound) morning platoon only, at 50 km/h; the share arriving on green sets the delay progression factor PF = (1 − P)/(1 − g/C) and the in-cycle queue that must fit in the block.",
+   "misconception": "Turning every light green at the same moment (simultaneous offsets) gives the smoothest flow.",
+   "misconceptionSource": "Design hypothesis; STM §6.4 time-space diagrams show why simultaneous offsets break progression except at special spacings.",
+   "source": "FHWA Traffic Signal Timing Manual (2008) §6.3.4 Offsets; §6.4.1 time-space diagrams; §6.4.3 Bandwidth; §6.6.2 manual alternating-offset example (travel time to the next signal). https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter6.htm",
+   "dependsOn": [
+    "K2"
+   ],
+   "mechanic": "Wave buttons at Elm and Pine shift the green start by 5 s. A platoon from the upstream light either sails through (green wave) or stops at red and stacks up in a short block."
+  },
+  {
+   "id": "K4",
+   "statement": "A queue needs about 25 ft (7.6 m) of street per vehicle; when the queue on an approach is longer than its block it spills back into the junction behind it. Signal performance is graded by control delay per vehicle (LOS A ≤ 10 s … D ≤ 55 s, E ≤ 80 s, F > 80 s).",
+   "kind": "fact",
+   "boundary": "simplified",
+   "boundaryNote": "Block storage = block length ÷ 7.6 m per lane. A spillback at the end of one period is a warning; a second consecutive one locks the town. The run is won at 9:00 with LOS D or better.",
+   "misconception": "A queue only costs the drivers in it; it never affects the junction behind.",
+   "misconceptionSource": "FHWA STM 2008 §6.2.1 lists spillback queuing between closely spaced intersections as a performance measure.",
+   "source": "FHWA Traffic Signal Timing Manual (2008) §3.4.3 (25 ft per queued vehicle); §3.4.1 Table 3-3 LOS thresholds by control delay; §6.2.1 spillback between closely spaced intersections. https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm",
+   "dependsOn": [
+    "K2"
+   ],
+   "mechanic": "Heat ribbons on each approach show the rules' peak queue against block storage; the spillback meter counts consecutive full blocks; the grade badge shows the running LOS. While any expected queue fills 80 % of its block, a retiming that shortens the worst expected queue is tagged K4:follow and one that lengthens it K4:violate."
+  }
+ ]
+}

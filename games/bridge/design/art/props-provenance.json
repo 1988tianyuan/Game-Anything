@@ -1,0 +1,21 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "prompts": [
+    "Create one game-ready props sprite sheet for the original browser game Truss Me!, a mountain village above a dry sandstone ravine. Draw only the props listed below, on a single wide 3:2 canvas (1536x1024 minimum, prefer 2304x1536 or larger to give every item ample space). Every prop is isolated against perfectly flat solid pure #FF00FF magenta. Four clearly separated horizontal rows, all entries in the exact left-to-right order listed, with the full silhouette of each object visible. At least 48 image pixels of pure magenta between all prop silhouettes and ample outer padding. No visible grid, ground tile (except the abutment itself), floor, cast shadow on the background, letters, text, numbers, labels, watermarks, or logos.\n\nStrict polished 16-bit SNES/PC-98 style isometric pixel art, all objects in matching 2:1 isometric projection. Work on a single global logical pixel grid, then integer upscale 4x with nearest neighbor so the delivered image consists of uniform, solid, grid-aligned 4×4 pixel blocks with hard edges. One logical pixel dark plum #2b1d2a outlines, never pure black. Deliberate flat color clusters, no antialiasing, blur or gradients. Use dithering only where needed. Warm sunlight from upper-left, with left and top lit, right side shaded. Palette (plus light and dark ramps): warm cream #fbeccb, sandstone ochre #d98c4a, hazard yellow #f2c14e, brick red #c8463a, teal #3d8c8c, ink #2b1d2a, steel grey-blue #5d6b7a, pine green #4f7a3a, grass green #8fb04a.\n\nROW 1, six entries: small pine ~160px tall, medium pine ~220px tall, tall pine ~280px tall, round leafy orchard tree dotted with orange fruit, stone cottage ~280px wide with red tile roof and wooden door and chimney, small timber barn with teal roof.\nROW 2, six entries: market stall with red-and-cream striped awning and baskets of vegetables, wooden water tower on stilts, lamp post with warm glowing lantern contained within lantern glass, wooden signpost with entirely blank boards, string of colourful bunting flags attached to two poles as one sprite, red-white striped road barrier.\nROW 3, ten entries: stack of timber planks, coil of dark steel cable on a wooden spool, stack of steel I-beams, first wooden crate, second separate wooden crate, hay bale, boulder cluster, short isometric wooden fence segment, toolbox, small campfire with a kettle.\nROW 4, four entries: large carved isometric sandstone bridge abutment block ~200px wide with a flat top and a steel bearing plate mounted on top, large yellow construction flag on a pole, small wooden watchtower/judge stand, picnic bench.\n\nPrioritize clean crisp pixel clusters, precise chroma magenta, distinct silhouettes, absolutely no extraneous design, and all 26 individual sprites in one sheet. No captions or row markers."
+  ],
+  "source_pixel_size": {
+    "width": 1536,
+    "height": 1024
+  },
+  "source_sha256": "34badb3a1e96d0782ec7abc9e3ccea93bc79cbec7c21f8d67178d0068d47e569",
+  "processing": "Normalized magenta chroma key, extracted the 26 generated sprites, adjusted specified sprite dimensions, repacked in four rows with 56 px horizontal and 64 px vertical bounding-box gutters, sampled on a logical pixel grid, quantized colors, normalized the darkest palette entries to dark plum, then upscaled 4x with nearest neighbor.",
+  "outputs": [
+    {
+      "pixel_size": {
+        "width": 1920,
+        "height": 1280
+      },
+      "sha256": "1aafeb0f422c4be6adcf47b72038fe8e818b8d021bfe57ff46bba418eed46629"
+    }
+  ]
+}

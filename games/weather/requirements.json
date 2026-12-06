@@ -1,0 +1,177 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: fronts, pressure systems, cloud and wind clues (cite the WMO cloud atlas or a national weather service guide). Be the town's forecaster: read the sky and the map, publish tomorrow's forecast, and live with the result. Core decision: forecast from observable signs. Style: cel-shaded anime landscape with dramatic skies and clouds; original, not imitating any studio. zh-CN and en, both written natively. Desktop 1280×800 and phone 390×844. Settings stay inland.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "publish tomorrow's forecast",
+   "text": "Each day the player clips a temperature pennant, then hoists one sky flag; that publishes tomorrow's forecast and the day resolves.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "temp-warmer",
+     "fly-sun"
+    ],
+    "expect": "s.day === 2 && s.history.length === 1 && s.history[0].fc === 'sun' && s.history[0].temp === 'warmer'"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "live with the result",
+   "text": "A blown call costs more than points: on seed 1 day 1 calling storms for a fair day scores −2 and then halves trust (6 → 4 → 2).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "temp-warmer",
+     "fly-storm"
+    ],
+    "expect": "s.trust === 2 && s.history[0].ds === -2 && s.history[0].blown === true && s.history[0].delta === -4"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "user",
+   "quote": "forecast from observable signs",
+   "text": "The env observation holds only today's sky, barograph, wind, humidity and telegraph; tomorrow's weather is hidden.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "(() => { const o = window.GAME_RULES.env.observe(s); return !('sea' in o) && !('tomorrow' in o) && o.barograph.length === 9 && o.evening.clouds.length === 9; })()"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "domain",
+   "text": "K1/K4/K5/K6: forecasting dry before a wet day is the costliest miss (−4, −6 for storms); a correct call earns +2.",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "window.GAME_RULES.skyScore('sun','rain') === -4 && window.GAME_RULES.skyScore('sun','storm') === -6 && window.GAME_RULES.skyScore('rain','rain') === 2"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "domain",
+   "text": "K3: when the telegraph line is up, Westbrook (upwind) reports today's weather and K3 reads it as tomorrow's; on seed 1 day 3 Westbrook reports storms.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "wait",
+     "fly-sun",
+     "wait",
+     "fly-sun"
+    ],
+    "expect": "!!window.GAME_RULES.patterns(s).K3 && window.GAME_RULES.patterns(s).K3.reading === window.GAME_RULES.env.observe(s).westbrook && s.day === 3"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "learning",
+   "text": "The rule-aware forecaster wins the default season on seed 1 (16 days, ends won).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "wait",
+     "fly-sun",
+     "wait",
+     "fly-sun",
+     "temp-cooler",
+     "fly-storm",
+     "wait",
+     "fly-storm",
+     "wait",
+     "fly-fog",
+     "wait",
+     "fly-sun",
+     "temp-cooler",
+     "fly-cloud",
+     "temp-cooler",
+     "fly-rain",
+     "wait",
+     "fly-storm",
+     "temp-cooler",
+     "fly-sun",
+     "temp-warmer",
+     "fly-sun",
+     "wait",
+     "fly-cloud",
+     "temp-cooler",
+     "fly-rain",
+     "wait",
+     "fly-storm",
+     "temp-cooler",
+     "fly-sun",
+     "temp-warmer",
+     "fly-sun"
+    ],
+    "expect": "st === 'won' && s.history.length === 16 && s.trust >= s.target"
+   }
+  },
+  {
+   "id": "R7",
+   "source": "genre",
+   "text": "Passing every day (persistence forecast, no pennant) loses the season before the end.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait"
+    ],
+    "expect": "st === 'lost' && s.trust === 0 && s.history.length < s.days"
+   }
+  },
+  {
+   "id": "R8",
+   "source": "harness",
+   "text": "Default season is 16 days at difficulty 3 of 4, with a start trust of 6 and a target of 24.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "s.days === 16 && s.tier === 3 && s.trust === 6 && s.target === 24"
+   }
+  },
+  {
+   "id": "R9",
+   "source": "user",
+   "quote": "cel-shaded anime landscape with dramatic skies and clouds",
+   "text": "The world reads as an original cel-shaded anime landscape whose sky and clouds change with the weather.",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R10",
+   "source": "user",
+   "quote": "Desktop 1280×800 and phone 390×844",
+   "text": "Opening, decisions, reveal and result are readable and tappable at desktop 1280×800 and phone 390×844 in both languages.",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R11",
+   "source": "user",
+   "quote": "Settings stay inland",
+   "text": "The setting is an inland valley town and hilltop station, with no coast, port or storm location.",
+   "check": {
+    "kind": "visual"
+   }
+  }
+ ]
+}

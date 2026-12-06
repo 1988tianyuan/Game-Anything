@@ -1,0 +1,318 @@
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  PLAYER_CHECKS, REVIEW_GATES, cataloguePeers, checkEntryShape, checkRegistry, packagePath,
+  packageInventory, readRegistry, registryShapeProblems,
+} from '../harness/cli/lib/registry.mjs';
+import { externalEvidenceDirectory, releaseEvidenceDirectory } from '../harness/cli/lib/package-layout.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+// Community ids predate the six check ids; the suites and labels come from PLAYER_CHECKS.
+const COMMUNITY_ID = { plays: 'plays', clear: 'newcomer', looks: 'style', fair: 'fair', grounded: 'rules', trainable: 'replay' };
+const CHECKS = PLAYER_CHECKS.map(({ id, en, zh, suites }) => ({
+  id: COMMUNITY_ID[id], label: `${en} / ${zh}`,
+  suites: suites.filter((suite) => !REVIEW_GATES.includes(suite)),
+  review: suites.find((suite) => suite === 'blind' || suite === 'art'),
+}));
+
+export function communityChecks(report, level) {
+  return Object.fromEntries(CHECKS.map(({ id, suites, review }) => {
+    const results = suites.map((suite) => report?.suites?.[suite]?.status);
+    if (id === 'style' && report?.assetsPreflight) results.push(report.assetsPreflight);
+    if (id === 'style') results.push(report?.community?.art);
+    if (review && level === 'reviewed') results.push(report?.suites?.[review]?.status);
+    if (id === 'newcomer' && level === 'reviewed') results.push(report?.suites?.firstlook?.status);
+    const status = results.includes('FAIL') ? 'FAIL'
+      : !results.every((result) => result === 'PASS') ? 'NOT_RUN'
+      : review && level !== 'reviewed' ? 'REVIEW' : 'PASS';
+    return [id, status];
+  }));
+}
+
+export function communitySummary({ status, packages, games }) {
+  const verdict = status === 'PASS' ? 'Passed / 通过' : 'Failed / 未通过';
+  const labels = { PASS: 'Passed / 通过', FAIL: 'Failed / 未通过', REVIEW: 'Needs play review / 待试玩评审', NOT_RUN: 'Incomplete / 未测全' };
+  const lines = ['## Game submissions / 游戏投稿', '', `**${verdict}**`];
+  if (!games.length) lines.push('', status === 'PASS'
+    ? 'No game packages to check. / 本次无需验收游戏包。'
+    : 'Checks could not start. See the job log. / 检查未能开始，请查看运行日志。');
+  else {
+    lines.push(` · ${packages} package(s) / ${packages} 个游戏包`, '');
+    for (const { id, checks, status: gameStatus } of games) {
+      lines.push(`### ${id} · ${labels[gameStatus]}`, '', '| Check / 验收 | Result / 结果 |', '| --- | --- |');
+      for (const check of CHECKS) lines.push(`| ${check.label} | ${labels[checks[check.id]]} |`);
+      lines.push('');
+    }
+    lines.push('Download **game-verification** for detailed results and fresh evidence. / 下载 **game-verification** 查看详细结果和本次证据。');
+  }
+  return lines.join('\n') + '\n';
+}
+
+function run(command, args, opts = {}) {
+  const { capture, allowFailure, ...options } = opts;
+  const process = spawnSync(command, args, {
+    cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit', ...options,
+  });
+  if (process.error) throw process.error;
+  if (process.status !== 0 && !allowFailure) throw new Error(`${command} exited ${process.status ?? process.signal}`);
+  return process;
+}
+
+export function fetchStandalone(entry, checkoutRoot) {
+  const check = checkEntryShape(entry);
+  if (!check.ok || entry.source.kind !== 'standalone') throw new Error(check.problems.join('\n') || 'expected a standalone entry');
+  const { source_url: url, commit } = entry.source;
+  const scratch = path.join(checkoutRoot, '.ga-tmp', 'community-sources');
+  const dir = path.join(scratch, entry.id);
+  mkdirSync(dir, { recursive: true });
+  if (existsSync(path.join(dir, '.git'))) throw new Error(`${dir} already contains a checkout; use a fresh staging root`);
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0' };
+  const git = (args, opts) => run('git', [
+    '-C', dir, '-c', 'core.hooksPath=/dev/null', '-c', 'credential.helper=',
+    '-c', 'protocol.allow=never', '-c', 'protocol.https.allow=always', ...args,
+  ], { env, ...opts });
+  git(['init', '--quiet']);
+  git(['fetch', '--quiet', '--depth=1', '--no-tags', '--no-recurse-submodules', '--', url, commit]);
+  if (git(['rev-parse', 'FETCH_HEAD'], { capture: true }).stdout.trim() !== commit) throw new Error('standalone pin mismatch');
+  const tree = git(['ls-tree', '-r', '-z', commit], { capture: true }).stdout;
+  if (tree.split('\0').some((row) => /^(120000|160000) /.test(row))) throw new Error('standalone packages must contain regular files; symlinks and submodules are unsupported');
+  git(['switch', '--detach', '--quiet', commit]);
+  writeFileSync(path.join(scratch, `${entry.id}.pin.json`), JSON.stringify(entry.source));
+  return dir;
+}
+
+export function changedPackages(before, after, changes, exists, recheck = false) {
+  const previous = new Map(before.games.map((entry) => [entry.id, entry]));
+  const packages = new Map();
+  const entries = new Map(after.games.filter((entry) => entry.source.kind === 'in-repo')
+    .map((entry) => [entry.source.path, entry]));
+  for (const [dir, entry] of entries) {
+    if (recheck || changes.some((file) => file.startsWith(dir + '/')) ||
+      JSON.stringify(entry) !== JSON.stringify(previous.get(entry.id))) packages.set(dir, entry);
+  }
+  for (const file of changes) {
+    const dir = /^games\/([^/]+)\//.exec(file)?.[0].slice(0, -1);
+    if (dir && exists(`${dir}/ga.json`) && !packages.has(dir)) packages.set(dir, null);
+  }
+  const standalone = after.games.filter((entry) => entry.source.kind === 'standalone');
+  const standaloneChanged = standalone.filter((entry) => JSON.stringify(entry) !== JSON.stringify(previous.get(entry.id)));
+  return { packages, standalone: recheck ? standalone : standaloneChanged, standaloneChanged };
+}
+
+export { machinePortions } from '../harness/cli/lib/registry.mjs';
+
+function verify(dir, level = 'auto', record = false, evidenceDir) {
+  if (!['auto', 'reviewed'].includes(level)) throw new Error(`Unknown admission level: ${level}`);
+  const reportFile = path.join(evidenceDir ?? dir, 'qa', 'verification.json');
+  const evidence = evidenceDir ? ['--evidence-dir', evidenceDir] : [];
+  const ga = (args) => run(process.execPath, ['harness/cli/ga.mjs', ...args], {
+    allowFailure: true, env: { ...process.env, GA_DISABLE_POLICY_TRUST: '1' },
+  });
+  const result = ga(['verify', dir, '--profile', 'portfolio', '--level', level, '--details', ...evidence]);
+  if (result.status !== 0) throw new Error(`Portfolio verification exited ${result.status ?? result.signal}; report: ${reportFile}`);
+  if (record && ga(['record', dir, ...evidence]).status !== 0) console.log('Optional ga record clip could not be generated.');
+}
+
+function evidenceFiles(dir) {
+  return [...packageInventory(dir).files].filter(([relative]) =>
+    /^qa\/(?:verification\.json$|(?:shots|art|subsets\/[^/]+\/shots)\/.*\.(?:png|jpg|jpeg|webp)$|video\/.*\.(?:mp4|webm)$)/i.test(relative));
+}
+
+function evidenceTime(file) {
+  return lstatSync(file, { bigint: true }).ctimeNs;
+}
+
+function copyEvidence(dir, output, submitted) {
+  for (const [relative, source] of evidenceFiles(dir)) {
+    if (submitted.get(relative) === evidenceTime(source)) continue;
+    const dest = path.join(output, relative);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    copyFileSync(source, dest);
+  }
+}
+
+function scan(mode, args, cwd = root) {
+  // Use the repository's fixed config so a submission cannot suppress rules or findings.
+  run('gitleaks', [mode, '--redact=100', '--no-banner',
+    '--config', path.join(root, '.github', 'gitleaks-games.toml'), '--gitleaks-ignore-path', path.join(root, '.github'),
+    '--ignore-gitleaks-allow', ...args], { cwd });
+}
+
+// Stage manifest data only. The isolated worker compares against the same peer
+// catalogue the workspace validator used, without mounting sibling game code.
+export function stageSiblings(peers, candidateId, output) {
+  const games = path.join(output, 'games');
+  mkdirSync(path.join(games, '.candidate'), { recursive: true });
+  const ids = [];
+  for (const { name, manifest } of peers) {
+    if (name === candidateId) continue;
+    // Use the manifest's real ID so the portfolio comparison can name the peer.
+    const target = path.join(games, name);
+    mkdirSync(target, { recursive: true });
+    writeFileSync(path.join(target, 'ga.json'), JSON.stringify(manifest));
+    ids.push(name);
+  }
+  const catalogue = path.join(output, 'gamehub');
+  mkdirSync(catalogue);
+  writeFileSync(path.join(catalogue, 'catalog.config.json'), JSON.stringify({ firstParty: ids }));
+}
+
+function ci(base, scratch, artifacts, checkout, games) {
+  if (!/^[a-f0-9]{40}$/.test(base)) throw new Error('expected the PR base commit');
+  const git = (args) => run('git', args, { cwd: checkout, capture: true }).stdout;
+  const existing = git(['ls-tree', '--name-only', base, '--', 'registry.json']).trim();
+  if (existing && !existsSync(path.join(checkout, 'registry.json'))) throw new Error('retain registry.json when removing its games');
+  const before = existing ? JSON.parse(git(['show', `${base}:registry.json`])) : { version: 1, games: [] };
+  const after = readRegistry(checkout);
+  const shapeProblems = registryShapeProblems(after);
+  if (shapeProblems.length) throw new Error(shapeProblems.join('\n'));
+  for (const entry of after.games) {
+    const check = checkEntryShape(entry);
+    if (!check.ok) throw new Error(check.problems.join('\n'));
+  }
+  const changes = git(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).split('\0').filter(Boolean);
+  const recheck = changes.some((name) => /^(?:harness\/cli\/(?:ga\.mjs|lib\/)|harness\/kits\/schemas\/|gamehub\/catalog\.config\.json|\.github\/|(?:package(?:-lock)?|npm-shrinkwrap)\.json$)/.test(name));
+  const targets = changedPackages(before, after, changes, (file) => existsSync(path.join(checkout, file)), recheck);
+  if (targets.standaloneChanged.length && changes.some((name) => name !== 'registry.json')) {
+    throw new Error('adding or updating a standalone listing requires a registry-only PR');
+  }
+  scan('git', ['--log-opts', `${base}..HEAD`, '.'], checkout);
+  for (const entry of after.games) {
+    if (entry.source.kind !== 'standalone') continue;
+    const dir = fetchStandalone(entry, scratch);
+    packageInventory(dir);
+    scan('dir', [dir]);
+  }
+  for (const entry of targets.standalone) targets.packages.set(packagePath(entry, scratch), entry);
+
+  const failures = [];
+  const inputEvidence = path.resolve(process.env.GA_RELEASE_EVIDENCE_ROOT || path.join(scratch, 'submitted-release-evidence'));
+  const stagedEvidence = path.join(scratch, 'release-evidence');
+  function stageEvidence(dir, evidenceId, fresh, dest = releaseEvidenceDirectory(stagedEvidence, evidenceId)) {
+    const source = externalEvidenceDirectory(dir, releaseEvidenceDirectory(inputEvidence, evidenceId));
+    mkdirSync(dest, { recursive: true });
+    if (existsSync(source)) {
+      packageInventory(source);
+      scan('dir', [source]);
+      cpSync(source, dest, {
+        recursive: true,
+        filter: (file) => !fresh || path.relative(source, file) !== 'qa/verification.json',
+      });
+    }
+    return dest;
+  }
+  const changedIds = new Set([...targets.packages.values()].filter(Boolean).map(({ id }) => id));
+  for (const entry of after.games) {
+    if (!changedIds.has(entry.id)) {
+      stageEvidence(packagePath(entry, entry.source.kind === 'standalone' ? scratch : checkout), entry.id, false);
+    }
+  }
+  const peers = cataloguePeers(after.games, checkout, scratch);
+  let number = 0;
+  mkdirSync(artifacts, { recursive: true });
+  for (const [relative, entry] of targets.packages) {
+    const dir = entry?.source.kind === 'standalone' ? relative : path.join(checkout, relative);
+    const stage = path.join(scratch, `game-${++number}`);
+    const level = entry?.verification.level ?? 'auto';
+    const name = entry?.id ?? path.basename(relative);
+    const id = /^[a-z\d]+(?:-[a-z\d]+)*$/.test(name) ? name : `game-${number}`;
+    const game = { id, status: 'FAIL', checks: communityChecks(null, level) };
+    games.push(game);
+    try {
+      if (entry) packagePath(entry, entry.source.kind === 'standalone' ? scratch : checkout);
+      else packagePath({ source: { kind: 'in-repo', path: relative } }, checkout);
+      const inventory = packageInventory(dir);
+      const manifest = json(inventory.files.get('ga.json'));
+      if (!/^game\/[a-zA-Z0-9._/-]+\.html$/.test(manifest.entry) ||
+        !inventory.files.has(manifest.entry)) throw new Error('ga.json entry must point to a playable HTML file inside game/');
+      scan('dir', [dir]);
+      cpSync(dir, stage, {
+        recursive: true,
+        filter: (file) => !/^(?:\.git$|qa\/(?:subsets\/[^/]+\/)?verification\.json$)/.test(path.relative(dir, file).split(path.sep).join('/')),
+      });
+      const evidenceDir = stageEvidence(dir, id, true,
+        entry ? undefined : path.join(scratch, `unlisted-evidence-${number}`));
+      const submitted = new Map(evidenceFiles(evidenceDir).map(([relative, file]) => [relative, evidenceTime(file)]));
+      const siblings = path.join(scratch, `siblings-${number}`);
+      stageSiblings(peers, manifest.id, siblings);
+      console.log(`Verifying ${relative} (${inventory.bytes} bytes, ${inventory.playableBytes} playable).`);
+      try {
+        run('docker', ['run', '--rm', '--network', 'none', '--read-only', '--cap-drop', 'ALL',
+          '--security-opt', 'no-new-privileges', '--pids-limit', '768', '--shm-size', '1g',
+          '--tmpfs', '/tmp:exec,size=2g', '--user', `${process.getuid()}:${process.getgid()}`,
+          '--mount', `type=bind,source=${siblings},target=/catalog,readonly`,
+          '--mount', `type=bind,source=${stage},target=/catalog/games/.candidate,readonly`,
+          '--mount', `type=bind,source=${evidenceDir},target=/evidence`,
+          process.env.GA_COMMUNITY_VERIFIER_IMAGE ?? 'ga-game-verifier',
+          'node', '.github/verify-games.mjs', 'stamp', '/catalog/games/.candidate', level, '--evidence-dir', '/evidence', '--record']);
+      } finally {
+        const output = path.join(artifacts, `game-${number}`);
+        copyEvidence(evidenceDir, output, submitted);
+        const reportFile = path.join(output, 'qa', 'verification.json');
+        if (existsSync(reportFile)) game.checks = communityChecks(json(reportFile), level);
+      }
+      game.status = 'PASS';
+    } catch (error) {
+      failures.push(`${relative}: ${error.message}`);
+    }
+  }
+  const checked = checkRegistry(checkout, { standaloneRoot: scratch, evidenceRoot: stagedEvidence });
+  if (checked.ok) console.log(`Registry passed (${checked.count} listings).`);
+  else failures.push(...checked.problems);
+  if (failures.length) throw new Error(failures.join('\n'));
+  console.log(`Verified ${targets.packages.size} changed packages.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [command, ...args] = process.argv.slice(2);
+  try {
+    if (command === 'stamp') {
+      const option = args.indexOf('--evidence-dir');
+      const dir = path.resolve(args[0]);
+      const level = args[1] && !args[1].startsWith('--') ? args[1] : 'auto';
+      const evidenceDir = option >= 0 ? path.resolve(args[option + 1]) :
+        releaseEvidenceDirectory(path.join(process.cwd(), '.ga-tmp', 'release-evidence'), json(path.join(dir, 'ga.json')).id);
+      verify(dir, level, args.includes('--record'), evidenceDir);
+    }
+    else if (command === 'fetch' && args.length === 2) {
+      const [registryRoot, destination] = args.map((name) => path.resolve(name));
+      const registry = readRegistry(registryRoot);
+      const problems = registryShapeProblems(registry);
+      if (problems.length) throw new Error(problems.join('\n'));
+      for (const entry of registry.games.filter(({ source }) => source.kind === 'standalone')) {
+        console.log(fetchStandalone(entry, destination));
+      }
+    } else if (command === 'ci') {
+      const [base, scratch, artifacts, checkout = root] = args;
+      const games = [];
+      mkdirSync(artifacts, { recursive: true });
+      const save = ({ status, error }) => {
+        const report = { status, packages: games.length, games, ...(error ? { error } : {}) };
+        writeFileSync(path.join(artifacts, 'ci-result.json'), JSON.stringify(report, null, 2) + '\n');
+        const summary = communitySummary(report);
+        writeFileSync(path.join(artifacts, 'summary.md'), summary);
+        if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+      };
+      const token = process.env.GITHUB_ACTIONS === 'true' ? randomUUID() : null;
+      if (token) console.log(`::stop-commands::${token}`);
+      try {
+        ci(base, path.resolve(scratch), path.resolve(artifacts), path.resolve(checkout), games);
+        save({ status: 'PASS' });
+      } catch (error) {
+        save({ status: 'FAIL', error: error.message });
+        throw error;
+      } finally {
+        if (token) console.log(`::${token}::`);
+      }
+    }
+    else throw new Error('usage: verify-games.mjs stamp <package> [auto|reviewed] [--evidence-dir <dir>] [--record] or fetch <registry-root> <fresh-staging-root> or ci <base> <scratch> <artifacts> [checkout]');
+  } catch (error) {
+    console.error(String(error.message).split(/\r\n|\r|\n/).map((line) => `Verification: ${line}`).join('\n'));
+    process.exitCode = 1;
+  }
+}

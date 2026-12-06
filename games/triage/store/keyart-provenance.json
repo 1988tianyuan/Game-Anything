@@ -1,0 +1,32 @@
+{
+  "tool": "image_gen.imagegen",
+  "transparent_background": false,
+  "outputs": [
+    {
+      "prompt": "Generate an exact 16:9 landscape PNG at 2048 by 1152 pixels or higher. Compose this as a wide storefront hero, placing the desk, seated patient and nurse in the foreground right, supporting waiting-room figures across center-left, and the bursting double doors in the far-left background. Preserve sufficient room around the composition for its full-bleed crop.\n\nCreate fresh, polished storefront cover illustration for the original browser game Triage: Night Shift (分诊夜班), a busy emergency department at night. The two attached screenshots are style, character and environment references. Match their bold, flat-color comic game art with thick dark-plum outlines, clean bold shapes, simple expressive round-headed characters and discrete halftone-dot shading, upgraded to dramatic professional game-cover composition. Use the five role-based color families: dusk violet #553061, mauve #79617f and wall #705374 for walls/shadows; warm tile #9d797c and skin #dfb08b; plum-crimson #842950 and alarm red #c4232f for the chair and critical wristband; lamp amber #ffe174 and gold #e3a94b; cool jade #3e8079 and treatment bay blue #5a8fd6. Ink outlines #241f3a.\nForeground right: a determined young woman triage nurse, hair in a bun, light-grey scrubs with plum collar, leans across the front desk snapping a bright red emergency wristband around the extended bare wrist of a grey-faced man slumped in the lit crimson chair, clutching his chest with his other hand. Show the red band clearly wrapping the wrist at the visual focus, with compact comic action lines and a halftone burst behind it. Midground: a concerned mother with a yellow wristband holding a child whose arm is in a sling, a teen with an ice pack and a green wristband, and a worried older man glancing up from a bench with a blue wristband. Background left: double doors swing open, spilling blue treatment-bay light as a doctor rushes out with a gurney. Include a small bed board with round indicator lights and no labels, and a late-night wall clock with tick marks and hands, no digits. Warm beige tiled floor, cone of amber lamp light over chair with warm rim light, slight Dutch tilt, strong visual diagonal from bottom left to the red wristband. Use the top 28 percent of the full bleed canvas as calm, plain dusk-purple ceiling and wall for a title overlay, with scene details, clock, characters and lamp below that area. Keep faces above the bottom 12 percent. Absolutely no visible text, typography, letters, numbers, labels, logos, watermarks, UI elements or written signs.",
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "sha256": "4ee954417915fc92a9eecabeda3aa9ae58c602a233a54d553ae952011f83e804",
+      "generated_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "postprocessing": "Center crop to exact aspect ratio, without scaling."
+    },
+    {
+      "prompt": "Generate an exact 3:4 portrait PNG at 1152 by 1536 pixels or higher. Make a purpose-built vertical composition with the nurse and chair as the foreground right anchor, the band prominent around the middle of the image, and the other figures and blue double doors layered into the left side in receding perspective. Preserve sufficient room around the composition for its full-bleed crop.\n\nCreate fresh, polished storefront cover illustration for the original browser game Triage: Night Shift (分诊夜班), a busy emergency department at night. The two attached screenshots are style, character and environment references. Match their bold, flat-color comic game art with thick dark-plum outlines, clean bold shapes, simple expressive round-headed characters and discrete halftone-dot shading, upgraded to dramatic professional game-cover composition. Use the five role-based color families: dusk violet #553061, mauve #79617f and wall #705374 for walls/shadows; warm tile #9d797c and skin #dfb08b; plum-crimson #842950 and alarm red #c4232f for the chair and critical wristband; lamp amber #ffe174 and gold #e3a94b; cool jade #3e8079 and treatment bay blue #5a8fd6. Ink outlines #241f3a.\nForeground right: a determined young woman triage nurse, hair in a bun, light-grey scrubs with plum collar, leans across the front desk snapping a bright red emergency wristband around the extended bare wrist of a grey-faced man slumped in the lit crimson chair, clutching his chest with his other hand. Show the red band clearly wrapping the wrist at the visual focus, with compact comic action lines and a halftone burst behind it. Midground: a concerned mother with a yellow wristband holding a child whose arm is in a sling, a teen with an ice pack and a green wristband, and a worried older man glancing up from a bench with a blue wristband. Background left: double doors swing open, spilling blue treatment-bay light as a doctor rushes out with a gurney. Include a small bed board with round indicator lights and no labels, and a late-night wall clock with tick marks and hands, no digits. Warm beige tiled floor, cone of amber lamp light over chair with warm rim light, slight Dutch tilt, strong visual diagonal from bottom left to the red wristband. Use the top 28 percent of the full bleed canvas as calm, plain dusk-purple ceiling and wall for a title overlay, with scene details, clock, characters and lamp below that area. Keep faces above the bottom 12 percent. Absolutely no visible text, typography, letters, numbers, labels, logos, watermarks, UI elements or written signs.",
+      "pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "sha256": "6f50b7174a4d7b41608a332b61da6d60203f90c0b8287d60814a1f53b3533ad3",
+      "generated_pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "postprocessing": null
+    }
+  ]
+}

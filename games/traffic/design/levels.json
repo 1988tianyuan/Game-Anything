@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "dawn",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "minutes": 2,
+      "rules": [
+        "K2",
+        "K1",
+        "K4"
+      ],
+      "newConcepts": [
+        "Split the green by traffic",
+        "Trim a long cycle while traffic is light"
+      ],
+      "goal": "07:00–07:30 at Oak St only. Main St carries nearly three times Oak's traffic on an even split; shift green toward Main and trim the overnight 60 s cycle before Main's queue grows past the block."
+    },
+    {
+      "id": "school",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "minutes": 3,
+      "rules": [
+        "K1",
+        "K2",
+        "K3"
+      ],
+      "newConcepts": [
+        "Lengthen the common cycle as the load climbs",
+        "Offset Elm's green for the platoon"
+      ],
+      "goal": "07:30–08:10. Elm St opens with the school run. Lengthen the cycle as the load climbs and start Elm's green when Oak's platoon arrives."
+    },
+    {
+      "id": "peak",
+      "kind": "climax",
+      "intendedDifficulty": 5,
+      "minutes": 3,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K4"
+      ],
+      "newConcepts": [
+        "The critical junction moves to the station"
+      ],
+      "goal": "08:10–09:00. Pine St opens as trains arrive; the critical junction shifts. Keep every queue inside its block until 9:00 with LOS D or better."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "goal": "Fill an order by balancing the recipe, pouring reagents in the mole ratio so the limiting reagent covers the target, and planning for the still's percent yield.",
+  "player": "A curious adult or teen with no chemistry needed; school memories of 'balancing equations' help but are not assumed.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "A chemical equation is balanced only when every element has the same number of atoms on the reactant and product sides; you balance it by changing coefficients, never the formulas.",
+      "kind": "skill",
+      "boundary": "exact",
+      "misconception": "The right ingredients are enough: fire the recipe as written (all coefficients 1) and the atoms will sort themselves out.",
+      "source": "OpenStax, Chemistry 2e (2019), §4.1 Writing and Balancing Chemical Equations — 'equal numbers of atoms for each element … on the reactant and product sides', consistent with the law of conservation of matter; coefficients, not subscripts, are changed. https://openstax.org/books/chemistry-2e/pages/4-1-writing-and-balancing-chemical-equations",
+      "verification": "Magnesia recipe Mg + O2 -> MgO at dials 1,1,1 has O 2 left vs 1 right: firing misfires. At 2,1,2 every element matches and the batch fires.",
+      "dependsOn": [],
+      "mechanic": "fire: an unbalanced recipe misfires, wastes the flask and costs patience"
+    },
+    {
+      "id": "K2",
+      "statement": "Balanced coefficients are mole ratios. The reagent that runs out first (smallest moles ÷ coefficient) is the limiting reagent and fixes how much product forms; any extra of the other reagents stays unreacted.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Amounts are whole 1-mol scoops and every reaction runs to the limit of the limiting reagent before the still's percent yield is applied; unreacted excess is discarded rather than recovered.",
+      "misconception": "More of everything makes more product: keep pouring whichever jar is handy.",
+      "source": "OpenStax, Chemistry 2e (2019), §4.3 Reaction Stoichiometry ('The coefficients in the balanced equation are used to derive stoichiometric factors') and §4.4 Reaction Yields (limiting and excess reactants). https://openstax.org/books/chemistry-2e/pages/4-3-reaction-stoichiometry ; https://openstax.org/books/chemistry-2e/pages/4-4-reaction-yields",
+      "verification": "4Fe + 3O2 -> 2Fe2O3 with 6 mol Fe and 9 mol O2: Fe limits (6/4 = 1.5 < 9/3 = 3), giving 3 mol Fe2O3 and 4.5 mol O2 left over.",
+      "dependsOn": [],
+      "mechanic": "pour: product equals the limiting reagent's extent; excess costs coins and stock"
+    },
+    {
+      "id": "K3",
+      "statement": "Percent yield = actual yield ÷ theoretical yield × 100%. To deliver a target amount from a process with yield Y, plan a theoretical yield of target ÷ (Y/100).",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Each still states one fixed percent yield (50–100%) as a game value; real yields vary with conditions and are measured, not fixed by the vessel.",
+      "misconception": "The theoretical yield is what you will actually get.",
+      "source": "OpenStax, Chemistry 2e (2019), §4.4 Reaction Yields — theoretical yield, actual yield, and percent yield = (actual yield / theoretical yield) × 100%. https://openstax.org/books/chemistry-2e/pages/4-4-reaction-yields",
+      "verification": "Order 3 mol H2O at 75%: theoretical needed 4 mol, so pour 4 mol H2 and 2 mol O2. Pouring for 3 mol theoretical delivers only 2.25 mol: short.",
+      "dependsOn": ["K2"],
+      "mechanic": "fire: a batch planned at 100% comes out short and the customer leaves unpaid"
+    },
+    {
+      "id": "K4",
+      "statement": "In a balanced equation the total mass of reactants equals the total mass of products (Σ coefficient × molar mass on each side), so the brass balance sits level exactly when the recipe is balanced.",
+      "kind": "fact",
+      "boundary": "simplified",
+      "boundaryNote": "Molar masses use conventional atomic weights from the cited table rounded to 3–5 significant figures; the beam angle is a display of the mass difference, not a measured weight.",
+      "misconception": "Mass can appear or vanish in a reaction.",
+      "source": "OpenStax, Chemistry 2e §4.1 (law of conservation of matter); IUPAC CIAAW, Standard Atomic Weights 2024 (Atomic Weights 2021 report). https://www.ciaaw.org/atomic-weights.htm",
+      "verification": "2Mg + O2 -> 2MgO: 2×24.305 + 31.998 = 80.608 on both sides; at 1,1,1 the left pan is 15.999 heavier and tips down.",
+      "dependsOn": [],
+      "mechanic": "display only: the balance beam and the per-element tallies"
+    }
+  ]
+}

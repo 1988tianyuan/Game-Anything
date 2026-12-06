@@ -1,0 +1,384 @@
+{
+ "id": "glider",
+ "title": "Glide Home",
+ "genre": "cross-country soaring race",
+ "domain": "Gliding: thermal soaring and speed to fly",
+ "knowledgeGoal": "Read where the air rises, climb in it without stalling, and pick the speed to fly between thermals (slow in lift, fast in sink) so a glider gets home before sunset.",
+ "entry": "game/index.html",
+ "version": "0.1.1",
+ "minutes": 8,
+ "viewport": {
+  "width": 1280,
+  "height": 800
+ },
+ "playtest": {
+  "maxSteps": 1500,
+  "rollouts": 2,
+  "rolloutDepth": 8
+ },
+ "i18n": {
+  "locales": [
+   "zh-CN",
+   "en"
+  ],
+  "default": "en",
+  "dir": "game/i18n",
+  "viewports": {
+   "phone": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3
+   }
+  }
+ },
+ "baselines": {
+  "informed": "agents/informed.mjs"
+ },
+ "env": {
+  "version": 1,
+  "observationSpace": {
+   "type": "object",
+   "required": [
+    "day",
+    "phase",
+    "distance",
+    "altitude",
+    "agl",
+    "airspeed",
+    "target",
+    "bank",
+    "vario",
+    "netto",
+    "wind",
+    "cloudbase",
+    "timeLeft",
+    "recovering",
+    "arrival",
+    "clouds",
+    "ground",
+    "rival"
+   ],
+   "properties": {
+    "day": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3
+    },
+    "phase": {
+     "enum": [
+      "release",
+      "street",
+      "blue",
+      "evening",
+      "final"
+     ]
+    },
+    "distance": {
+     "type": "integer",
+     "description": "metres still to fly to the home field"
+    },
+    "altitude": {
+     "type": "integer",
+     "description": "metres above sea level"
+    },
+    "agl": {
+     "type": "integer",
+     "description": "metres above the ground below"
+    },
+    "airspeed": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 200
+    },
+    "target": {
+     "type": "integer",
+     "minimum": 60,
+     "maximum": 180
+    },
+    "bank": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3,
+     "description": "0 straight, 1 = 30°, 2 = 45°, 3 = 60°"
+    },
+    "vario": {
+     "type": "number",
+     "description": "total-energy climb rate, m/s"
+    },
+    "netto": {
+     "type": "number",
+     "description": "vertical speed of the air itself, m/s"
+    },
+    "wind": {
+     "type": "number",
+     "description": "along-course wind, m/s (negative = headwind)"
+    },
+    "cloudbase": {
+     "type": "integer"
+    },
+    "timeLeft": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "seconds to sunset"
+    },
+    "recovering": {
+     "type": "boolean"
+    },
+    "arrival": {
+     "type": "integer",
+     "description": "glide computer: metres to spare (negative = short) on a direct glide home"
+    },
+    "clouds": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "properties": {
+       "dx": {
+        "type": "integer"
+       },
+       "stage": {
+        "enum": [
+         "growing",
+         "mature",
+         "decaying"
+        ]
+       },
+       "size": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+       },
+       "birds": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "ground": {
+     "type": "array",
+     "maxItems": 6,
+     "items": {
+      "type": "object",
+      "properties": {
+       "dx": {
+        "type": "integer"
+       },
+       "kind": {
+        "enum": [
+         "village",
+         "field",
+         "slope"
+        ]
+       }
+      }
+     }
+    },
+    "rival": {
+     "type": "object",
+     "properties": {
+      "dx": {
+       "type": "integer"
+      },
+      "dh": {
+       "type": "integer"
+      },
+      "circling": {
+       "type": "boolean"
+      },
+      "mode": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "actionSpace": {
+   "wait": {},
+   "faster": {},
+   "slower": {},
+   "steeper": {},
+   "shallower": {}
+  },
+  "tasks": {
+   "difficulties": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "defaultDifficulty": 1,
+   "splits": {
+    "train": {
+     "from": 100000,
+     "to": 199999
+    },
+    "heldout": {
+     "from": 400000,
+     "to": 499999
+    },
+    "showcase": {
+     "from": 700000,
+     "to": 709999
+    }
+   }
+  },
+  "capabilities": [
+   {
+    "id": "cross-country-speed-to-fly",
+    "description": "Climb in thermals marked by clouds, hawks and the vario without stalling in the turn, then fly at the speed that minimizes travel time between thermals to reach home before sunset.",
+    "eval": {
+     "split": "heldout",
+     "difficulties": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "metrics": [
+      "success",
+      "score",
+      "distance",
+      "stalls",
+      "minutesToSpare",
+      "beatRival"
+     ]
+    },
+    "leakCheck": "Vary the kernel RNG, the timing of thermals that have not formed yet, and far or cloudless (blue) thermals the pilot cannot see; the reset seed and everything observable stay the same."
+   }
+  ]
+ },
+ "look": {
+  "dimension": "3d",
+  "style": "low-poly",
+  "stylisation": "Faceted low-poly countryside with flat-shaded triangles, instanced cone trees and toy houses; banded pastel gradient sky that warms toward sunset.",
+  "palette": [
+   "#8fa9e4",
+   "#d7c3ee",
+   "#ffd2bd",
+   "#9fc890",
+   "#e9d08a",
+   "#b98b6e",
+   "#fff8ef",
+   "#2f8f8a",
+   "#ff7d63",
+   "#3b2f4a"
+  ],
+  "camera": "Chase camera beside and behind the glider, framing the ground below and the cloud base above.",
+  "conceit": "Pastel low-poly cross-country afternoon"
+ },
+ "engine": "3d",
+ "pipeline": 2,
+ "workflow": "action-realtime",
+ "style": {
+  "source": "project",
+  "artBible": "design/art.md",
+  "palette": "design/palette.json",
+  "fonts": [
+   "game/assets/fonts/outfit-600.woff2"
+  ]
+ },
+ "art": {
+  "line": "open"
+ },
+ "onboarding": {
+  "firstAction": "faster"
+ },
+ "firstlook": {
+  "en": {
+   "about": [
+    "gliding",
+    "flying a glider",
+    "soaring",
+    "sailplane race",
+    "glider race",
+    "cross-country soaring"
+   ],
+   "goal": [
+    "get home before sunset",
+    "fly home before sunset",
+    "glide home",
+    "reach home before sunset",
+    "race home before the sun sets"
+   ],
+   "firstAction": [
+    "faster"
+   ],
+   "confirmed": [
+    "sped up",
+    "flying faster",
+    "faster",
+    "less height lost",
+    "less time in the sink"
+   ],
+   "nextAction": [
+    "circle"
+   ]
+  },
+  "zh-CN": {
+   "about": [
+    "滑翔",
+    "驾驶滑翔机",
+    "越野滑翔",
+    "滑翔机比赛",
+    "开滑翔机"
+   ],
+   "goal": [
+    "日落前飞回家",
+    "日落前回家",
+    "飞回家",
+    "滑翔回家"
+   ],
+   "firstAction": [
+    "加速"
+   ],
+   "confirmed": [
+    "加速了",
+    "飞得更快",
+    "加速",
+    "少掉高度",
+    "更快穿过下沉气流"
+   ],
+   "nextAction": [
+    "盘旋"
+   ]
+  }
+ },
+ "catalogue": {
+  "setting": "patchwork-valley-airfield",
+  "era": "present-day-gliding-club",
+  "coreVerb": "soar-thermals-race-sunset",
+  "layout": "chase-camera-cross-country",
+  "paletteFamily": "pastel-dusk-meadow"
+ },
+ "anim": {
+  "cases": [
+   {
+    "id": "release-faster",
+    "seed": 1,
+    "prefix": [],
+    "action": "faster"
+   },
+   {
+    "id": "release-slower",
+    "seed": 1,
+    "prefix": [],
+    "action": "slower"
+   },
+   {
+    "id": "release-steeper",
+    "seed": 1,
+    "prefix": [],
+    "action": "steeper"
+   },
+   {
+    "id": "release-shallower",
+    "seed": 1,
+    "prefix": [
+     "steeper"
+    ],
+    "action": "shallower"
+   }
+  ]
+ }
+}

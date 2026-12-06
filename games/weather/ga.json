@@ -1,0 +1,561 @@
+{
+ "id": "weather",
+ "title": "Tomorrow's Sky",
+ "titleZh": "明日天空",
+ "tagline": "Be the valley town's forecaster: read today's sky, hoist tomorrow's flag, live with the result.",
+ "domain": "Synoptic and local weather signs for an inland mid-latitude valley: fronts, pressure tendency, cloud genera, wind shifts and radiation fog",
+ "knowledgeGoal": "Forecast tomorrow's sky and temperature trend from today's observable signs: the warm-front cloud ladder, barometer tendency, upstream weather, cold-front clearing, fair cumulus, towering cumulus and radiation-fog conditions.",
+ "genre": "daily forecasting duel (deduction under uncertainty)",
+ "minutes": 9,
+ "entry": "game/index.html",
+ "version": "0.1.1",
+ "pipeline": 2,
+ "engine": "plain",
+ "viewport": {
+  "width": 1280,
+  "height": 800
+ },
+ "playtest": {
+  "episodes": 24,
+  "randomEpisodes": 40,
+  "idleEpisodes": 6,
+  "maxSteps": 600,
+  "minWinSteps": 20,
+  "rollouts": 4,
+  "rolloutDepth": 4
+ },
+ "i18n": {
+  "locales": [
+   "zh-CN",
+   "en"
+  ],
+  "default": "en",
+  "dir": "game/i18n",
+  "viewports": {
+   "phone": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3
+   }
+  }
+ },
+ "baselines": {
+  "informed": "agents/informed.mjs"
+ },
+ "onboarding": {
+  "firstAction": "temp-warmer"
+ },
+ "style": {
+  "source": "project",
+  "artBible": "design/art.md",
+  "palette": "design/palette.json",
+  "fonts": []
+ },
+ "look": {
+  "dimension": "2d",
+  "style": "cel-shaded",
+  "stylisation": "Hand-painted anime landscape under cel-shaded characters: flat two-tone shadows, indigo ink lines, towering sunlit clouds.",
+  "palette": [
+   "#5da9e9",
+   "#fff6e6",
+   "#9aa6d6",
+   "#7cbf5b",
+   "#f5c042",
+   "#d96f48",
+   "#2e3352"
+  ],
+  "camera": "Wide side view from a hilltop weather station across an inland valley town; sky fills the upper half.",
+  "conceit": "The sky itself is the puzzle board"
+ },
+ "catalogue": {
+  "setting": "inland-valley-weather-station",
+  "era": "timeless-rural-present",
+  "coreVerb": "read-sky-and-forecast",
+  "layout": "side-view-hilltop-panorama",
+  "paletteFamily": "cerulean-cream-meadow"
+ },
+ "firstlook": {
+  "en": {
+   "about": [
+    "weather forecasting",
+    "forecasting tomorrow's weather",
+    "a weather forecaster game",
+    "predicting the weather"
+   ],
+   "goal": [
+    "hoist tomorrow's weather flag",
+    "forecast tomorrow's weather",
+    "keep the town's trust",
+    "predict tomorrow's weather correctly"
+   ],
+   "firstAction": [
+    "warmer",
+    "clip a pennant",
+    "choose warmer or cooler",
+    "the warmer pennant"
+   ],
+   "confirmed": [
+    "the pennant was clipped",
+    "the temperature pennant is on the line",
+    "pennant clipped warmer"
+   ],
+   "nextAction": [
+    "hoist a weather flag",
+    "choose tomorrow's weather flag",
+    "hoist one sky flag",
+    "click a weather flag",
+    "pick a weather flag"
+   ]
+  },
+  "zh-CN": {
+   "about": [
+    "天气预报",
+    "预报明天的天气",
+    "当天气预报员",
+    "看天预测天气",
+    "预测明天的天气"
+   ],
+   "goal": [
+    "升起明天的天气旗",
+    "预报明天的天气",
+    "守住小镇的信任",
+    "准确预报明天天气"
+   ],
+   "firstAction": [
+    "升温",
+    "挂温度小旗",
+    "选升温或降温",
+    "挂升温小旗"
+   ],
+   "confirmed": [
+    "温度小旗挂好了",
+    "升温小旗已挂",
+    "已选升温",
+    "温度小旗已挂"
+   ],
+   "nextAction": [
+    "升天气旗",
+    "选明天的天气旗",
+    "升起一面天气旗",
+    "晴",
+    "阴",
+    "雨",
+    "雷雨",
+    "雾"
+   ]
+  }
+ },
+ "anim": {
+  "cases": [
+   {
+    "id": "pennant-warmer",
+    "seed": 1,
+    "prefix": [],
+    "action": "temp-warmer"
+   },
+   {
+    "id": "pennant-cooler",
+    "seed": 1,
+    "prefix": [],
+    "action": "temp-cooler"
+   },
+   {
+    "id": "hoist-sun",
+    "seed": 1,
+    "prefix": [
+     "temp-warmer"
+    ],
+    "action": "fly-sun"
+   },
+   {
+    "id": "hoist-cloud",
+    "seed": 1,
+    "prefix": [
+     "temp-warmer"
+    ],
+    "action": "fly-cloud"
+   },
+   {
+    "id": "hoist-rain",
+    "seed": 1,
+    "prefix": [
+     "temp-warmer"
+    ],
+    "action": "fly-rain"
+   },
+   {
+    "id": "hoist-storm",
+    "seed": 1,
+    "prefix": [
+     "temp-warmer"
+    ],
+    "action": "fly-storm"
+   },
+   {
+    "id": "hoist-fog",
+    "seed": 1,
+    "prefix": [
+     "temp-warmer"
+    ],
+    "action": "fly-fog"
+   }
+  ]
+ },
+ "shots": {
+  "seeds": [
+   1,
+   7
+  ],
+  "visits": [
+   {
+    "kind": "phase",
+    "id": "fronts",
+    "seed": 7
+   },
+   {
+    "kind": "phase",
+    "id": "storm-season",
+    "seed": 7
+   }
+  ]
+ },
+ "env": {
+  "version": 1,
+  "observationSpace": {
+   "type": "object",
+   "required": [
+    "day",
+    "days",
+    "trust",
+    "target",
+    "stage",
+    "morning",
+    "noon",
+    "evening",
+    "barograph",
+    "westbrook",
+    "eastfield",
+    "todayWeather"
+   ],
+   "properties": {
+    "day": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "days": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "trust": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 60
+    },
+    "target": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "stage": {
+     "enum": [
+      "temp",
+      "sky"
+     ]
+    },
+    "pennant": {
+     "enum": [
+      "none",
+      "warmer",
+      "same",
+      "cooler"
+     ]
+    },
+    "morning": {
+     "type": "object",
+     "properties": {
+      "clouds": {
+       "type": "array",
+       "items": {
+        "type": "boolean"
+       },
+       "minItems": 9,
+       "maxItems": 9,
+       "description": "Ci, Cs, As, Ns, Sc, Cu, Cg, Cb, St present"
+      },
+      "cover": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 8,
+       "description": "oktas"
+      },
+      "halo": {
+       "type": "boolean"
+      },
+      "precip": {
+       "enum": [
+        "none",
+        "rain",
+        "thunder",
+        "fog"
+       ]
+      },
+      "windFrom": {
+       "enum": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+       ]
+      },
+      "windForce": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12,
+       "description": "Beaufort"
+      },
+      "humidity": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "temp": {
+       "type": "integer"
+      }
+     }
+    },
+    "noon": {
+     "type": "object",
+     "properties": {
+      "clouds": {
+       "type": "array",
+       "items": {
+        "type": "boolean"
+       },
+       "minItems": 9,
+       "maxItems": 9,
+       "description": "Ci, Cs, As, Ns, Sc, Cu, Cg, Cb, St present"
+      },
+      "cover": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 8,
+       "description": "oktas"
+      },
+      "halo": {
+       "type": "boolean"
+      },
+      "precip": {
+       "enum": [
+        "none",
+        "rain",
+        "thunder",
+        "fog"
+       ]
+      },
+      "windFrom": {
+       "enum": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+       ]
+      },
+      "windForce": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12,
+       "description": "Beaufort"
+      },
+      "humidity": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "temp": {
+       "type": "integer"
+      }
+     }
+    },
+    "evening": {
+     "type": "object",
+     "properties": {
+      "clouds": {
+       "type": "array",
+       "items": {
+        "type": "boolean"
+       },
+       "minItems": 9,
+       "maxItems": 9,
+       "description": "Ci, Cs, As, Ns, Sc, Cu, Cg, Cb, St present"
+      },
+      "cover": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 8,
+       "description": "oktas"
+      },
+      "halo": {
+       "type": "boolean"
+      },
+      "precip": {
+       "enum": [
+        "none",
+        "rain",
+        "thunder",
+        "fog"
+       ]
+      },
+      "windFrom": {
+       "enum": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+       ]
+      },
+      "windForce": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12,
+       "description": "Beaufort"
+      },
+      "humidity": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "temp": {
+       "type": "integer"
+      }
+     }
+    },
+    "barograph": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 9,
+     "maxItems": 9,
+     "description": "pressure ×10 hPa every 3 h from 18:00 yesterday to 18:00 today"
+    },
+    "westbrook": {
+     "enum": [
+      "none",
+      "sun",
+      "cloud",
+      "rain",
+      "storm",
+      "fog"
+     ],
+     "description": "today's weather 600 km upwind; none when the line is down"
+    },
+    "eastfield": {
+     "enum": [
+      "none",
+      "sun",
+      "cloud",
+      "rain",
+      "storm",
+      "fog"
+     ],
+     "description": "today's weather 600 km downwind; none when the line is down"
+    },
+    "todayWeather": {
+     "enum": [
+      "sun",
+      "cloud",
+      "rain",
+      "storm",
+      "fog"
+     ]
+    },
+    "tomorrowEvent": {
+     "enum": [
+      "hay",
+      "laundry",
+      "sports",
+      "kite"
+     ]
+    },
+    "bigDay": {
+     "type": "boolean"
+    }
+   }
+  },
+  "actionSpace": {
+   "fly-sun": {},
+   "fly-cloud": {},
+   "fly-rain": {},
+   "fly-storm": {},
+   "fly-fog": {},
+   "temp-warmer": {},
+   "temp-cooler": {},
+   "wait": {}
+  },
+  "seats": {
+   "mode": "turn",
+   "ids": [
+    "player"
+   ]
+  },
+  "tasks": {
+   "difficulties": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "defaultDifficulty": 3,
+   "splits": {
+    "train": {
+     "from": 100000,
+     "to": 199999
+    },
+    "heldout": {
+     "from": 400000,
+     "to": 499999
+    },
+    "showcase": {
+     "from": 700000,
+     "to": 709999
+    }
+   }
+  },
+  "capabilities": [
+   {
+    "id": "next-day-forecast",
+    "description": "Forecast tomorrow's sky category and temperature trend for a season of days from today's three sky snapshots, barograph, wind, humidity and upstream/downstream telegraph reports.",
+    "eval": {
+     "split": "heldout",
+     "difficulties": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "metrics": [
+      "verified success",
+      "trust",
+      "hits",
+      "days"
+     ]
+    },
+    "leakCheck": "Shift weather systems that arrive after tomorrow's look-ahead window and swap far-future flavours while keeping today's observation and legal actions fixed."
+   }
+  ]
+ },
+ "art": {
+  "line": "gen"
+ }
+}

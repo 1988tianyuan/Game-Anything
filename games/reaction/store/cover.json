@@ -1,0 +1,14 @@
+{
+  "font": {
+    "file": "game/assets/fonts/fraunces-600.woff2",
+    "family": "Fraunces",
+    "weight": 600
+  },
+  "colors": {
+    "fill": ["#f3d48b", "#c8913a"],
+    "rim": "#2b1c10",
+    "stroke": "#fbefd6",
+    "shade": "#2b1c10",
+    "scrim": "#2b1c10"
+  }
+}

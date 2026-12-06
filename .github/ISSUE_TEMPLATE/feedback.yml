@@ -1,0 +1,16 @@
+name: Game feedback / 游戏反馈
+description: Report a problem or suggest a change after playing / 试玩后报告问题或建议
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game ID and version or link / 游戏 ID 和版本或链接
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What happened and what would help? / 遇到了什么，需要怎样改？
+      description: Tell us where you were in the game and what you tried. 写下玩到哪里和试过的操作。
+    validations:
+      required: true

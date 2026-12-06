@@ -1,0 +1,31 @@
+name: Replay a game seed / 用种子复现
+description: Share a run someone else can replay / 记录一局别人也能重放的游戏
+title: "[Replay] "
+body:
+  - type: input
+    id: revision
+    attributes:
+      label: Game ID and version or commit / 游戏 ID 和版本或提交
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Seed, language, browser and device / 种子、语言、浏览器和设备
+      placeholder: "42 · zh-CN · Firefox · phone / 手机"
+    validations:
+      required: true
+  - type: textarea
+    id: actions
+    attributes:
+      label: Play URL and actions in order / 试玩地址和操作顺序
+      description: Start at the first screen and note any timing that mattered. 从开局写起，标出会影响结果的时机。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual result / 预期和实际结果
+      description: Attach a screenshot if it helps show the result. 可以附实机截图。
+    validations:
+      required: true

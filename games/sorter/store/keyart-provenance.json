@@ -1,0 +1,34 @@
+{
+  "images": [
+    {
+      "tool": "image_gen__imagegen",
+      "prompt": "Create original store cover key art for the browser game Big-O Warehouse. Use the attached gameplay screenshot strictly as a reference for the renderer, the warehouse, and the characters. Omit its interface. This should look like a dramatic shot rendered by that very game. Render with a chunky, uniform, visibly stepped pixel grid and ordered Bayer dither, using exactly these three flat sRGB colors across the entire picture: warm dark ink #2a211c, warm cream paper #f3e9d2, hot orange #ff5b1a. Use only cream and ink to make every intermediate lighting tone through repeating Bayer pixel patterns. Keep the orange sparse and concentrated in the two active crates, the sparks, the hazard stripes, and the depleted battery's one or two remaining cells. No softened pixel edges, gradients, extra shades, photographic textures, black, or white.\n\nLate at night, a boxy gantry robot panics as quicksort repeatedly compares crates in an already sorted truck, consuming the last of its battery. Center the hanging robot on a clearly visible trolley and rail. Its screen face has two big, wide, frightened pixel eyes. Two thin separate wire arms reach from the robot to touch two neighboring cream crates lit with patches of orange, with a few angular orange sparks. A long conveyor runs left to right below the robot, with orange hazard markings and a strictly ascending staircase of crates from the smallest on the left to the tallest on the right. On the left, show the open rear of a loaded delivery trailer and its ramp down to the conveyor. On the right show a slender wall battery gauge with mostly empty slots and just one or two orange cells at the bottom, and a stubby worried forklift buddy with hard hat, visor face, and raised forks. Behind them, let tall warehouse windows throw stippled moonlight shafts onto the floor. Layer steel racks of boxes and warehouse roof trusses into the depth of the scene.\n\nThe entire top 28 percent is quiet negative space for a future title, predominantly solid dark ink with faint sparse ordered roof dithering and a subdued truss at its lower edge. No window highlights or characters in that area. Keep the robot face comfortably above the bottom 12 percent. Give the robot and its two active crates strong readable silhouettes, with surrounding detail subordinated to the action for good thumbnail legibility. No text, typography, letters, digits, numbers on crates, labels, logos, watermark, or interface of any kind anywhere. Full bleed, opaque PNG.\n\nWide landscape composition, exact 16:9 aspect, target 1920 × 1080 pixels. Spread the trailer and forklift to the sides and use the conveyor as a long, uninterrupted foreground band.",
+      "transparent_background": false,
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "sha256": "6cb4a00f1f786883a25d78138faa1a2ddbb961ab6b259457884e56d7ca5638f3",
+      "generated_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "export": "Centered crop to exact aspect ratio and indexed PNG encoding with the three specified RGB colors. Existing dithering preserved without adding diffusion."
+    },
+    {
+      "tool": "image_gen__imagegen",
+      "prompt": "Create original store cover key art for the browser game Big-O Warehouse. Use the attached gameplay screenshot strictly as a reference for the renderer, the warehouse, and the characters. Omit its interface. This should look like a dramatic shot rendered by that very game. Render with a chunky, uniform, visibly stepped pixel grid and ordered Bayer dither, using exactly these three flat sRGB colors across the entire picture: warm dark ink #2a211c, warm cream paper #f3e9d2, hot orange #ff5b1a. Use only cream and ink to make every intermediate lighting tone through repeating Bayer pixel patterns. Keep the orange sparse and concentrated in the two active crates, the sparks, the hazard stripes, and the depleted battery's one or two remaining cells. No softened pixel edges, gradients, extra shades, photographic textures, black, or white.\n\nLate at night, a boxy gantry robot panics as quicksort repeatedly compares crates in an already sorted truck, consuming the last of its battery. Center the hanging robot on a clearly visible trolley and rail. Its screen face has two big, wide, frightened pixel eyes. Two thin separate wire arms reach from the robot to touch two neighboring cream crates lit with patches of orange, with a few angular orange sparks. A long conveyor runs left to right below the robot, with orange hazard markings and a strictly ascending staircase of crates from the smallest on the left to the tallest on the right. On the left, show the open rear of a loaded delivery trailer and its ramp down to the conveyor. On the right show a slender wall battery gauge with mostly empty slots and just one or two orange cells at the bottom, and a stubby worried forklift buddy with hard hat, visor face, and raised forks. Behind them, let tall warehouse windows throw stippled moonlight shafts onto the floor. Layer steel racks of boxes and warehouse roof trusses into the depth of the scene.\n\nThe entire top 28 percent is quiet negative space for a future title, predominantly solid dark ink with faint sparse ordered roof dithering and a subdued truss at its lower edge. No window highlights or characters in that area. Keep the robot face comfortably above the bottom 12 percent. Give the robot and its two active crates strong readable silhouettes, with surrounding detail subordinated to the action for good thumbnail legibility. No text, typography, letters, digits, numbers on crates, labels, logos, watermark, or interface of any kind anywhere. Full bleed, opaque PNG.\n\nVertical portrait composition, exact 3:4 aspect, target 1152 × 1536 pixels. Compose for the vertical canvas. Stage the trailer back left, conveyor and robot across the middle and lower middle, and the forklift in the front right. Keep the tall battery visible on the right and the full rising progression of crates legible.",
+      "transparent_background": false,
+      "pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "sha256": "2a3b0e34a6982b9ff5dd1e48de331f5c2189ddcdeba3fa4e04bfb5003ae7e34e",
+      "generated_pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "export": "Centered crop to exact aspect ratio and indexed PNG encoding with the three specified RGB colors. Existing dithering preserved without adding diffusion."
+    }
+  ]
+}

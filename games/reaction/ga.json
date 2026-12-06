@@ -1,0 +1,500 @@
+{
+  "id": "reaction",
+  "title": "Not One Atom",
+  "tagline": "Fill every order with exact amounts before the rent is due.",
+  "knowledgeGoal": "Balance a recipe, pour reagents in the mole ratio and plan for the percent yield so the limiting reagent delivers the order without waste.",
+  "genre": "turn-based shop management",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 400,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 1
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "orders": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "coins": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "patience": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "yield": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "pay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "last": {
+          "enum": [
+            "none",
+            "deliver",
+            "short",
+            "misfire",
+            "walkout"
+          ]
+        },
+        "species": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": {
+                "enum": [
+                  "in",
+                  "out",
+                  "none"
+                ]
+              },
+              "atoms": {
+                "type": "array",
+                "maxItems": 11,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                }
+              },
+              "coef": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "poured": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "stock": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "price": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "ordered": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "pour-0": {},
+      "pour-1": {},
+      "pour-2": {},
+      "up-0": {},
+      "up-1": {},
+      "up-2": {},
+      "up-3": {},
+      "down-0": {},
+      "down-1": {},
+      "down-2": {},
+      "down-3": {},
+      "fire": {},
+      "wait": {}
+    },
+    "tasks": {
+      "difficulties": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "stoichiometric-planning",
+        "description": "Balance a chemical equation from atom counts, then buy and pour reagents in the mole ratio so the limiting reagent covers an order after a stated percent yield, under a patience and money budget.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "delivered",
+            "wasted"
+          ]
+        },
+        "leakCheck": "Vary future orders, the reset seed and the kernel RNG while the current order, dials, flask and purse stay fixed."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/fonts/fraunces-600.woff2"
+    ]
+  },
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "painterly-brass-and-glass",
+    "stylisation": "Oil-painterly gaslamp workshop: brass dials and scale, blown-glass jars and flask, walnut bench, verdigris accents, warm lamp glow against a violet-umber night.",
+    "palette": [
+      "#c8913a",
+      "#f3d48b",
+      "#6e4529",
+      "#2f7f78",
+      "#f7e6c4",
+      "#2b1c10",
+      "#a8352c",
+      "#e8c28a",
+      "#2e2836"
+    ],
+    "camera": "Straight-on counter view across the alchemist's workbench; customers at the counter, the scale and flask centre stage.",
+    "conceit": "Brass & Glass"
+  },
+  "pipeline": 2,
+  "domain": "Chemical stoichiometry: balancing equations, limiting reagent, percent yield",
+  "onboarding": {
+    "firstAction": "pour-0"
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "catalogue": {
+    "setting": "alchemist-workshop",
+    "era": "gaslamp-fantasy",
+    "coreVerb": "balance-and-measure",
+    "layout": "front-workbench-tableau",
+    "paletteFamily": "brass-walnut-verdigris"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "an alchemist shop",
+        "alchemy shop game",
+        "running an alchemist workshop",
+        "mixing chemicals to fill orders",
+        "balancing chemical equations",
+        "stoichiometry"
+      ],
+      "goal": [
+        "fill the order",
+        "fill the customer order",
+        "make the amount the customer ordered",
+        "make 2 mol mgo",
+        "make the potion the customer wants",
+        "fill orders and pay rent"
+      ],
+      "firstAction": [
+        "pour",
+        "pour mg",
+        "pour a reagent",
+        "pour the reagent into the flask",
+        "the pour jar",
+        "pour the first ingredient"
+      ],
+      "confirmed": [
+        "1 mol went into the flask",
+        "+1 mol mg in the flask",
+        "the reagent was poured into the flask",
+        "added 1 mol",
+        "poured into the flask"
+      ],
+      "nextAction": [
+        "pour",
+        "pour again",
+        "pour o2",
+        "pour the other reagent",
+        "pull the lever",
+        "fire"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "炼金铺经营",
+        "炼金铺",
+        "经营炼金铺",
+        "按订单调配药剂",
+        "配平化学方程式",
+        "化学计量"
+      ],
+      "goal": [
+        "完成订单",
+        "完成顾客的订单",
+        "做出顾客要的量",
+        "给顾客做2molMgO",
+        "做顾客要的药剂",
+        "接单交房租"
+      ],
+      "firstAction": [
+        "倒入",
+        "倒入Mg",
+        "倒入试剂",
+        "把试剂倒进烧瓶",
+        "点倒入"
+      ],
+      "confirmed": [
+        "烧瓶里加了1mol",
+        "倒进烧瓶了",
+        "加入了1molMg",
+        "烧瓶里+1molMg",
+        "试剂倒进了烧瓶"
+      ],
+      "nextAction": [
+        "倒入",
+        "继续倒入",
+        "倒入O2",
+        "倒入另一种试剂",
+        "拉下拉杆",
+        "点火"
+      ]
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "open-pour-0",
+        "seed": 1,
+        "prefix": [],
+        "action": "pour-0"
+      },
+      {
+        "id": "open-pour-1",
+        "seed": 1,
+        "prefix": [],
+        "action": "pour-1"
+      },
+      {
+        "id": "open-fire",
+        "seed": 1,
+        "prefix": [],
+        "action": "fire"
+      },
+      {
+        "id": "deliver-first-order",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1"
+        ],
+        "action": "fire"
+      },
+      {
+        "id": "balance-pour-0",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "pour-0"
+      },
+      {
+        "id": "balance-pour-1",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "pour-1"
+      },
+      {
+        "id": "balance-up-0",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "up-0"
+      },
+      {
+        "id": "balance-up-1",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "up-1"
+      },
+      {
+        "id": "balance-up-2",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "up-2"
+      },
+      {
+        "id": "balance-fire",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "action": "fire"
+      },
+      {
+        "id": "balance-down-0-after",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait",
+          "up-0"
+        ],
+        "action": "down-0"
+      },
+      {
+        "id": "balance-down-1-after",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait",
+          "up-1"
+        ],
+        "action": "down-1"
+      },
+      {
+        "id": "balance-down-2-after",
+        "seed": 1,
+        "prefix": [
+          "pour-0",
+          "pour-0",
+          "pour-1",
+          "fire",
+          "wait",
+          "wait",
+          "wait",
+          "up-2"
+        ],
+        "action": "down-2"
+      }
+    ]
+  }
+}

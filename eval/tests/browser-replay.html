@@ -1,0 +1,20 @@
+<!doctype html>
+    <html><head><meta name="viewport" content="width=device-width"></head><body>
+    <button id="stage">Stage</button><button id="move">Move</button>
+    <button id="commit">Commit</button><button id="bad">Cancel</button>
+    <button id="retry">Retry</button><output id="state"></output>
+    <script>
+      document.documentElement.lang = new URLSearchParams(location.search).get('lang');
+      let status = 'playing';
+      let progress = 0;
+      function draw() {
+        document.querySelector('output').value = status + ' ' + progress;
+      }
+      document.querySelector('#stage').onclick = () => { progress = .25; draw(); };
+      document.querySelector('#move').onclick = () => { progress = .5; draw(); };
+      document.querySelector('#commit').onclick = () => { status = 'won'; progress = 1; draw(); };
+      document.querySelector('#bad').onclick = () => { status = 'lost'; draw(); };
+      document.querySelector('#retry').onclick = () => { status = 'playing'; progress = 0; draw(); };
+      window.__BENCH_STATE__ = () => ({ status, progress });
+      draw();
+    </script></body></html>

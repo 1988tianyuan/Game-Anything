@@ -1,0 +1,80 @@
+name: Verify games
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the trusted verifier
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: verifier
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            harness/cli
+            harness/agent-api
+            harness/kits/genre-templates
+            harness/kits/engine-templates
+            harness/kits/schemas
+            harness/skills
+            harness/kits/style-packs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install secret scanner
+        run: |
+          GOBIN="$RUNNER_TEMP/ga-bin" \
+            go install github.com/zricethezav/gitleaks/v8@v8.24.3
+          printf '%s\n' "$RUNNER_TEMP/ga-bin" >> "$GITHUB_PATH"
+      - name: Install harness and verification browser
+        working-directory: verifier
+        run: |
+          mkdir -p "$RUNNER_TEMP/ga-build/harness/cli" "$RUNNER_TEMP/ga-build/harness/kits"
+          cp -R harness/cli/ga.mjs harness/cli/lib "$RUNNER_TEMP/ga-build/harness/cli/"
+          cp -R harness/kits/schemas harness/kits/style-packs harness/kits/genre-templates harness/kits/engine-templates "$RUNNER_TEMP/ga-build/harness/kits/"
+          cp -R harness/skills harness/agent-api "$RUNNER_TEMP/ga-build/harness/"
+          cp -R package.json npm-shrinkwrap.json .github "$RUNNER_TEMP/ga-build/"
+          docker build --tag ga-game-verifier \
+            --file .github/game-verifier.Dockerfile "$RUNNER_TEMP/ga-build"
+      # The submission is data for the trusted script. Never use it as a build context or run a step from it.
+      - name: Check out submission data
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          path: submission
+          persist-credentials: false
+      - name: Verify registry and changed games
+        working-directory: verifier
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GA_RELEASE_EVIDENCE_ROOT: ${{ vars.GA_RELEASE_EVIDENCE_ROOT }}
+        run: |
+          submission="$GITHUB_WORKSPACE/submission"
+          if [[ "$(git -C "$submission" show -s --format=%P HEAD)" != "$BASE_SHA $HEAD_SHA" ]]; then
+            echo 'The pull request changed while this job was queued. Rerun the current revision.'
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/ga-stage"
+          node .github/verify-games.mjs ci "$BASE_SHA" \
+            "$RUNNER_TEMP/ga-stage" "$RUNNER_TEMP/ga-evidence" "$submission"
+      - name: Summarize setup failures
+        if: failure()
+        run: |
+          if [[ ! -f "$RUNNER_TEMP/ga-evidence/summary.md" ]]; then
+            printf '%s\n\n%s\n' '## Game submissions / 游戏投稿' \
+              'Checks could not start. See the job log. / 检查未能开始，请查看运行日志。' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-verification
+          path: ${{ runner.temp }}/ga-evidence/
+          if-no-files-found: ignore

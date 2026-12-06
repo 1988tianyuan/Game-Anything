@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: U.S. federal rules of evidence in the courtroom (cite the Federal Rules of Evidence). Be the lawyer who decides, question by question, whether to let it stand or object, and on which grounds: hearsay, leading, relevance and the rest. Proper objections win the jury; needless ones cost the judge's patience. Style: bold anime courtroom drama with big reaction moments, with no text partly covered by another element on desktop or phone.",
+  "requirements": [
+    {
+      "id": "R1",
+      "source": "genre",
+      "text": "Letting the proper opening question stand after it is revealed moves to the next question and earns one jury point.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass",
+          "pass"
+        ],
+        "expect": "st === 'playing' && s.a === 0 && s.i === 1 && s.phase === 'ask' && s.jury === 21 && s.patience === 5 && s.calls[0].kind === 'passed'"
+      }
+    },
+    {
+      "id": "R2",
+      "source": "domain",
+      "text": "The court sustains the specific grounds on the seeded hearsay and direct-examination leading questions, awarding four jury points per ruling.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "hearsay",
+          "pass",
+          "hearsay",
+          "pass",
+          "leading"
+        ],
+        "expect": "s.calls[2].action === 'hearsay' && s.calls[2].kind === 'sustained' && s.calls[4].action === 'leading' && s.calls[4].kind === 'sustained' && s.jury === 37 && s.patience === 5"
+      }
+    },
+    {
+      "id": "R3",
+      "source": "domain",
+      "text": "Cross-examination in the Receipt allows the prosecutor to lead the defense witness. Letting the opening cross-examination question stand earns a point.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "hearsay",
+          "pass",
+          "hearsay",
+          "pass",
+          "leading",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "pass",
+          "pass",
+          "leading",
+          "pass",
+          "pass"
+        ],
+        "expect": "s.calls[10].a === 1 && s.calls[10].i === 0 && s.calls[10].kind === 'passed' && s.a === 1 && s.i === 1 && s.patience === 5"
+      }
+    },
+    {
+      "id": "R4",
+      "source": "genre",
+      "text": "Overruled objections spend the judge’s patience. While a case’s first witness is on the stand the judge stops at a last warning; after that witness, the next overruled objection ends the case in contempt.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass",
+          "hearsay",
+          "pass",
+          "hearsay",
+          "pass",
+          "leading",
+          "pass",
+          "leading",
+          "pass",
+          "hearsay",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "hearsay"
+        ],
+        "expect": "st === 'lost' && s.verdict === 'contempt' && s.patience === 0 && s.calls.length === 11 && s.calls.slice(0, 5).every((c) => c.kind !== 'passed' && c.kind !== 'sustained') && s.calls[10].a === 1 && s.calls[10].kind === 'objectProper'"
+      }
+    },
+    {
+      "id": "R5",
+      "source": "genre",
+      "text": "A correct standard replay of the Receipt returns an acquittal after all three acts, and the acquittal calls the Empty Trolley as the next case on the docket.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "hearsay",
+          "pass",
+          "hearsay",
+          "pass",
+          "leading",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "pass",
+          "pass",
+          "leading",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "pass",
+          "pass",
+          "hearsay",
+          "pass",
+          "pass",
+          "pass",
+          "hearsay",
+          "pass",
+          "relevance",
+          "pass",
+          "pass",
+          "pass",
+          "hearsay",
+          "pass",
+          "leading",
+          "pass",
+          "pass",
+          "pass",
+          "relevance",
+          "pass",
+          "leading",
+          "pass",
+          "speculation",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "pass",
+          "speculation"
+        ],
+        "expect": "st === 'playing' && s.caseId === 'museum-loading-bay' && s.docket.length === 1 && s.docket[0].verdict === 'acquit' && s.docket[0].jury === 107 && s.a === 0 && s.calls.length === 0"
+      }
+    },
+    {
+      "id": "R6",
+      "source": "user",
+      "quote": "no text partly covered by another element on desktop or phone",
+      "text": "The courtroom briefing, live testimony and verdict are legible in English and Simplified Chinese on desktop and portrait phone. No foreground UI partly covers text.",
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R7",
+      "source": "genre",
+      "text": "Complete the Receipt and open the Empty Trolley from the verdict. A timely authentication objection to the anonymous cut admits the authenticated full footage, and the resulting verdict records the exhibit the jury saw.",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R8",
+      "source": "genre",
+      "text": "In the Standard headless replay, revealing the opening question starts a 3.5-second decision window without costing jury points or judge patience.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "pass"
+        ],
+        "expect": "st === 'playing' && s.i === 0 && s.phase === 'decide' && s.decideLen === 3.5 && s.jury === 20 && s.patience === 5 && s.calls.length === 0"
+      }
+    }
+  ],
+  "ruleSources": [
+    {
+      "id": "federal-rules-of-evidence",
+      "publisher": "U.S. House Committee on the Judiciary",
+      "url": "https://www.uscourts.gov/sites/default/files/document/federal-rules-of-evidence.pdf",
+      "date": "2025-12-01",
+      "summary": "Versioned U.S. Federal Rules of Evidence used by the authored dockets. Timing windows, jury scoring and the stipulated exhibit branch are fictional gameplay.",
+      "scope": "public"
+    }
+  ]
+}

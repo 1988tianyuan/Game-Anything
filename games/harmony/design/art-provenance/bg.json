@@ -1,0 +1,37 @@
+{
+  "outputs": [
+    {
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "sha256": "dde56c6170bfaf2ced974d5a9ef7782d603a914d7f514d27e7a3e8365e1cb660",
+      "tool": "image_gen.imagegen",
+      "prompts": [
+        "Use case: stylized-concept. Create the landscape game background for an original browser game. Output a single full-bleed landscape 16:9 image, ideally 2048×1152 pixels, at least 1600×900. Frame the street corner as a wide horizontal view with the stage centered.\nStyle: risograph pop-art print, exactly three spot inks plus paper. Paper #F2EADB warm newsprint off-white with visible fibre grain. Spot ink A #FF4FA3 fluorescent pink, ink B #2F5FD0 medium riso blue, ink C #FFC22E sunflower yellow. Overprint colors only: pink plus blue violet #6B3FA0, blue plus yellow green #3F8F5A, pink plus yellow coral orange #FF7A45, dense blue plus pink darkest #2E2A4F. Coarse round halftone dot shading on a 45-degree screen, slight 1–3 px ink misregistration, grainy uneven ink coverage, bold flat shapes and chunky confident outlines in the darkest overprint. Screen-printed gig poster and riso zine energy. Warm yellow and coral dusk light. No photographic gradients, 3D rendering, gray, or pure black.\nSetting: cozy city street corner at dusk from slightly low street level. An improvised stage centered in the frame, built from stacked plastic milk crates with a worn rug over them. One tall curly streetlamp just left of center casts a yellow halftone pool over the empty stage. Behind it is a blue/violet halftone brick wall with torn pink and yellow abstract gig posters. A zig-zag fire escape at upper right, right-hand corner shop with pink-and-paper striped awning, sagging strings of round party bulbs across the top, yellow and coral dappled sky upper left above empty rooftops and a rooftop water tower. Bottom 25% is empty sidewalk and curb with a fire hydrant at far left, a few scattered flyers with geometric markings, and an open, empty guitar case lying on the ground right of center. Keep the band area from 30% to 75% of the width and 35% to 80% of the height quiet and open for musician sprites, with the crate stage low in that area and ample room above the rug. Rich full-bleed illustration with finished edges.\nStage set only. No people, silhouettes of people, animals, instruments, text, letters, digits, logos, typography, signage, borders, interface, or watermarks. All posters and flyers are blank or contain only abstract geometric shapes, stars, and stripes."
+      ],
+      "generated_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "output_sizing": "center crop"
+    },
+    {
+      "pixel_size": {
+        "width": 936,
+        "height": 1664
+      },
+      "sha256": "bfc387af47207a1c8104d913e1a2d4dd22f7cdbf93233ad81e5efc93c27ad122",
+      "tool": "image_gen.imagegen",
+      "prompts": [
+        "Use case: stylized-concept. Recompose the supplied landscape illustration as the portrait game background for the very same street corner. Output a single full-bleed portrait 9:16 image, ideally 1152×2048 pixels, at least 900×1600. Reframe vertically, with a taller wall and more sky and the stage centered low. Fit all key landmarks by composing for the narrower view, including the hydrant at far left, open empty guitar case at lower right, water tower at upper left, and the striped awning and fire escape at the right edge. Preserve the visual identity and relative placement of the reference’s architecture, crate stage, rug, lamp, posters, party bulbs, and ground props. Use the reference’s same ink palette, pervasive bold dot screens, grain and print character. Retain the clear wall space behind the stage for sprites.\nStyle: risograph pop-art print, exactly three spot inks plus paper. Paper #F2EADB warm newsprint off-white with visible fibre grain. Spot ink A #FF4FA3 fluorescent pink, ink B #2F5FD0 medium riso blue, ink C #FFC22E sunflower yellow. Overprint colors only: pink plus blue violet #6B3FA0, blue plus yellow green #3F8F5A, pink plus yellow coral orange #FF7A45, dense blue plus pink darkest #2E2A4F. Coarse round halftone dot shading on a 45-degree screen, slight 1–3 px ink misregistration, grainy uneven ink coverage, bold flat shapes and chunky confident outlines in the darkest overprint. Screen-printed gig poster and riso zine energy. Warm yellow and coral dusk light. No photographic gradients, 3D rendering, gray, or pure black.\nSetting: cozy city street corner at dusk from slightly low street level. An improvised stage centered in the frame, built from stacked plastic milk crates with a worn rug over them. One tall curly streetlamp just left of center casts a yellow halftone pool over the empty stage. Behind it is a blue/violet halftone brick wall with torn pink and yellow abstract gig posters. A zig-zag fire escape at upper right, right-hand corner shop with pink-and-paper striped awning, sagging strings of round party bulbs across the top, yellow and coral dappled sky upper left above empty rooftops and a rooftop water tower. Bottom 25% is empty sidewalk and curb with a fire hydrant at far left, a few scattered flyers with geometric markings, and an open, empty guitar case lying on the ground right of center. Keep the band area from 30% to 75% of the width and 35% to 80% of the height quiet and open for musician sprites, with the crate stage low in that area and ample room above the rug. Rich full-bleed illustration with finished edges.\nStage set only. No people, silhouettes of people, animals, instruments, text, letters, digits, logos, typography, signage, borders, interface, or watermarks. All posters and flyers are blank or contain only abstract geometric shapes, stars, and stripes.",
+        "Expand the supplied Cadence Corner illustration vertically onto an extra-tall mobile phone game background canvas, aspect ratio 9:16 (target 960 pixels wide by 1707 pixels tall). Keep the full horizontal framing of the supplied image, including the entire left hydrant and right striped awning, and keep the whole stage and empty guitar case visible. Open up more yellow and coral evening sky above the existing composition to achieve the tall phone aspect ratio. The supplied image is the same street corner and the reference for all props, the palette, chunky outlines, visible 45-degree halftone dots and grainy risograph texture. The scene is empty of people and animals, with no text, characters, digits, logos or signage. All posters show abstract stars and stripes only. Render a single full-bleed vertical illustration with every edge finished."
+      ],
+      "generated_pixel_size": {
+        "width": 971,
+        "height": 1619
+      },
+      "output_sizing": "Lanczos resize preserving the full frame"
+    }
+  ]
+}

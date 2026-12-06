@@ -1,0 +1,17 @@
+{
+  "prompt": "Generate one square PNG sprite sheet, at least 2048 × 2048 pixels, for the original browser game Radical Ink, about a young calligrapher running a signboard stall on an old market street. The title and setting are context only. Show exactly nine isolated sprites in a regular 3 × 3 grid, in the order below, with all silhouettes fully inside their respective cells. Keep at least 60 pixels of uninterrupted pure magenta between subjects at 2048 × 2048, including between loose droplets and neighboring sprites.\n\nStyle: traditional Chinese ink-wash painting (shuimo) on warm rice paper. Loose wet-on-wet ink washes, confident dry-brush outlines of varying thickness, soft feathered edges, visible paper fibres, generous unpainted paper inside the sprites. Use only rice paper #EFE5CF, warm ink #26221F (never pure black), wash grey #8C877C, seal red #B5302A for small accents, and warm ochre #C9A25E for wood and gentle warm late-afternoon light. Keep paper texture and all shading inside the illustrated silhouettes. Stylized and appealing premium mobile game art, readable silhouettes, expressive eyebrows and mouths, slightly exaggerated proportions (head about one fifth of full body height), clean ink contours and light color washes.\n\nBackground: completely uniform solid chroma-key magenta #FF00FF throughout the canvas outside the nine subjects and in open gaps within their silhouettes. No shadows, texture, gradients, paper wash, gridlines, dividers or framing on the magenta. No text, letters, Chinese characters, calligraphy, signatures, watermarks, or seal-script marks anywhere.\n\nRow 1, left to right: three large waist-up front-facing poses of the same young woman calligrapher. High ponytail tied with a long seal-red ribbon, ink-stained rice-paper-white sleeves tied back, dark sleeveless vest. Left: holding a big brush ready, focused, tongue out slightly. Center: triumphant, slamming a red seal stamp down, ink splashes flying close to her. Right: dismayed, both hands on her head, ink blot on her nose.\n\nRow 2, left to right: (1) horizontal wooden shop signboard with a dark lacquered wood frame, a completely blank plain light wood panel, and two small red tassels, (2) square carved red stone seal stamp with a lion knob and a smooth blank red stamping face, (3) large ink stone with a wet ink pool and a resting brush.\n\nRow 3, left to right: (1) one slightly curled sheet of completely blank rice paper, (2) one large wet ink splash blot, pure warm ink, for effects, (3) brush holder rack with exactly five hanging brushes.",
+  "tool": "image_gen.imagegen",
+  "tool_parameters": {
+    "transparent_background": false
+  },
+  "pixel_size": {
+    "width": 2048,
+    "height": 2048
+  },
+  "sha256": "4a312e97f4e7efd9d9cddfc0df8162bbc5ad19e2236c83dfe5ef89095b95c7e3",
+  "generated_pixel_size": {
+    "width": 1254,
+    "height": 1254
+  },
+  "export": "Resampled and centered the nine generated sprites on solid #FF00FF with verified 60-pixel minimum gutters."
+}

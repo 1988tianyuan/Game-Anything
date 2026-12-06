@@ -1,0 +1,54 @@
+{
+  "tool": "image_gen.imagegen",
+  "outputs": [
+    {
+      "aspect_ratio": "16:9",
+      "prompts": [
+        {
+          "prompt": "Create full-bleed store cover key art for the original browser game Radical Ink (偏旁墨坊). The title is metadata only and must never appear in the art. The player runs a calligraphy stall on an old inland Chinese market street, joining meaning and sound components for neighbors’ shop signs and finishing the order with a red seal. Three attached image references, in order: ref1-ingame.png defines the same market, ink-and-paper art direction and materials; ignore the HUD and all writing. Ref2-hero.png defines the exact young female calligrapher and props; match her face, high black ponytail with long flowing red ribbon, ink-stained ivory sleeves and dark vest. Ref3-cast.png defines the exact tea-house keeper, herbalist and noodle cook, matching faces, proportions, colors and clothing. Render a single new continuous scene with those same characters. Ignore the magenta sprite-sheet background and grid.\n\nClimactic stamp moment at dusk. The young calligrapher leaps over her wooden counter in the right foreground. Her nearer hand visibly slams a chunky carved cinnabar seal vertically onto a large sheet of rice paper, with contact at the base, small red sparks, and impact lines. Her other hand swings a giant calligraphy brush whose tip launches a huge curved diagonal arc of black ink, with varied dry-brush edges and airborne droplets. The sheet carries only a chaotic asymmetrical abstract splatter, with no glyph-like marks or readable strokes. The stamp has no lettering. Midground left, the plump moustached tea-house keeper in an ochre apron throws up both arms in delight with a teapot held overhead, the tall thin herbalist with long white beard peers in shock through small round glasses, the burly noodle cook with flour on her face and red headscarf points and laughs, and a small boy holding a kite cheers. Layer their silhouettes and keep their faces legible. Beyond them, tiled roofs with upturned eaves, glowing red paper lanterns, entirely blank swinging wooden shop signboards, layered misty ink hills and a distant pagoda. Slight camera tilt, strong diagonal movement, warm ochre rim light. Dramatic, polished game key art with traditional Chinese ink wash on warm rice paper, wet washes, expressive dry-brush contours, fine visible paper fibre, selective detail around the hero and impact. Restrained palette: rice paper #EFE5CF, ink #26221F, wash grey #8C877C, seal red #B5302A, ochre #C9A25E.\n\nThe upper 28 percent from edge to edge is reserved for the title added later: calm uninterrupted low-detail warm mist and sky, free of ink arcs, rooflines, figures, and lanterns. Keep every face clear of the bottom 12 percent. The whole image is pure illustration, with no text, letters, numbers, Chinese characters, pseudo-writing, readable calligraphy, signs with writing, logos, interface elements, or watermarks anywhere. No borders or padding.\n\nA wide 16:9 landscape cover, 1920 × 1080 pixels or larger. Give the left reaction group and right foreground hero distinct space, with the flying ink cutting diagonally across the active middle of the painting, below the title area. Show the counter and large impact sheet in the lower foreground."
+        },
+        {
+          "prompt": "Edit the supplied wide landscape 16:9 game key art. Preserve its paper texture, precise character designs, the complete scene composition and distinctive exactly five characters, the red seal hitting the paper, the sweeping wet-and-dry ink arc, the blank signs, and the overall color palette. The only composition change is to make a truly clear title band: from y=0 to y=28% across the entire canvas, show exclusively softly textured warm rice-paper dusk sky and extremely faint atmospheric wash. ALL trees, roofs, lanterns, distant pagoda, sharply defined hills, stray droplets, sharp ink arcs and brush tips must begin BELOW y=29%, even at the extreme left and right edges. Repaint intruding details as sky and reshape the upper ends of the ink arc and scenery to sit below the band, naturally continuous with the bottom 72%. Preserve the positions and size of the characters, counter and seal impact. The paper must still carry only a wild abstract ink splatter. No lettering, Chinese characters, faux glyphs, logos or watermarks. Preserve the 16:9 landscape framing with at least 1600 by 900 pixel canvas. Full bleed."
+        },
+        {
+          "prompt": "Retouch this exact 16:9 landscape game illustration. Preserve all five characters, the stamp, the giant brush, every item, the ink arc, composition, palette, and the open upper 28 percent title space. Remove the artificial ruler-straight horizontal tonal seam across the sky immediately above the scene, at about 29% of the way down the image. Replace that seam only with a naturally continuous, very soft irregular warm rice-paper mist wash that blends seamlessly into the sky above and behind the mountains. The soft wash may pass through the seam but keep the top 28% calm and entirely free of foreground shapes, sharp detail, or ink. Keep the blank signs and no text or marks resembling letters anywhere. Full-bleed landscape at 16:9, minimum 1600 by 900 pixels."
+        }
+      ],
+      "crop_box_pixels": [
+        4,
+        2,
+        1668,
+        938
+      ],
+      "source_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "sha256": "a62102bd0889797536d50b824435db4ee417541e5146c2658440e589a25810dd"
+    },
+    {
+      "aspect_ratio": "3:4",
+      "prompts": [
+        {
+          "prompt": "Create full-bleed store cover key art for the original browser game Radical Ink (偏旁墨坊). The title is metadata only and must never appear in the art. The player runs a calligraphy stall on an old inland Chinese market street, joining meaning and sound components for neighbors’ shop signs and finishing the order with a red seal. Three attached image references, in order: ref1-ingame.png defines the same market, ink-and-paper art direction and materials; ignore the HUD and all writing. Ref2-hero.png defines the exact young female calligrapher and props; match her face, high black ponytail with long flowing red ribbon, ink-stained ivory sleeves and dark vest. Ref3-cast.png defines the exact tea-house keeper, herbalist and noodle cook, matching faces, proportions, colors and clothing. Render a single new continuous scene with those same characters. Ignore the magenta sprite-sheet background and grid.\n\nClimactic stamp moment at dusk. The young calligrapher leaps over her wooden counter in the right foreground. Her nearer hand visibly slams a chunky carved cinnabar seal vertically onto a large sheet of rice paper, with contact at the base, small red sparks, and impact lines. Her other hand swings a giant calligraphy brush whose tip launches a huge curved diagonal arc of black ink, with varied dry-brush edges and airborne droplets. The sheet carries only a chaotic asymmetrical abstract splatter, with no glyph-like marks or readable strokes. The stamp has no lettering. Midground left, the plump moustached tea-house keeper in an ochre apron throws up both arms in delight with a teapot held overhead, the tall thin herbalist with long white beard peers in shock through small round glasses, the burly noodle cook with flour on her face and red headscarf points and laughs, and a small boy holding a kite cheers. Layer their silhouettes and keep their faces legible. Beyond them, tiled roofs with upturned eaves, glowing red paper lanterns, entirely blank swinging wooden shop signboards, layered misty ink hills and a distant pagoda. Slight camera tilt, strong diagonal movement, warm ochre rim light. Dramatic, polished game key art with traditional Chinese ink wash on warm rice paper, wet washes, expressive dry-brush contours, fine visible paper fibre, selective detail around the hero and impact. Restrained palette: rice paper #EFE5CF, ink #26221F, wash grey #8C877C, seal red #B5302A, ochre #C9A25E.\n\nThe upper 28 percent from edge to edge is reserved for the title added later: calm uninterrupted low-detail warm mist and sky, free of ink arcs, rooflines, figures, and lanterns. Keep every face clear of the bottom 12 percent. The whole image is pure illustration, with no text, letters, numbers, Chinese characters, pseudo-writing, readable calligraphy, signs with writing, logos, interface elements, or watermarks anywhere. No borders or padding.\n\nA 3:4 portrait cover, 1200 × 1600 pixels or larger. Compose specifically for a vertical frame. Push the calligrapher and impact into the lower-right foreground. Stagger all four market onlookers along the left-hand street in depth and use a rising diagonal from the paper toward the left middle without touching the title area. Show the counter and contact between paper and stamp clearly."
+        },
+        {
+          "prompt": "Edit the supplied vertical portrait 3:4 game key art. Preserve its paper texture, precise character designs, the complete scene composition and distinctive exactly five characters, the red seal hitting the paper, the sweeping wet-and-dry ink arc, the blank signs, and the overall color palette. The only composition change is to make a truly clear title band: from y=0 to y=28% across the entire canvas, show exclusively softly textured warm rice-paper dusk sky and extremely faint atmospheric wash. ALL trees, roofs, lanterns, distant pagoda, sharply defined hills, stray droplets, sharp ink arcs and brush tips must begin BELOW y=29%, even at the extreme left and right edges. Repaint intruding details as sky and reshape the upper ends of the ink arc and scenery to sit below the band, naturally continuous with the bottom 72%. Preserve the positions and size of the characters, counter and seal impact. The paper must still carry only a wild abstract ink splatter. No lettering, Chinese characters, faux glyphs, logos or watermarks. Preserve the 3:4 portrait framing with at least 1050 by 1400 pixel canvas. Full bleed."
+        }
+      ],
+      "source_pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "sha256": "7cc192b530a96d44e9961fde16e32a8d0cb4fdef648650072f362b895cd5d8d6"
+    }
+  ]
+}

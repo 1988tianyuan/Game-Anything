@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: Mendelian inheritance, linkage and recombination (cite a university genetics text). Breed greenhouse plants across generations to deliver a customer's exact flower within a season; the rules judge which cross maximises the odds of the target phenotype. Style: watercolour botanical storybook, textured paper, greenhouse greens.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "Breed greenhouse plants across generations",
+   "text": "Picking a plant and crossing it with another fills empty pots with seedlings whose looks follow the parents' genes.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "pick-0",
+     "cross-1"
+    ],
+    "expect": "s.pots.filter(Boolean).length === 6 && s.pots.slice(2,6).every((p) => p.g[0] + p.g[2] === 1)"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "deliver a customer's exact flower",
+   "text": "Handing over a seedling that matches the order fills it and the next customer arrives.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "pick-0",
+     "cross-1",
+     "pick-2",
+     "deliver"
+    ],
+    "expect": "s.filled === 1 && s.order.id === 'dwarf'"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "user",
+   "quote": "within a season",
+   "text": "The twins and seed orders have a deadline in weeks; letting it pass loses the season.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "pick-1",
+     "cross-0",
+     "pick-2",
+     "deliver",
+     "pick-0",
+     "cross-2",
+     "pick-3",
+     "deliver",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait",
+     "wait"
+    ],
+    "expect": "s.order.id === 'twins' && s.lost === 'late'"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "user",
+   "quote": "the rules judge which cross maximises the odds of the target phenotype",
+   "text": "Each skill rule is tagged on the actions that follow or break it, and breaking it costs the order (see design/knowledge.json K1-K3).",
+   "check": {
+    "kind": "play",
+    "look": "Play the dwarf, twins and seed orders: composting the last carrier, choosing the wrong twin, or selling an untested tall plant each visibly costs the order."
+   }
+  },
+  {
+   "id": "R5",
+   "source": "user",
+   "quote": "watercolour botanical storybook, textured paper, greenhouse greens",
+   "text": "Painted watercolour greenhouse, characters and plants on a paper-grain overlay; warm cream, sage, rose and terracotta palette.",
+   "check": {
+    "kind": "visual",
+    "look": "First screen and mid-play show a painted watercolour greenhouse on paper grain in cream, sage, rose and terracotta."
+   }
+  }
+ ]
+}

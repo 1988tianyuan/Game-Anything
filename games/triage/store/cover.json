@@ -1,0 +1,17 @@
+{
+  "font": {
+    "file": "game/assets/style-bold-comic/display.woff2",
+    "family": "Anton",
+    "weight": 400
+  },
+  "colors": {
+    "fill": [
+      "#ffe174",
+      "#e3a94b"
+    ],
+    "rim": "#241f3a",
+    "stroke": "#fff0c4",
+    "shade": "#241f3a",
+    "scrim": "#241f3a"
+  }
+}

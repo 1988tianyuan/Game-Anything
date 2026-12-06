@@ -1,0 +1,51 @@
+{
+  "reference_capture": {
+    "source": "First-party screenshot of the Objection! opening screen in zh-CN",
+    "game_entry": "games/objection/game/index.html",
+    "width": 480,
+    "height": 300,
+    "sha256": "20bfe05c12291193a4c8e469f737722685be5ac42a8be74e4db6167ab3ae1a95"
+  },
+  "images": [
+    {
+      "tool": "image_gen.imagegen",
+      "prompt": "Use case: stylized-concept.\nCreate a single polished, dramatic store hero image for the original browser game Objection! (异议！). The attached in-game screenshot is a visual style reference. Match its chunky, toy-like low-poly 3D figures, round heads, simple faceted forms, cream walls, honey-colored wooden court furniture, red and navy accents, and soft daylight. Use the setting and character design language only. Draw no screenshot interface.\nScene: a climactic objection in a small-town US courtroom. In the foreground right, a young woman defense attorney in a navy suit leaps up from the defense table with a fiercely determined expression. Her arm is fully extended and her index finger points across the room directly at the prosecutor. The foreshortened gesture, a few motion streaks, and a burst of blank sheets carry the eye across the image. In the midground left, the prosecutor is frozen mid-sentence behind a lectern, mouth open and startled. In the background center, a judge high on the bench raises a gavel. Nearby, the witness recoils anxiously in the witness box, jury and gallery react, and one reporter's camera produces a small flash. Use a strong diagonal composition, a slight camera tilt, and warm rim light. Stage all faces below the upper 28% and above the bottom 12%; reserve the entire top 28% for quiet, low-detail softly lit cream architecture with no focal objects. No text, letters, digits, logos, seals, watermarks, signs, or legible markings anywhere, including on the blank flying papers. Full-bleed art, no frames or bars.\nOutput: 16:9 landscape, at least 1600×900 pixels. Arrange the attorney and prosecutor across opposing thirds with a clear diagonal between the pointing arm and lectern; the judge reads between the two.",
+      "tool_arguments": {
+        "transparent_background": false
+      },
+      "width": 1664,
+      "height": 936,
+      "generated_pixel_size": [
+        1672,
+        941
+      ],
+      "export": {
+        "operation": "crop",
+        "box": [
+          4,
+          2,
+          1668,
+          938
+        ]
+      },
+      "sha256": "92e8807c47162278463e7fe90f2125f3270ff22d1531de8cf4be604f9dbc9ce7"
+    },
+    {
+      "tool": "image_gen.imagegen",
+      "prompt": "Use case: stylized-concept.\nCreate a single polished, dramatic store hero image for the original browser game Objection! (异议！). The attached in-game screenshot is a visual style reference. Match its chunky, toy-like low-poly 3D figures, round heads, simple faceted forms, cream walls, honey-colored wooden court furniture, red and navy accents, and soft daylight. Use the setting and character design language only. Draw no screenshot interface.\nScene: a climactic objection in a small-town US courtroom. In the foreground right, a young woman defense attorney in a navy suit leaps up from the defense table with a fiercely determined expression. Her arm is fully extended and her index finger points across the room directly at the prosecutor. The foreshortened gesture, a few motion streaks, and a burst of blank sheets carry the eye across the image. In the midground left, the prosecutor is frozen mid-sentence behind a lectern, mouth open and startled. In the background center, a judge high on the bench raises a gavel. Nearby, the witness recoils anxiously in the witness box, jury and gallery react, and one reporter's camera produces a small flash. Use a strong diagonal composition, a slight camera tilt, and warm rim light. Stage all faces below the upper 28% and above the bottom 12%; reserve the entire top 28% for quiet, low-detail softly lit cream architecture with no focal objects. No text, letters, digits, logos, seals, watermarks, signs, or legible markings anywhere, including on the blank flying papers. Full-bleed art, no frames or bars.\nOutput: 3:4 portrait, at least 1050×1400 pixels. Compose directly for the taller canvas, layering the prosecutor and judge deeper behind the foreground attorney while keeping the entire pointing gesture readable.",
+      "tool_arguments": {
+        "transparent_background": false
+      },
+      "width": 1086,
+      "height": 1448,
+      "generated_pixel_size": [
+        1086,
+        1448
+      ],
+      "export": {
+        "operation": "copy"
+      },
+      "sha256": "e645e658f4d9f33fa32ac7751c72ea2e0e7195618150ba95eeba941f50105ff2"
+    }
+  ]
+}

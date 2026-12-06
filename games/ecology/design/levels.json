@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "turnPressure": {
+    "turnPath": ["clock"],
+    "pressurePath": ["pressure"],
+    "checkpoints": [
+      { "turn": 0, "intendedDifficulty": 1 },
+      { "turn": 7, "intendedDifficulty": 2 },
+      { "turn": 13, "intendedDifficulty": 3 },
+      { "turn": 19, "intendedDifficulty": 4 }
+    ]
+  },
+  "beats": [
+    {
+      "id": "return",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": ["K3", "K1", "K2"],
+      "newConcepts": ["culls and replanting change the three meters", "ending the season runs half a year of ecology"],
+      "goal": "Years 1–2: bring the oversized herd down to what the meadow can carry and see the pack answer a season later.",
+      "minutes": 2
+    },
+    {
+      "id": "boom",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": ["K1", "K2", "K3"],
+      "newConcepts": ["the neighbour's wolf crate"],
+      "goal": "Years 3–5: the herd and pack swing; release wolves only when the herd can feed them and keep the meadow healing.",
+      "minutes": 2
+    },
+    {
+      "id": "dry-years",
+      "kind": "test",
+      "intendedDifficulty": 3,
+      "rules": ["K3", "K2"],
+      "newConcepts": ["drought springs halve the regrowth"],
+      "goal": "Years 6–8: droughts shrink the grass; cull ahead of the dry spring instead of feeding hay after it.",
+      "minutes": 2
+    },
+    {
+      "id": "long-winter",
+      "kind": "climax",
+      "intendedDifficulty": 4,
+      "rules": ["K1", "K2", "K3"],
+      "newConcepts": ["deep snow storms"],
+      "goal": "Years 9–10: storms help the pack catch deer; hold all three populations above their floors to the tenth winter.",
+      "minutes": 2
+    }
+  ]
+}

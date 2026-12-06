@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "goal": "Manage a wolf–deer–meadow reserve by reading the lagged predator–prey cycle, the 10% transfer between trophic levels and the meadow's carrying capacity before each cull, release or hay drop.",
+  "player": "An adult or teen with no ecology training who has played a management or strategy game before.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Predators and prey are coupled: wolves eat deer in proportion to how often they meet, wolves breed from what they eat, so the pack rises and falls a season behind the herd. Removing wolves while they are already few relative to the herd lets the herd overshoot the meadow and crash.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Discrete half-year steps with a type II (saturating) kill rate, age losses and a hunger term, not the continuous Lotka–Volterra equations. Snow raises the kill rate by 15% per depth level as a stylised winter effect. Real Yellowstone outcomes also involve elk behaviour, cougars, bears and hunting, which are left out.",
+      "misconception": "Wolves are the herd's enemy, so fewer wolves always means more and healthier deer.",
+      "misconceptionSource": "hypothesised; the predator-control era in Yellowstone (wolves removed by the 1920s, elk then overbrowsed willow and aspen) is the historical version of this belief, see Ripple & Beschta 2012.",
+      "source": "OpenStax Biology 2e (2018), section 45.6 Community Ecology, predator–prey cycles (lynx and snowshoe hare, predator peaks lag prey by one to two years): https://openstax.org/books/biology-2e/pages/45-6-community-ecology ; Ripple, W.J. & Beschta, R.L. (2012) Trophic cascades in Yellowstone: The first 15 years after wolf reintroduction. Biological Conservation 145:205–213, doi:10.1016/j.biocon.2011.11.005",
+      "dependsOn": [],
+      "mechanic": "Season step in game/rules.js season(): kills = wolves × 4 × deer/(deer+60) × (1+0.15×snow); pups = 10% of the deer biomass killed. Ranger action cull-wolf removes two wolves; it is tagged K1:violate when wolves × 10 ≤ deer. The census ribbon shows the wolf line trailing the deer line.",
+      "verification": "game/rules.js season() and the cull-wolf action. The groundTruth suite compares informed play with K1 misconception play.",
+      "transfer": [
+        "Removing a predatory fish from a lake leads to a boom and crash of the small fish it ate.",
+        "Sea otters, urchins and kelp: fewer otters leads to more urchins and barren kelp beds."
+      ],
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K2",
+      "statement": "Only about 10% of the energy eaten at one trophic level becomes body mass at the next, so a herd can support roughly one wolf for every ten deer. Releasing wolves beyond that ratio makes the pack eat the herd faster than it regrows, and then the pack starves too.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "The 10% figure is an average; measured transfer efficiencies range about 5–20%. The game uses exactly 10% for fawns from forage and pups from prey biomass, with one deer counted as two wolves of body mass. The one-wolf-per-ten-deer threshold on screen is the game's rounded consequence of these numbers, not a field census rule.",
+      "misconception": "More wolves make a wilder, healthier reserve, so every offered wolf pair should be released.",
+      "misconceptionSource": "hypothesised",
+      "source": "National Geographic Society, Energy Flow and the 10% Rule (Resource Library): only about 10% of the energy at one trophic level passes to the next: https://education.nationalgeographic.org/resource/energy-flow-and-10-percent-rule/ ; Lindeman, R.L. (1942) The trophic-dynamic aspect of ecology. Ecology 23(4):399–417.",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "rules.js season(): fawns = round(0.10 × forage eaten) in spring; pups = round(0.10 × kills × 2). Ranger action release-wolf adds two wolves from the neighbour's crate; it is tagged K2:violate when (wolves + 2) × 10 > deer.",
+      "verification": "The groundTruth suite compares informed play with K2 misconception play.",
+      "transfer": [
+        "Why there are far fewer lions than zebras on a savanna.",
+        "Why eating lower on the food chain feeds more people from the same farmland."
+      ],
+      "asOf": "2026-12-02"
+    },
+    {
+      "id": "K3",
+      "statement": "A habitat has a carrying capacity: the population it can feed without damage. A herd kept above it by extra food grazes the meadow down, which lowers the capacity for every later season. Cutting the herd back to what the meadow carries, and letting the meadow heal, raises it again.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Forage regrows logistically toward meadow health × 40, and grazing more than half the standing forage in a season damages the meadow. Winter hay is modelled as harmful when the herd is already near capacity (hay adds fawns next spring and the crowd tramples the feeding ground). Field evidence on supplementary winter feeding of deer is mixed (Putman & Staines 2004); the game picks one documented outcome, herd growth beyond what the range supports, and makes it consistent.",
+      "misconception": "Feeding the deer through a hard winter is always kind and always helps the herd.",
+      "misconceptionSource": "Putman, R.J. & Staines, B.W. (2004) Supplementary winter feeding of wild red deer Cervus elaphus in Europe and North America: justifications, feeding practice and effectiveness. Mammal Review 34(4):285–306.",
+      "source": "OpenStax Biology 2e (2018), section 45.3 Environmental Limits to Population Growth, carrying capacity and logistic growth (populations that overshoot K then decline): https://openstax.org/books/biology-2e/pages/45-3-environmental-limits-to-population-growth",
+      "dependsOn": [],
+      "mechanic": "rules.js season(): forage F += r × grow × F × (1 − F/cap), cap = meadow × 40; grazing pressure above 0.5 lowers meadow by 40 × (pressure − 0.5). The meter labels show 'grass for N deer' = meadow × 1.5. feed-deer is tagged K3:violate when deer ≥ 0.7 × that figure; cull-deer is tagged K3:follow when the herd is above it.",
+      "verification": "The groundTruth suite compares informed play with K3 misconception play.",
+      "transfer": [
+        "Stocking too many sheep on a hill pasture erodes it for years.",
+        "Fish farm or aquarium: overstocking fouls the water and lowers what it can hold."
+      ],
+      "asOf": "2026-12-02"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+name: Deploy GameHub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - registry.json
+      - package.json
+      - npm-shrinkwrap.json
+      - LICENSE
+      - THIRD_PARTY_NOTICES.md
+      - 'games/**'
+      - 'gamehub/**'
+      - 'harness/cli/lib/**'
+      - 'harness/kits/**'
+      - 'harness/skills/**'
+      - '.github/verify-games.mjs'
+      - '.github/workflows/deploy-hub.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamehub-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (vars.HUB_PAGES == 'true' || vars.GA_HUB_DEPLOY_TARGET == 's3')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    env:
+      DEPLOY_TARGET: ${{ vars.GA_HUB_DEPLOY_TARGET || 'pages' }}
+      GA_HUB_ORIGIN: ${{ vars.GA_HUB_ORIGIN }}
+      GA_GAME_DOMAIN: ${{ vars.GA_GAME_DOMAIN }}
+      GA_AGX_ORIGIN: ${{ vars.GA_AGX_ORIGIN }}
+      GA_HUB_STATS: ${{ vars.GA_HUB_STATS }}
+      GA_HUB_REPO: ${{ vars.GA_HUB_REPO || format('https://github.com/{0}', github.repository) }}
+      GA_HUB_CATALOG_FALLBACK: ${{ vars.GA_HUB_CATALOG_FALLBACK }}
+      GA_RELEASE_EVIDENCE_ROOT: ${{ vars.GA_RELEASE_EVIDENCE_ROOT }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Read Pages host
+        if: env.DEPLOY_TARGET == 'pages'
+        id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - if: env.GA_GAME_DOMAIN != ''
+        run: npx playwright install --with-deps chromium
+      - name: Validate registry and build catalog, media and isolated packages
+        env:
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          case "$DEPLOY_TARGET" in pages|s3) ;; *) exit 2 ;; esac
+          if [[ -n "$GA_GAME_DOMAIN" && -z "$GA_HUB_ORIGIN" && "$DEPLOY_TARGET" == pages ]]; then
+            export GA_HUB_ORIGIN="$PAGES_ORIGIN"
+          fi
+          if [[ "$DEPLOY_TARGET" == pages && -n "$GA_HUB_ORIGIN" && "$GA_HUB_ORIGIN" == "$PAGES_ORIGIN" ]]; then
+            export GA_HUB_SITE_URL="$PAGES_BASE_URL"
+          fi
+          node gamehub/build.mjs "$RUNNER_TEMP/gamehub"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamehub-isolated-origins-and-headers
+          path: |
+            ${{ runner.temp }}/gamehub/game-origins/
+            ${{ runner.temp }}/gamehub/response-headers/
+      - name: Publish to configured object storage
+        if: env.DEPLOY_TARGET == 's3' || vars.GA_HUB_S3_BUCKET != ''
+        env:
+          # Set these two secrets on the repository. Use a dedicated GameHub bucket.
+          AWS_ACCESS_KEY_ID: ${{ secrets.GA_HUB_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.GA_HUB_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.GA_HUB_S3_REGION || 'auto' }}
+          S3_ENDPOINT: ${{ vars.GA_HUB_S3_ENDPOINT }}
+          S3_BUCKET: ${{ vars.GA_HUB_S3_BUCKET }}
+        run: |
+          : "${S3_BUCKET:?Set GA_HUB_S3_BUCKET}"
+          args=()
+          if [[ -n "$S3_ENDPOINT" ]]; then args+=(--endpoint-url "$S3_ENDPOINT"); fi
+          output="$RUNNER_TEMP/gamehub"
+          aws "${args[@]}" s3 sync "$output/game-origins/" "s3://$S3_BUCKET/game-origins/" --delete
+          aws "${args[@]}" s3 sync "$output/response-headers/" "s3://$S3_BUCKET/response-headers/" --delete
+          if [[ "$DEPLOY_TARGET" == s3 ]]; then
+            aws "${args[@]}" s3 sync "$output/site/" "s3://$S3_BUCKET/site/" --delete --exclude 'hub/catalog.json'
+            aws "${args[@]}" s3 cp "$output/site/hub/catalog.json" "s3://$S3_BUCKET/site/hub/catalog.json" \
+              --content-type application/json --cache-control no-cache
+          fi
+      - name: Pack the AGX bundle (agx/gamehub-manifest.json + agx/gamehub-<n>.tar.gz)
+        # AGX pulls this every minute from <Pages site>/agx/ (agx rsi/gamehub_sync.py) and holds no GitHub
+        # credential. <n> = commits on main, so it only grows and survives renames or moving the repository.
+        # Only built for AGX's own origins; a bundle for any other host would be refused by AGX anyway.
+        if: env.DEPLOY_TARGET == 'pages' && vars.GA_AGX_BUNDLE == 'true'
+        run: |
+          set -euo pipefail
+          : "${GA_HUB_ORIGIN:?Set GA_HUB_ORIGIN}" "${GA_GAME_DOMAIN:?Set GA_GAME_DOMAIN}"
+          output="$RUNNER_TEMP/gamehub"
+          version=$(git rev-list --count HEAD)
+          archive="gamehub-$version.tar.gz"
+          if find "$output" ! -type f ! -type d | grep -q .; then
+            echo "the build produced links or special files" >&2; exit 1
+          fi
+          # Plain files and folders only, fixed order and owner, so the archive is easy to check on AGX's side.
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
+            -C "$output" -czf "$RUNNER_TEMP/$archive" site game-origins response-headers
+          mkdir "$output/site/agx"
+          mv "$RUNNER_TEMP/$archive" "$output/site/agx/$archive"
+          sha=$(sha256sum "$output/site/agx/$archive" | cut -d' ' -f1)
+          bytes=$(stat -c %s "$output/site/agx/$archive")
+          games=$(jq '[.games[] | select(.playable != false)] | length' "$output/site/hub/catalog.json")
+          jq -n --argjson version "$version" --arg commit "$(git rev-parse HEAD)" \
+            --arg created "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg hub "$GA_HUB_ORIGIN" --arg domain "$GA_GAME_DOMAIN" \
+            --arg name "$archive" --arg sha "$sha" --argjson bytes "$bytes" --argjson games "$games" \
+            '{format: 1, version: $version, commit: $commit, created_at: $created,
+              origins: {hub: $hub, gameDomain: $domain}, games: $games,
+              archive: {name: $name, sha256: $sha, bytes: $bytes}}' > "$output/site/agx/gamehub-manifest.json"
+          cat "$output/site/agx/gamehub-manifest.json"
+      - name: Upload Pages site
+        if: env.DEPLOY_TARGET == 'pages'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/gamehub/site
+
+  pages:
+    if: >-
+      vars.HUB_PAGES == 'true' &&
+      (vars.GA_HUB_DEPLOY_TARGET == '' || vars.GA_HUB_DEPLOY_TARGET == 'pages')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy Pages site
+        uses: actions/deploy-pages@v4
+        id: publish

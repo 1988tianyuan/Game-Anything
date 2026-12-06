@@ -1,0 +1,471 @@
+{
+  "id": "monetary",
+  "title": "Twelve Months at the Bank",
+  "tagline": "Chair the central bank for twelve meetings: your words move markets today, your rates reach the street months later.",
+  "knowledgeGoal": "Set the policy rate and forward guidance from the inflation forecast using a rate rule that responds to inflation and output gaps, looking through supply shocks and respecting policy lags, so inflation lands near 2% without a recession.",
+  "genre": "turn-based management sim (central bank)",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "months": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "stage": {
+          "enum": [
+            "decide",
+            "press"
+          ]
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "inflation": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 30
+        },
+        "core": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 30
+        },
+        "unemployment": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 40
+        },
+        "expectations": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 30
+        },
+        "credibility": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "promise": {
+          "enum": [
+            "none",
+            "tighten",
+            "steady",
+            "ease"
+          ]
+        },
+        "news": {
+          "enum": [
+            "open",
+            "quiet",
+            "oil",
+            "oil2",
+            "boom",
+            "minister",
+            "crash"
+          ]
+        },
+        "pipe": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": -0.5,
+            "maximum": 0.5
+          }
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "actionSpace": {
+      "cut-50": {},
+      "cut-25": {},
+      "hold": {},
+      "hike-25": {},
+      "hike-50": {},
+      "say-tighten": {},
+      "say-steady": {},
+      "say-ease": {},
+      "no-comment": {}
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "lagged-stabilisation",
+        "description": "Stabilise a lagged, shock-hit economy: set a policy instrument from forecasts rather than the latest reading, look through transitory supply shocks, and keep stated guidance consistent with later actions so expectations stay anchored.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "score",
+            "credibility"
+          ]
+        },
+        "leakCheck": "Vary the future demand and supply shock schedule and the kernel RNG while keeping the current month, data and pipeline fixed."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/style-bold-comic/display.woff2"
+    ]
+  },
+  "art": {
+    "line": "gen"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "mid-century-editorial",
+    "stylisation": "Mid-century editorial illustration: flat spot inks on cream newsprint, halftone shadow bands, bold contour, a 1950s press-hall cartoon.",
+    "palette": [
+      "#22303c",
+      "#f2e8d0",
+      "#b2391f",
+      "#e3a92f",
+      "#2a6664",
+      "#c98d4b"
+    ],
+    "camera": "Straight-on press-hall stage: chair at the podium centre, two board members flanking, the city skyline through the tall window, reporters in the foreground.",
+    "conceit": "Tomorrow's front page"
+  },
+  "titleZh": "央行十二月",
+  "domain": "Monetary policy: a rate rule that responds to inflation and output gaps, expectations-augmented Phillips curve, policy lags, forward guidance",
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "pipeline": 2,
+  "onboarding": {
+    "firstAction": "hike-25"
+  },
+  "catalogue": {
+    "setting": "central-bank-press-hall",
+    "era": "mid-century-1950s",
+    "coreVerb": "set-rates-and-guide",
+    "layout": "straight-on-stage-with-city-window",
+    "paletteFamily": "cream-ink-vermilion-teal"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "running a central bank",
+        "central bank",
+        "setting interest rates",
+        "a central bank press conference",
+        "monetary policy",
+        "chairing the central bank",
+        "an interest rate game",
+        "central bank chair"
+      ],
+      "goal": [
+        "get inflation back near 2% by meeting 12 without a slump",
+        "get inflation back near 2%",
+        "bring inflation back to 2%",
+        "get inflation to 2% without a slump",
+        "bring inflation down to 2%",
+        "get inflation near 2% without a recession",
+        "keep inflation near 2%",
+        "control inflation"
+      ],
+      "firstAction": [
+        "raise ¼",
+        "raise",
+        "raise the rate a quarter point",
+        "raise the rate",
+        "raise rates",
+        "raise interest rates",
+        "hike",
+        "raise the rate by a quarter point"
+      ],
+      "confirmed": [
+        "rate up to 4.75%",
+        "the rate went up to 4.75%",
+        "rate rose to 4.75%",
+        "the rate is now 4.75%",
+        "rate raised to 4.75%",
+        "interest rate up to 4.75%",
+        "the rate went up"
+      ],
+      "nextAction": [
+        "answer the press",
+        "now answer the press",
+        "more rises may come",
+        "say more rises may come",
+        "answer the reporters",
+        "pick what to tell the press"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "当央行行长",
+        "央行行长",
+        "经营央行",
+        "定利率",
+        "调利率",
+        "货币政策",
+        "央行议息",
+        "央行发布会"
+      ],
+      "goal": [
+        "在第12次会议前把通胀拉回2%附近别把经济拖进衰退",
+        "把通胀拉回2%附近",
+        "把通胀拉回2%",
+        "把通胀降到2%",
+        "通胀回到2%",
+        "控制通胀",
+        "让通胀回到2%附近不衰退",
+        "把物价拉回2%"
+      ],
+      "firstAction": [
+        "加¼",
+        "加息",
+        "先加息四分之一个点",
+        "加息四分之一个点",
+        "加息0.25",
+        "加息25个基点",
+        "加¼印章",
+        "盖加息章"
+      ],
+      "confirmed": [
+        "利率升到4.75%",
+        "利率升到了4.75%",
+        "利率涨到4.75%",
+        "利率提高到4.75%",
+        "加息到4.75%",
+        "利率变成4.75%"
+      ],
+      "nextAction": [
+        "回答记者",
+        "现在回答记者",
+        "可能还要再加",
+        "回答记者提问",
+        "选一句话回答记者",
+        "说可能还要再加"
+      ]
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "calm-hike-25",
+        "seed": 1,
+        "prefix": [],
+        "action": "hike-25"
+      },
+      {
+        "id": "calm-cut-25",
+        "seed": 1,
+        "prefix": [],
+        "action": "cut-25"
+      },
+      {
+        "id": "calm-say-tighten",
+        "seed": 1,
+        "prefix": [
+          "hike-25"
+        ],
+        "action": "say-tighten"
+      },
+      {
+        "id": "calm-say-steady",
+        "seed": 1,
+        "prefix": [
+          "hike-25"
+        ],
+        "action": "say-steady"
+      },
+      {
+        "id": "calm-say-ease",
+        "seed": 1,
+        "prefix": [
+          "hike-25"
+        ],
+        "action": "say-ease"
+      },
+      {
+        "id": "calm-hike-50",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "hike-50"
+      },
+      {
+        "id": "calm-cut-50",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "cut-50"
+      },
+      {
+        "id": "oil-hike-25",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "hike-25"
+      },
+      {
+        "id": "oil-cut-25",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "cut-25"
+      },
+      {
+        "id": "oil-hike-50",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "hike-50"
+      },
+      {
+        "id": "oil-cut-50",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten"
+        ],
+        "action": "cut-50"
+      },
+      {
+        "id": "oil-say-tighten",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25"
+        ],
+        "action": "say-tighten"
+      },
+      {
+        "id": "oil-say-steady",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25"
+        ],
+        "action": "say-steady"
+      },
+      {
+        "id": "oil-say-ease",
+        "seed": 1,
+        "prefix": [
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25",
+          "say-tighten",
+          "hike-25"
+        ],
+        "action": "say-ease"
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+ "version": 1,
+ "sessionMinutes": 8,
+ "beats": [
+  {
+   "id": "dock-a",
+   "kind": "teach",
+   "intendedDifficulty": 1,
+   "rules": [
+    "K1",
+    "K4",
+    "K3",
+    "K6"
+   ],
+   "newConcepts": [
+    "Look at how sorted the truck already is before you pick a sort"
+   ],
+   "goal": "Trucks 1–3: a nearly sorted truck, a small-parts truck and a first shuffled truck. Each shape has one clearly cheapest card."
+  },
+  {
+   "id": "dock-b",
+   "kind": "practise",
+   "intendedDifficulty": 2,
+   "rules": [
+    "K2",
+    "K5",
+    "K7"
+   ],
+   "newConcepts": [
+    "Late crates go into a sorted shelf: halve the search"
+   ],
+   "goal": "Trucks 4–6: reversed or sorted loads that trap the last-pivot quicksort, and the first late crates."
+  },
+  {
+   "id": "dock-c",
+   "kind": "test",
+   "intendedDifficulty": 3,
+   "rules": [
+    "K1",
+    "K2",
+    "K3",
+    "K5",
+    "K7"
+   ],
+   "newConcepts": [],
+   "goal": "Trucks 7 onward: 18+ crates need the floor-space upgrade for merge sort; every mismatch now costs a truck's pay."
+  },
+  {
+   "id": "night-rush",
+   "kind": "climax",
+   "intendedDifficulty": 4,
+   "rules": [
+    "K1",
+    "K2",
+    "K3",
+    "K5",
+    "K6"
+   ],
+   "newConcepts": [],
+   "goal": "The last truck: the biggest load with late crates, on whatever charge is left."
+  }
+ ],
+ "turnPressure": {
+  "turnPath": [
+   "truck"
+  ],
+  "pressurePath": [
+   "pressure"
+  ],
+  "checkpoints": [
+   {
+    "turn": 0,
+    "intendedDifficulty": 1
+   },
+   {
+    "turn": 1,
+    "intendedDifficulty": 2
+   },
+   {
+    "turn": 3,
+    "intendedDifficulty": 3
+   },
+   {
+    "turn": 7,
+    "intendedDifficulty": 4
+   }
+  ],
+  "metric": "Share of the charge that the current truck's guaranteed floor ⌈lg n!⌉ would take: ⌈lg n!⌉ / (battery + ⌈lg n!⌉), set in rules.js updatePressure() after every step; 1 when the battery is dead."
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "player": "Adults and teens with school-level biology at most; no plant-breeding experience.",
+ "goal": "From phenotype, pedigree and progeny records, choose the cross (or self) that maximises the odds of a customer's target flower, and prove a dominant seed line with a test cross before selling it.",
+ "rules": [
+  {
+   "id": "K1",
+   "kind": "skill",
+   "statement": "A recessive trait can be hidden in plants that do not show it. Two carriers (Tt x Tt, or a carrier selfed) give about one quarter recessive offspring; a carrier is the only way back to the trait when no plant shows it.",
+   "source": "OpenStax, Biology 2e (Clark, Douglas & Choi, 2018; rev. 2024), Ch. 12.2 Characteristics and Traits · https://openstax.org/books/biology-2e/pages/12-2-characteristics-and-traits; Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 2 Single-Gene Inheritance (monohybrid cross, 3:1 ratio)",
+   "boundary": "simplified",
+   "boundaryNote": "Height (T tall dominant, tt short) is a fictionalised snapdragon trait modelled on the cited pea-height experiment. Four seedlings per cross, so the 1/4 is felt as chance, not counted.",
+   "misconception": "Two tall parents can only make tall children, so the tall 'heirloom' plants are useless for a short flower and can be composted.",
+   "misconceptionSource": "hypothesised (common school misconception that offspring look like their parents)",
+   "dependsOn": [
+    "K5"
+   ],
+   "mechanic": "Dwarf order: the stock is two tall plants whose labels say they carry short (from their pedigree) plus one pure tall. Crossing or selfing the carriers shows short seedlings within a week or two; composting the carriers when no short plant exists is K1:violate and leaves no path to the order: the boy waits, but only restocked carriers can bring the short plant back, and every week spent is a week the later orders lose.",
+   "verification": "rules.js tags(): compost of kT=2 when the order wants the recessive and no plant shows it -> K1:violate; crosses of two non-pure parents with a carrier -> K1:follow. ga verify --only groundTruth."
+  },
+  {
+   "id": "K2",
+   "kind": "skill",
+   "statement": "A plant that shows a dominant trait may be pure (TT) or hybrid (Tt). A test cross to a homozygous recessive tester tells them apart: all-dominant offspring support TT, any recessive offspring proves Tt. Only a pure plant breeds true for seed.",
+   "source": "OpenStax, Biology 2e (Clark, Douglas & Choi, 2018; rev. 2024), Ch. 12.2 Characteristics and Traits · https://openstax.org/books/biology-2e/pages/12-2-characteristics-and-traits (test cross); Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 2 Single-Gene Inheritance (test cross)",
+   "boundary": "simplified",
+   "boundaryNote": "The pot label calls a plant 'tested' after four all-tall test-cross seedlings (a Tt plant passes that by chance 1 time in 16). The seed merchant sows 12 seeds from the delivered plant; any short seedling loses the season.",
+   "misconception": "If a plant looks tall it will breed tall, so any tall plant of the right colour can be sold as a seed line.",
+   "misconceptionSource": "hypothesised (confusing phenotype with genotype)",
+   "dependsOn": [
+    "K1",
+    "K5"
+   ],
+   "mechanic": "Seed order: the market plants are all hybrids (Tt) and their labels cannot say so. Delivering an untested tall plant is K2:violate and the 12-seed grow-out shows short seedlings, ending the run. Selfing, then test-crossing a tall seedling against the short tester and delivering it once the label reads 'tested' is K2:follow.",
+   "verification": "rules.js tags(): deliver on a seed-line order -> provenLine ? K2:follow : K2:violate; growOut() samples 12 selfed seeds. ga verify --only groundTruth."
+  },
+  {
+   "id": "K3",
+   "kind": "skill",
+   "statement": "Genes close together on one chromosome are inherited together unless crossing over separates them. A double heterozygote passes mostly its parental combinations (here 90%), so the parent whose wanted alleles sit on the same chromosome (cis or trans, from its pedigree) gives far more of the target.",
+   "source": "OpenStax, Biology 2e (2018; rev. 2024), Ch. 12.3 Laws of Inheritance · https://openstax.org/books/biology-2e/pages/12-3-laws-of-inheritance (linked genes, recombination); Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 4 Mapping Eukaryote Chromosomes by Recombination",
+   "boundary": "fictionalised",
+   "boundaryNote": "Colour and petal form are placed 10 map units apart for play; in real snapdragons these traits are not known to be linked at this distance. The phase is printed on the twin plants' labels from their parents.",
+   "misconception": "Two pink smooth plants with the same genes are interchangeable; which grandparents they came from does not matter.",
+   "misconceptionSource": "hypothesised (independent assortment over-generalised to linked genes)",
+   "dependsOn": [
+    "K4",
+    "K5",
+    "K6"
+   ],
+   "mechanic": "Twins order: two pink smooth double heterozygotes, one cis (red smooth x ivory frilly parents) and one trans (red frilly x ivory smooth). For red-frilly the trans plant selfed gives ~20% per seedling, the cis plant ~0.25%; using the plant without the needed haplotype while the holder is on the bench is K3:violate.",
+   "verification": "rules.js gamete(): recombination with LINK=0.1 between C and F; tags(): needHap/haps() -> K3:violate or K3:follow. ga verify --only groundTruth."
+  },
+  {
+   "id": "K4",
+   "kind": "fact",
+   "statement": "In snapdragons flower colour shows incomplete dominance: red (CC) x ivory/white (cc) gives all pink (Cc), and pink x pink gives red, pink and ivory in about 1:2:1.",
+   "source": "OpenStax, Biology 2e (Clark, Douglas & Choi, 2018; rev. 2024), Ch. 12.2 Characteristics and Traits · https://openstax.org/books/biology-2e/pages/12-2-characteristics-and-traits (incomplete dominance, Antirrhinum majus); Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 6 Gene Interaction (incomplete dominance)",
+   "boundary": "exact",
+   "boundaryNote": "Ivory stands in for the textbook white.",
+   "misconception": "Pink is a separate breed; mixing red and white pollen can't make it.",
+   "misconceptionSource": "hypothesised",
+   "dependsOn": [],
+   "mechanic": "Teach order: Ruby (red) x Snow (ivory) fills four pots with pink seedlings, which the florist accepts.",
+   "verification": "rules.js phen(): c = g[0] + g[2]; kernel replay seed 1 pick-0, cross-1 yields four pink plants."
+  },
+  {
+   "id": "K5",
+   "kind": "fact",
+   "statement": "Each parent passes one of its two alleles for a gene to each offspring at random (segregation).",
+   "source": "OpenStax, Biology 2e (2018; rev. 2024), Ch. 12.3 Laws of Inheritance · https://openstax.org/books/biology-2e/pages/12-3-laws-of-inheritance (law of segregation); Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 2 Single-Gene Inheritance",
+   "boundary": "exact",
+   "misconception": "Offspring are a blend of their parents' looks.",
+   "misconceptionSource": "hypothesised",
+   "dependsOn": [],
+   "mechanic": "Every cross draws one gamete per parent; seedling ratios vary run to run.",
+   "verification": "rules.js gamete()/child(): one homolog per parent with p=0.5."
+  },
+  {
+   "id": "K6",
+   "kind": "fact",
+   "statement": "Genes on different chromosomes assort independently: height is inherited independently of colour and petal form.",
+   "source": "OpenStax, Biology 2e (2018; rev. 2024), Ch. 12.3 Laws of Inheritance · https://openstax.org/books/biology-2e/pages/12-3-laws-of-inheritance (law of independent assortment); Griffiths, Doebley, Peichel & Wassarman, Introduction to Genetic Analysis, 12th ed. (Macmillan/W. H. Freeman, 2020) · https://www.macmillanlearning.com/college/us/product/Introduction-to-Genetic-Analysis/p/1319114784, Ch. 3 Independent Assortment of Genes",
+   "boundary": "simplified",
+   "boundaryNote": "Height is placed on its own chromosome for play.",
+   "misconception": "Traits that came in together stay together.",
+   "misconceptionSource": "hypothesised",
+   "dependsOn": [
+    "K5"
+   ],
+   "mechanic": "In the seed order colour is fixed by choosing the candidate colour; height must be proven separately.",
+   "verification": "rules.js gamete(): the T allele is drawn independently of the C/F homolog."
+  }
+ ]
+}

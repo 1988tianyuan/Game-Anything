@@ -1,0 +1,574 @@
+{
+  "id": "harmony",
+  "title": "Street Band",
+  "tagline": "Keep the street band going: pick the chord that lands on the downbeat.",
+  "knowledgeGoal": "Choose chords that harmonise a melody note, follow tonic–predominant–dominant–tonic order, avoid parallel fifths and octaves, and close phrases with the right cadence in time.",
+  "genre": "rhythm",
+  "minutes": 8,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 200,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 12
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "bar": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "barsLeft": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hype": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "tips": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "streak": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prev": {
+          "enum": [
+            "I",
+            "I6",
+            "ii",
+            "ii6",
+            "iii",
+            "IV",
+            "V",
+            "V6",
+            "V7",
+            "vi",
+            "viio6"
+          ]
+        },
+        "prevSop": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 9
+        },
+        "prevBass": {
+          "type": "integer",
+          "minimum": -13,
+          "maximum": -5
+        },
+        "extUsed": {
+          "type": "boolean"
+        },
+        "melody": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 9
+          }
+        },
+        "roles": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "enum": [
+              "open",
+              "free",
+              "pre",
+              "half",
+              "end",
+              "encore",
+              "none"
+            ]
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "play-I": {},
+      "play-I6": {},
+      "play-ii": {},
+      "play-ii6": {},
+      "play-iii": {},
+      "play-IV": {},
+      "play-V": {},
+      "play-V6": {},
+      "play-V7": {},
+      "play-vi": {},
+      "play-viio6": {},
+      "vamp": {}
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 1,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "validation": {
+          "from": 200000,
+          "to": 209999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "functional-harmonisation-in-time",
+        "description": "Harmonise a visible melody bar by bar under functional-harmony rules: chord tones, tonic–predominant–dominant order, outer-voice parallels, tendency-tone resolution and phrase-ending cadences (authentic, half, deceptive extension).",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "tips",
+            "faultBars"
+          ]
+        },
+        "leakCheck": "Vary melody notes beyond the three bars on the lead sheet and the kernel RNG that writes deceptive-cadence extensions; the observation and legal mask must not change."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/fonts/anton-400.woff2"
+    ]
+  },
+  "art": {
+    "line": "gen",
+    "staging": {
+      "cases": [
+        {
+          "id": "opening-first-chord",
+          "actor": "mina",
+          "action": "play-I",
+          "seed": 1001,
+          "prefix": []
+        },
+        {
+          "id": "verse-clash",
+          "actor": "mina",
+          "action": "play-I",
+          "seed": 1001,
+          "prefix": [
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-ii"
+          ]
+        },
+        {
+          "id": "mid-gig-chord",
+          "actor": "mina",
+          "action": "play-I",
+          "seed": 1001,
+          "prefix": [
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-ii",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-ii",
+            "play-ii",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-vi",
+            "play-ii",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I"
+          ]
+        },
+        {
+          "id": "last-bar-win",
+          "actor": "mina",
+          "action": "play-ii",
+          "seed": 1001,
+          "prefix": [
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-IV",
+            "play-V",
+            "play-I",
+            "play-ii",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-ii",
+            "play-ii",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-vi",
+            "play-ii",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-I",
+            "play-I6",
+            "play-V",
+            "play-I",
+            "play-iii",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V",
+            "play-I6",
+            "play-V",
+            "play-I",
+            "play-vi",
+            "play-V7",
+            "play-I",
+            "play-I6",
+            "play-V7",
+            "play-I6",
+            "play-V",
+            "play-I",
+            "play-I",
+            "play-V7",
+            "play-I",
+            "play-I6",
+            "play-I6",
+            "play-ii",
+            "play-V",
+            "play-I",
+            "play-I6",
+            "play-V7",
+            "play-I",
+            "play-I",
+            "play-ii",
+            "vamp",
+            "play-V",
+            "play-I6",
+            "play-ii",
+            "play-V",
+            "play-vi",
+            "play-ii6",
+            "play-V6",
+            "play-V",
+            "play-I6",
+            "play-V",
+            "vamp",
+            "vamp",
+            "play-I6",
+            "play-I6",
+            "play-viio6"
+          ]
+        }
+      ]
+    }
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "pop-comic",
+    "stylisation": "Risograph gig-poster print: three spot inks with overprints, coarse halftone dots, slight misregistration on newsprint",
+    "palette": [
+      "#F2EADB",
+      "#FF4FA3",
+      "#2F5FD0",
+      "#FFC22E",
+      "#2E2A4F",
+      "#6B3FA0",
+      "#3F8F5A",
+      "#FF7A45"
+    ],
+    "camera": "Street-level frontal view of a milk-crate stage at dusk, crowd in the foreground, lead-sheet ribbon above",
+    "conceit": "Each chord function prints in its own spot ink: tonic blue, predominant yellow, dominant pink"
+  },
+  "domain": "Functional harmony: tonic, predominant and dominant function, cadences and basic voice leading (common-practice major keys).",
+  "workflow": "timing-arcade",
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "onboarding": {
+    "firstAction": "play-I"
+  },
+  "catalogue": {
+    "setting": "city-street-corner-busk",
+    "era": "present-day",
+    "coreVerb": "call-chords-on-the-beat",
+    "layout": "frontal-stage-with-lead-sheet-strip",
+    "paletteFamily": "riso-pink-blue-yellow"
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "count-in-I",
+        "seed": 1,
+        "prefix": [],
+        "action": "play-I"
+      },
+      {
+        "id": "flow-IV",
+        "seed": 1,
+        "prefix": [
+          "play-I"
+        ],
+        "action": "play-IV"
+      },
+      {
+        "id": "lead-in-V",
+        "seed": 1,
+        "prefix": [
+          "play-I",
+          "play-IV"
+        ],
+        "action": "play-V"
+      }
+    ]
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "a street band",
+        "playing chords in a street band",
+        "music harmony",
+        "choosing chords for a song",
+        "a rhythm game about chords",
+        "busking band",
+        "playing keytar in a band",
+        "chord progressions"
+      ],
+      "goal": [
+        "earn 450 tips before the set ends",
+        "earn 450 tips",
+        "earn tips before the set ends",
+        "keep the crowd dancing",
+        "get 450 tips",
+        "earn enough tips",
+        "keep the song going",
+        "earn 450 tips and keep the crowd"
+      ],
+      "firstAction": [
+        "tap I",
+        "the I pad",
+        "play I",
+        "the home chord",
+        "I the home chord",
+        "the blue I pad",
+        "the I chord",
+        "the I chord pad"
+      ],
+      "confirmed": [
+        "the band is in",
+        "home chord",
+        "the band started",
+        "the band kicked in",
+        "home chord the band is in",
+        "the band started playing",
+        "the chord was right",
+        "the band joined in"
+      ],
+      "nextAction": [
+        "IV",
+        "tap IV",
+        "play IV",
+        "the IV pad",
+        "the next chord",
+        "the yellow IV pad",
+        "IV has it",
+        "the IV chord"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "街头乐队",
+        "给歌曲选和弦",
+        "和声",
+        "乐队演奏",
+        "选和弦",
+        "街头卖艺",
+        "弹键盘的乐手",
+        "和弦进行"
+      ],
+      "goal": [
+        "演出结束前赚到450打赏",
+        "赚到450打赏",
+        "赚打赏",
+        "让观众一直跳舞",
+        "赚够打赏",
+        "让歌继续",
+        "赚到足够打赏",
+        "演出结束前赚够打赏"
+      ],
+      "firstAction": [
+        "点I",
+        "主和弦",
+        "弹I",
+        "I主和弦",
+        "点I主和弦开场",
+        "蓝色的I",
+        "I和弦",
+        "蓝色主和弦"
+      ],
+      "confirmed": [
+        "乐队进来了",
+        "主和弦",
+        "乐队开始演奏",
+        "乐队加入了",
+        "主和弦乐队进来了",
+        "和弦对了",
+        "开始演奏了",
+        "乐队跟上了"
+      ],
+      "nextAction": [
+        "IV",
+        "点IV",
+        "弹IV",
+        "下一个和弦",
+        "黄色的IV",
+        "IV里有它",
+        "IV和弦",
+        "选IV"
+      ]
+    }
+  }
+}

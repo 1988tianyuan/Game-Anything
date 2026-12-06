@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: pharmacokinetics — half-life, steady state, loading dose, renal adjustment (cite a pharmacology text). Keep each patient's drug level inside the therapeutic window through a ward shift. The core decision is dose size and timing per patient.",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "A dose raises the level by dose ÷ (Vd × weight), and each hour the level falls by e^(−k) with k = ln2 ÷ half-life scaled by kidney function.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2"
+        ],
+        "expect": "s.hour === 1 && Math.abs(s.beds[0].level - (12 + 350 / (0.8 * 79)) * Math.exp(-Math.LN2 / 6 * (0.9 + 0.1 * 0.93))) < 0.01"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "With no dose, one half-life later the level is half of what it was.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "wait",
+          "wait",
+          "wait",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "expect": "s.hour === 6 && Math.abs(s.beds[0].level - 12 * Math.exp(-Math.LN2 * (0.9 + 0.1 * 0.93))) < 0.01 && Math.abs(s.beds[0].level / 12 - 0.5) < 0.01"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Drug still in the blood adds to the next dose: a second regular dose one hour after the first pushes the patient over the window.",
+      "source": "learning",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-2"
+        ],
+        "expect": "s.beds[0].mood === 'high' && s.history[1].beds[0].peak > 20"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "A peak above 1.5 times the ceiling is a severe overdose and costs the patient a heart.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-3",
+          "dose-0-3"
+        ],
+        "expect": "s.beds[0].mood === 'severe' && s.beds[0].hearts === 2"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "A loading dose of target level × Vd × weight brings a slow (20 h half-life) drug into the window in one round.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "dose-1-3"
+        ],
+        "expect": "s.beds[1].drug === 'cardo' && s.beds[1].level >= 10 && s.beds[1].level <= 20 && s.beds[1].hearts === 3"
+      }
+    },
+    {
+      "id": "R6",
+      "text": "A regular maintenance dose alone leaves the acute patient on the slow drug under the window, and every hour under the window costs that patient a heart.",
+      "source": "learning",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "dose-1-2"
+        ],
+        "expect": "s.beds[1].level < 10 && s.beds[1].hearts === 2"
+      }
+    },
+    {
+      "id": "R7",
+      "text": "Weak kidneys (creatinine clearance under 50 mL/min) slow the elimination of a renally cleared drug, so its level falls far less per hour than the label half-life says.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "dose-1-3",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "wait",
+          "wait",
+          "dose-0-2",
+          "dose-2-3",
+          "wait"
+        ],
+        "expect": "s.beds[2].drug === 'reno' && s.beds[2].crcl < 50 && s.history.at(-1).beds.find((b) => b.bed === 2).trough / s.history.at(-1).beds.find((b) => b.bed === 2).peak > 0.9"
+      }
+    },
+    {
+      "id": "R8",
+      "text": "Keep each patient's drug level inside the therapeutic window through a ward shift: a careful night ends with the chart signed.",
+      "source": "user",
+      "quote": "Keep each patient's drug level inside the therapeutic window through a ward shift",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "dose-1-3",
+          "dose-0-1",
+          "wait",
+          "dose-0-2",
+          "wait",
+          "wait",
+          "dose-0-2",
+          "dose-2-3",
+          "dose-1-2",
+          "dose-0-2",
+          "wait",
+          "dose-2-1",
+          "dose-3-3",
+          "dose-0-2",
+          "dose-3-2",
+          "dose-3-1",
+          "dose-2-2",
+          "dose-3-2",
+          "dose-0-2",
+          "dose-3-2"
+        ],
+        "expect": "st === 'won' && s.hour === 24 && s.inHours / s.patientHours >= s.minTir"
+      }
+    },
+    {
+      "id": "R9",
+      "text": "The core decision is dose size and timing per patient: each hour the one med round goes to one bed at one size (or nobody), so a new arrival stays undosed until the nurse picks that bed.",
+      "source": "user",
+      "quote": "The core decision is dose size and timing per patient",
+      "check": {
+        "kind": "state",
+        "script": [
+          "dose-0-2",
+          "dose-0-1",
+          "wait",
+          "dose-0-2"
+        ],
+        "expect": "s.beds.filter(Boolean).length === 2 && s.beds[1].doses === 0"
+      }
+    },
+    {
+      "id": "R10",
+      "text": "Neglect ends the night early: a patient left under the window hour after hour runs out of hearts and the rapid response team is called.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "script": [
+          "wait",
+          "wait",
+          "wait",
+          "wait",
+          "wait",
+          "wait"
+        ],
+        "expect": "st === 'lost' && s.crash === 0 && s.hour === 6"
+      }
+    }
+  ]
+}

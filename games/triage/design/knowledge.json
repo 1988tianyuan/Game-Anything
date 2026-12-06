@@ -1,0 +1,88 @@
+{
+ "version": 1,
+ "player": "Adults with no emergency department training.",
+ "goal": "Assign the ESI v5 acuity level from lifesaving need, high-risk signs, resource types and adult danger-zone vital signs, under time pressure.",
+ "rules": [
+  {
+   "id": "K1",
+   "kind": "skill",
+   "statement": "A patient who needs an immediate lifesaving intervention (unresponsive, not breathing adequately, airway closing, shock) is ESI level 1, whatever else is true; do not delay them for a full set of vital signs.",
+   "source": "Emergency Nurses Association, Emergency Severity Index Handbook, 5th ed. (ESI v5, 2023), Ch. 2 decision point A and Figure 2-2 (PDF p. 11-12); lifesaving intervention examples (PDF p. 15) · https://d1w2w5dpazlk1u.cloudfront.net/ENA/pdf/729e51c2-2e61-4a39-ba83-441d729c71d1.pdf#page=12",
+   "boundary": "simplified",
+   "boundaryNote": "Five authored level-1 cases (overdose, anaphylaxis, low blood sugar, bleeding in shock, severe asthma) show their need through visible signs and the note; the player does not perform the interventions. Taking vitals on a level-1 patient costs a 5-minute tick in the game, standing in for the delay the handbook warns about.",
+   "misconception": "A collapsed patient still has to wait for vitals and a resource count, or a band of 2 is close enough.",
+   "misconceptionSource": "Design hypothesis, informed by the handbook note that level-1 care must not wait for vital signs (PDF p. 11-12).",
+   "dependsOn": [],
+   "mechanic": "Any band other than 1, or a resus bed that is not free at once, makes the patient crash at the desk; one more crash ends the shift. Stopping for vitals on a level-1 patient is the same violation.",
+   "verification": "rules.js esi(): CASES with a:1 return level 1 before any other branch; tags(): vitals or a non-1 band on a true level-1 patient is K1:violate.",
+   "jurisdiction": "United States ESI v5, adult patients, fictional emergency department",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K2",
+   "kind": "skill",
+   "statement": "If no lifesaving intervention is needed, a high-risk situation, new confusion, or severe pain or distress from a systemic cause is ESI level 2, even when the patient looks calm or needs few tests.",
+   "source": "Emergency Nurses Association, Emergency Severity Index Handbook, 5th ed. (ESI v5, 2023), Ch. 3 decision point B: high-risk examples incl. chest pain suspicious for ACS, stroke signs, possible ectopic pregnancy, chemotherapy with fever, active suicidal ideation; severe pain from renal colic or sickle cell crisis is level 2 (PDF p. 17-18) · https://d1w2w5dpazlk1u.cloudfront.net/ENA/pdf/729e51c2-2e61-4a39-ba83-441d729c71d1.pdf#page=18",
+   "boundary": "simplified",
+   "boundaryNote": "Nine authored level-2 cases carry the high-risk fact in their note (e.g. face droop, fever on chemotherapy). Real decision point B relies on clinical judgement across many more presentations.",
+   "misconception": "Calm patients with only a few tests (stroke signs, chest pain, suicidal thoughts) can wait like any level 3 or 4 patient.",
+   "misconceptionSource": "Design hypothesis; the handbook lists missed high-risk presentations among common triage errors (Ch. 2-3).",
+   "dependsOn": [
+    "K1"
+   ],
+   "mechanic": "A level-2 patient banded 3-5 goes to the wrong queue and crosses the 0-10 minute care window before a doctor sees them, a crash.",
+   "verification": "rules.js esi(): CASES with b return level 2 before counting resources; tags(): a band below 2 on a B-case is K2:violate. Probe: sim.mjs misK2 wins 0%.",
+   "jurisdiction": "United States ESI v5, adult patients, fictional emergency department",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K3",
+   "kind": "skill",
+   "statement": "A high pain score alone does not make a patient ESI level 2: pain from a sprain, back strain or toothache can wait, and the level comes from the resource count.",
+   "source": "Emergency Nurses Association, Emergency Severity Index Handbook, 5th ed. (ESI v5, 2023), Ch. 3: a patient with orthopedic pain rated 10/10 and no neurovascular compromise can wait to be seen; treat the pain at triage (PDF p. 18) · https://d1w2w5dpazlk1u.cloudfront.net/ENA/pdf/729e51c2-2e61-4a39-ba83-441d729c71d1.pdf#page=18",
+   "boundary": "simplified",
+   "boundaryNote": "Four authored trap cases (ankle, wrist, back, tooth) report pain 7-10 with no systemic cause; their true level is 4 or 5.",
+   "misconception": "Pain of 7 or more out of 10 always means band 2.",
+   "misconceptionSource": "Design hypothesis based on the handbook passage above, which addresses exactly this over-triage.",
+   "dependsOn": [
+    "K4"
+   ],
+   "mechanic": "Band-2 patients take the scarce resus/acute beds and cost the nurse an escort tick; over-triaging sprains in the late rush leaves no bed for the next real level 2 or level 1.",
+   "verification": "rules.js tags(): band 2 on a non-A/B case with pain >= 7 is K3:violate. Probe: sim.mjs misK3 wins 48% vs informed 100%.",
+   "jurisdiction": "United States ESI v5, adult patients, fictional emergency department",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K4",
+   "kind": "skill",
+   "statement": "For stable patients, count the different TYPES of resources the visit will need (labs, imaging, scans, IV fluids, IV/IM/nebulised medicine, specialist consult, simple procedure): none is level 5, one is level 4, two or more is level 3. Several labs count once; history and exam, point-of-care tests, pills, tetanus shots, splints, crutches, slings and simple dressings do not count.",
+   "source": "Emergency Nurses Association, Emergency Severity Index Handbook, 5th ed. (ESI v5, 2023), Ch. 5 decision point C and Table 5-1 Predicted ESI Resources; labs count as one resource (PDF p. 25-26); algorithm text \"count the number of different types of resources, not the individual tests\" (PDF p. 12) · https://d1w2w5dpazlk1u.cloudfront.net/ENA/pdf/729e51c2-2e61-4a39-ba83-441d729c71d1.pdf#page=26",
+   "boundary": "simplified",
+   "boundaryNote": "Each case lists its likely orders; the game maps each order to one Table 5-1 type or to \"not a resource\". Real ED order sets vary by institution, which the handbook acknowledges.",
+   "misconception": "Every item on the order list counts: three blood tests are three resources and a splint or a pill is a resource.",
+   "misconceptionSource": "Handbook \"Common Questions\" section on what counts as a resource (PDF p. 25).",
+   "dependsOn": [],
+   "mechanic": "Overcounting sends level-4/5 patients to the acute area, where they block the beds the level-2 and level-3 patients need; acute beds stay busy for 40 minutes.",
+   "verification": "rules.js ORDER_TYPE and resourceTypes(): distinct non-null types. tags(): a band numerically lower than the true 3-5 level is K4:violate. Probe: sim.mjs misK4 wins 58%.",
+   "jurisdiction": "United States ESI v5, adult patients, fictional emergency department",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K5",
+   "kind": "skill",
+   "statement": "An adult who needs two or more resource types and has a high-risk vital sign (heart rate over 100, breathing rate over 20, or oxygen saturation under 92%) should be considered for ESI level 2; in this game that patient is up-triaged to 2.",
+   "source": "Emergency Nurses Association, Emergency Severity Index Handbook, 5th ed. (ESI v5, 2023), Ch. 6 decision point D, adult danger-zone vital signs HR > 100, RR > 20, SpO2 < 92% (PDF p. 29; Figure 2-2 PDF p. 12) · https://d1w2w5dpazlk1u.cloudfront.net/ENA/pdf/729e51c2-2e61-4a39-ba83-441d729c71d1.pdf#page=29",
+   "boundary": "simplified",
+   "boundaryNote": "Decision point D is a nurse judgement (\"consider\"); the game always up-triages when a limit is crossed. Adults only; paediatric limits and temperature rules are left out.",
+   "misconception": "Once the resource count says level 3, the vital signs do not matter.",
+   "misconceptionSource": "Design hypothesis; the handbook stresses that high-risk vital signs are missed when the nurse stops at the resource count (PDF p. 29).",
+   "dependsOn": [
+    "K4"
+   ],
+   "mechanic": "A level-2 patient banded 3 waits in the acute queue past the 0-10 minute window and crashes; checking vitals costs one 5-minute tick, so taking them on patients who do not need them wastes time.",
+   "verification": "rules.js LIMIT, danger() and esi() branch D; tags(): band 3 on a D-case is K5:violate, band 2 on a C3 case is K5:violate. Probe: sim.mjs misK5 wins 13%.",
+   "jurisdiction": "United States ESI v5, adult patients, fictional emergency department",
+   "asOf": "2026-12-02"
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "goal": "Fly a sailplane cross-country home before sunset: find rising air from clouds, birds, ground features and the vario; climb in it at a bank and speed that does not stall; then glide between thermals at the speed that minimizes travel time for the expected climb rate (slow in lift, fast in sink) and judge the final glide.",
+ "player": "A casual player of flying and racing games who has never flown a glider. They think an aircraft without an engine just slowly falls, and that flying slowly always makes it last longer.",
+ "rules": [
+  {
+   "id": "K1",
+   "statement": "Banking raises the load factor (n = 1/cos bank) and the stall speed rises with its square root: at 45° the wing stalls about 19% faster, at 60° about 41% faster than in straight flight. A stall costs height while the pilot recovers.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Coordinated level turn; 1 g stall speed 65 km/h; stall recovery modelled as a fixed 60 m (30°) or 120 m (45°+) height loss and a roll to wings level.",
+   "misconception": "Slow is safe: in a tight thermal turn you can slow down as much as in straight flight.",
+   "misconceptionSource": "hypothesised",
+   "source": "FAA Glider Flying Handbook, FAA-H-8083-13B (FAA, 2024), Ch. 3 Aerodynamics of Flight, 'Load Factor' (load and stall speed increase significantly as bank angles exceed 30°, Figs 3-16, 3-17); Ch. 5 Glider Performance ('The stall speed increases with the square root of any load on the glider'). https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook",
+   "dependsOn": [],
+   "mechanic": "The speed tape's red stall band rises with each bank step; Slower or Tighter below it triggers a stall: the glider drops 60–120 m and rolls level.",
+   "verification": "rules.js stallSpeed(bank) = 65·√(1/cos bank): 65, 69.8, 77.3, 91.9 km/h for 0/30/45/60°; K1 tags in tags()",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K2",
+   "statement": "Between thermals, fly faster in sinking air and slower in rising air: the speed that minimizes travel time for the expected climb rate for the expected climb rate minimises time spent in sink and gives the highest average cross-country speed.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Quadratic polar sink(V) = 1.583e-4·(V−78)² + 0.62 m/s; expected climb rate fixed at 1 m/s; speeds in 20 km/h steps from 60 to 180 km/h; wind is along-course only.",
+   "misconception": "In sinking air, slow down to stretch the glide and stay up longer.",
+   "misconceptionSource": "hypothesised",
+   "source": "FAA Glider Flying Handbook, FAA-H-8083-13B (FAA, 2024), Ch. 11 Cross-Country Soaring, speed-to-fly and MacCready ring (\"Being slower in sink increases time descending and slows forward progress\", Fig. 11-15; MacCready ring set to the expected climb 'optimizes the time distribution between climbing and gliding'); Ch. 5 Glider Performance, 'Best speed to fly in sinking air' (Fig. 5-13). https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook",
+   "dependsOn": [
+    "K1"
+   ],
+   "mechanic": "The speed tape shows the speed-to-fly chevron for the air you are in; sunset limits the day, so time lost crawling through sink means landing out or getting home after dark.",
+   "verification": "rules.js speedToFly(S, w) minimises (sink(V) − w + MC)/groundspeed; K2 tags.",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K3",
+   "statement": "Circle only where the air is rising (shown by a developing or mature cumulus, circling birds or another glider, and the vario's climb), and leave when the climb weakens or near cloud base; circling in sinking air only loses height faster because turning increases sink.",
+   "kind": "skill",
+   "boundary": "simplified",
+   "boundaryNote": "Thermals are vertical columns with a parabolic core and a sinking ring, a 9–16 minute life cycle, drift with the wind and weaken near the ground and cloud base; auto-centring moves the circle toward stronger lift at up to 5 m/s.",
+   "misconception": "Any time you are losing height, start circling to climb.",
+   "misconceptionSource": "hypothesised",
+   "source": "FAA Glider Flying Handbook, FAA-H-8083-13B (FAA, 2024), Ch. 10 Soaring Techniques: locating thermals (developing vs dissipating Cu, Fig. 10-1; 'Circling birds may also indicate thermal activity'), centering (Figs 10-8 to 10-11) and bank angle ('The glider's sink rate increases as the bank angle increases'); Ch. 11, leaving a thermal when the climb falls to about 75% of the best. https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook",
+   "dependsOn": [
+    "K1"
+   ],
+   "mechanic": "Circle near a cloud or hawks and the vario beeps and the barogram climbs; circle in blue sink and the vario sinks faster than in a straight glide.",
+   "verification": "rules.js air(), turnSink(), K3 tags",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K4",
+   "statement": "A glider's reach is its height times its glide ratio over the ground; a headwind shortens it and a tailwind stretches it. A glide computer compares that reach with the distance and terrain to home and shows the arrival height.",
+   "kind": "fact",
+   "boundary": "simplified",
+   "boundaryNote": "Effective L/D at 100 km/h through average air; 20% safety factor and 100 m terrain clearance sampled every 500 m.",
+   "misconception": "If home looks close, you can always glide there.",
+   "misconceptionSource": "hypothesised",
+   "source": "FAA Glider Flying Handbook, FAA-H-8083-13B (FAA, 2024), Ch. 11 Cross-Country Soaring, glide calculation with headwind and tailwind (Fig. 11-5) and glide calculators / flight computers. https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook",
+   "dependsOn": [],
+   "mechanic": "The 'Glide home' card turns from '…m short' (coral) to '+…m spare' (teal); the drill day is one long final glide.",
+   "verification": "rules.js margin(), arrival()",
+   "asOf": "2026-12-02"
+  },
+  {
+   "id": "K5",
+   "statement": "Thermals rise from ground that heats faster than its surroundings (towns, dry or harvested fields, sun-facing slopes); cumulus mark them while the air is moist enough, and blue thermals rise with no cloud at all.",
+   "kind": "fact",
+   "boundary": "simplified",
+   "boundaryNote": "Three source kinds (village, field, slope) with a strength factor; a share of thermals is blue (cloudless), larger on later days and in the middle of the course.",
+   "misconception": "No clouds means no lift.",
+   "misconceptionSource": "hypothesised",
+   "source": "FAA Glider Flying Handbook, FAA-H-8083-13B (FAA, 2024), Ch. 10 Soaring Techniques, 'Lack of Cu does not necessarily mean lack of thermals … blue thermals' and ground markers ('A town surrounded by green fields results in a rise in temperature', Fig. 10-3 sun-facing hillside). https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook",
+   "dependsOn": [
+    "K3"
+   ],
+   "mechanic": "Day 2's blue hole: the clouds stop and the next climbs sit over villages, ploughed fields and slopes.",
+   "verification": "rules.js build() sources, newThermal() blue share",
+   "asOf": "2026-12-02"
+  }
+ ]
+}

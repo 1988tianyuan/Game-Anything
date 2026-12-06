@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "goal": "Given a word's meaning and its sound, build the character: choose the meaning component by what the word is about, the sound component by how it sounds, and recognise meaning compounds with no sound part.",
+  "player": "Anyone, including people who read no Chinese: the English version shows each part's meaning and pinyin. Genre players of order-rush shop games.",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "In a phono-semantic character (形声字) the meaning component (形旁, often the radical) marks the field of meaning: 氵 water words, 忄 feelings, 讠 speech, 扌 hand actions, 饣 food, 衤 clothing, 纟 silk and thread, 艹 plants, 日 sun and time, 目 eyes.",
+      "boundary": "simplified",
+      "boundaryNote": "The field is a category hint, not a definition; some characters drifted (e.g. 精 'polished rice' → 'essence'). The game only asks for the sense where the field still fits.",
+      "misconception": "The left part is decoration; any radical works as long as the sound is right (so 日+青 or 氵+青 both give 'qing' for 'clear tea').",
+      "misconceptionSource": "hypothesised from homophone families: 清/晴/情/请 share 青 and the sound qing and are commonly confused by learners",
+      "source": "《说文解字》(許慎, c. 100 CE) entries 清『从水青聲』, 情『从心青聲』, 請『从言青聲』, 精『从米青聲』, 飽『从食包聲』, 袍『从衣包聲』, 紡『从糸方聲』, 芳『从艸方聲』 (text via ctext.org, https://ctext.org/dictionary.pl?if=en&char=清 etc.); component decompositions via CHISE IDS (https://chise.nijl.ac.jp/ids-find) and the component source (https://github.com/cjkvi/the component source).",
+      "dependsOn": [],
+      "mechanic": "Picking a-<part> fills the meaning slot; with the sound part already right, only the matching meaning part makes the ordered character; a different one makes another real character (wrong sign, the customer refuses) or no standard character (ink wasted).",
+      "verification": "Historical authoring check 'K1 meaning part decides which qing character is made'",
+      "transfer": [
+        "Guess the meaning field of an unseen character such as 江 or 河 from its 氵."
+      ]
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "statement": "The sound component (声旁) tells how the character sounds, approximately: usually the same rhyme, often a different tone or initial (青 qīng → 晴 qíng, 睛 jīng; 包 bāo → 跑 pǎo; 工 gōng → 红 hóng, 扛 káng).",
+      "boundary": "simplified",
+      "boundaryNote": "Sound changes since Old Chinese make some families irregular (工 → 扛 káng rhymes with 方 fāng, not 工). The game's racks include such cases; the dictionary table, not a rhyme rule, decides.",
+      "misconception": "Any part on the sound rack will do, or the part must sound exactly like the word.",
+      "misconceptionSource": "hypothesised",
+      "source": "《说文解字》『从X Y聲』 analyses for 清 情 請 精 炮 飽 袍 紡 芳 紅 苞 扛 妨 (ctext.org); pinyin per 通用规范汉字表 readings cross-checked with Unicode CLDR/ICU Han-Latin transliteration on macOS.",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "Picking b-<part> fills the sound slot; only the family member listed in the table for the meaning part makes the ordered character.",
+      "verification": "Historical authoring check 'K2 sound part decides 抱 vs 扛'",
+      "transfer": [
+        "Predict roughly how 蜻 or 抛 is read from its sound part."
+      ]
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "statement": "Some characters are meaning compounds (会意字): two meaning parts combine and neither gives the sound — 休 rest = 人 person leaning on 木 tree, 林 woods = two trees, 炎 blaze = fire on fire, 男 man = 田 field + 力 strength, 明 bright = 日 + 月.",
+      "boundary": "simplified",
+      "boundaryNote": "說文 gives 休『从人依木』, 林『从二木』, 炎『从重火』, 男『从田从力』; it files 明 under 朙 (月 + 囧 window), so 日+月 is the modern form. 尖 (small over big) has no 說文 entry; its 会意 reading is the conventional modern analysis (待验证 against a printed source).",
+      "misconception": "Every character has a sound part, so pick whatever part sounds closest to the word.",
+      "misconceptionSource": "hypothesised; the dusk and evening racks contain parts whose sounds are unrelated to every 会意 order",
+      "source": "《说文解字》 休 (木部), 林 (林部), 炎 (炎部), 男 (男部), 朙 (朙部) via ctext.org; decompositions via the component source.",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "The dusk lesson guides two compounds (休, 明) on a 2×2 rack where 日+木 makes the wrong real character 果; in the evening compounds mix with sound-part orders, and the order's sound matches no part on the rack, so only the two meaning parts named by the compound make it.",
+      "verification": "Historical authoring check 'K3 meaning compound 休 needs person+tree'",
+      "transfer": [
+        "Explain why 森 (three trees) means forest."
+      ]
+    },
+    {
+      "id": "K4",
+      "kind": "fact",
+      "statement": "The 六书: 象形 (pictographs: 日 月 木 火 目 田 人 女), 指事 (indicatives: 上 下 本), 会意 (meaning compounds), 形声 (meaning + sound), 转注 and 假借 (usage categories). Most characters in use are 形声.",
+      "boundary": "simplified",
+      "boundaryNote": "Only 象形 (the parts themselves), 会意 and 形声 are mechanics. 指事, 转注 and 假借 are not modelled. The 'most characters are 形声' claim is stated without a figure.",
+      "misconception": "Chinese characters are all pictures of things.",
+      "source": "許慎《说文解字·叙》 (the 六书 definitions), via ctext.org https://ctext.org/shuo-wen-jie-zi",
+      "dependsOn": []
+    },
+    {
+      "id": "K5",
+      "kind": "fact",
+      "statement": "Whether two parts make a standard character is decided by the cited 2013 standard character list ( 8105 characters: 3500 level-1, 3000 level-2, 1605 level-3). The game's table lists, for every pair on its racks, each standard character built from exactly those two parts.",
+      "boundary": "exact",
+      "boundaryNote": "Checked for the 78 rack pairs (6×2 morning, 8×4 noon, 2×2 dusk, 6×5 evening; the dusk pairs are a subset of the evening rack). Characters outside the table (e.g. 怉) count as 'no standard character'. 杰 counts as 木+火 because 灬 is the bottom form of 火. 果 is listed under 日+木 following the component source (⿻日木).",
+      "misconception": "Any plausible-looking combination is a real character.",
+      "source": "通用规范汉字表 (2013) as transcribed on zh.wikisource https://zh.wikisource.org/wiki/通用规范汉字表; CHISE IDS https://chise.nijl.ac.jp/ids-find; the component source https://github.com/cjkvi/the component source",
+      "dependsOn": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Wire a night-time town so every house lights up without blowing a fuse. Domain: Ohm's law, Kirchhoff's laws, series/parallel, fuses (cite). The rules judge topology and component choice. Style: neon night town, glowing wires on dark blue (not pure black).",
+  "requirements": [
+    { "id": "R1", "source": "user", "quote": "every house lights up",
+      "text": "A house hung on its own branch at 120 V lights up.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a"], "expect": "s.els.e0.glow === 'lit' && s.els.e0.mode === 'parallel'" } },
+    { "id": "R2", "source": "user", "quote": "without blowing a fuse",
+      "text": "Loading a line past its fuse rating blows the fuse and darkens every shop on it.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "hang-a", "run", "hang-a", "run", "hang-a", "run", "chain-a", "run"],
+        "expect": "s.lines[0].blown && s.blows === 1 && ['e0','e1','e2','e3'].every((k) => s.els[k].glow === 'dark')" } },
+    { "id": "R3", "source": "domain", "text": "Using I = V/R, a 40-ohm house on 120 V draws 3 A, and line current is the sum of its branches by current conservation.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "hang-b", "run", "hang-b"], "expect": "s.lines[0].amps === 3 && s.lines[1].amps === 7" } },
+    { "id": "R4", "source": "domain", "text": "Series versus parallel: a string of four 30 V lamps chained across 120 V lights; hung in parallel it burns out.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "hang-b", "run", "hang-b", "run", "hang-a", "run", "hang-a", "run"], "expect": "s.els.e4.status === 'burnt'" } },
+    { "id": "R5", "source": "domain", "text": "Series lamp string wired correctly lights at its rated voltage.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "hang-b", "run", "hang-b", "run", "hang-b", "run", "chain-c", "run"], "expect": "s.els.e4.mode === 'series' && s.els.e4.glow === 'lit'" } },
+    { "id": "R6", "source": "domain", "text": "A fuse larger than the wire's ampacity (14 AWG behind a 20 A fuse) lets the wire overheat: the night ends in fire.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "swap-a", "hang-a", "run", "hang-a", "run", "hang-a", "run", "chain-a", "run"], "expect": "st === 'lost' && s.cause === 'fire' && s.fire.line === 'a'" } },
+    { "id": "R7", "source": "learning", "text": "The waiting customer's resistance and appliance window are shown before the choice, so the player can predict the current.",
+      "check": { "kind": "state", "seed": 1, "script": [], "expect": "s.pending.length === 2 && s.els[s.pending[0]].R > 0 && s.els[s.pending[0]].app.R > 0" } },
+    { "id": "R8", "source": "genre", "text": "Time runs in half-hour turns from 18:00; Line C opens at 19:30 with an old 15 A fuse on 10 AWG wire.",
+      "check": { "kind": "state", "seed": 1, "script": ["hang-a", "hang-b", "run", "hang-b", "run", "hang-b", "run"], "expect": "s.tick === 3 && s.lines[2].open && s.lines[2].fuse === 15 && s.lines[2].max === 30" } }
+  ]
+}

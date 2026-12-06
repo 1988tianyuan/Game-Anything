@@ -1,0 +1,153 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: functional harmony — tonic/subdominant/dominant, cadences, basic voice leading (cite a theory text). Keep a street band's song going by choosing the chord that resolves on the beat. Audio matters most: real synthesized chords (Tone.js or Web Audio). The RL env must judge harmony from rules, independent of audio. Style: risograph pop-art, halftone, two-to-three spot colours.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "Keep a street band's song going by choosing the chord that resolves on the beat",
+   "text": "The first bar of the set takes a chord choice; I under the sung note keeps the song going cleanly and pays hype and a tip.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "play-I"
+    ],
+    "expect": "s.bar === 1 && s.hype === 8 && s.tips === 1 && s.played[0].chord === 'I' && s.played[0].faults.length === 0"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "tonic/subdominant/dominant",
+   "text": "The warm-up offers exactly one chord per function: I (tonic), IV (subdominant) and V (dominant).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.PALETTES.warmup.join() === 'I,IV,V' && ['T','PD','D'].join() === window.GAME_RULES.PALETTES.warmup.map((c) => window.GAME_RULES.CHORDS[c].fn).join()"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "user",
+   "quote": "cadences",
+   "text": "V moving to I on a home bar is judged an authentic cadence without faults (OMT 2e, cadences).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.judge({prev:'V',prevSop:1,prevBass:-10,sop:0,role:'end',extUsed:false},'I').cadence === 'pac'"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "user",
+   "quote": "basic voice leading",
+   "text": "Tune and bass moving in parallel octaves (I to V, both falling) is a K5 fault; V6 moves the bass to ti and avoids it.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.judge({prev:'I',prevSop:7,prevBass:-7,sop:4,role:'free',extUsed:false},'V').faults.includes('K5') && !window.GAME_RULES.judge({prev:'I',prevSop:7,prevBass:-7,sop:4,role:'free',extUsed:false},'V6').faults.includes('K5')"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "user",
+   "quote": "The RL env must judge harmony from rules, independent of audio",
+   "text": "Judgement is a pure function of scale degrees: a chord without the sung note is a K1 fault in any key, with no audio object involved.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.judge({prev:'I',prevSop:2,prevBass:-7,sop:1,role:'free',extUsed:false},'IV').faults.includes('K1') && typeof window.GAME_RULES.env.verify === 'function'"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "domain",
+   "text": "A dominant seventh must resolve: V7 followed by IV is a K6 fault (Hutchinson, seventh chords).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.judge({prev:'V7',prevSop:2,prevBass:window.GAME_RULES.bassPitch('V7',-7),sop:3,role:'free',extUsed:false},'IV').faults.includes('K6')"
+   }
+  },
+  {
+   "id": "R7",
+   "source": "domain",
+   "text": "On an encore bar V to vi is a deceptive cadence (OMT 2e, cadences), not a fault.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.GAME_RULES.judge({prev:'V',prevSop:1,prevBass:-10,sop:0,role:'end!',encore:true,extUsed:false},'vi').cadence === 'deceptive'"
+   }
+  },
+  {
+   "id": "R8",
+   "source": "genre",
+   "text": "Holding the same chord through changing notes loses the crowd: after a clean warm-up (where nobody walks off yet), holding every bar empties the crowd before the second tune is far in.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "play-I",
+     "play-IV",
+     "play-V",
+     "play-I",
+     "play-I",
+     "play-I",
+     "play-V",
+     "play-I",
+     "play-I",
+     "play-IV",
+     "play-V",
+     "play-I",
+     "play-I",
+     "play-IV",
+     "play-V",
+     "play-I",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp",
+     "vamp"
+    ],
+    "expect": "st === 'lost' && s.hype === 0"
+   }
+  },
+  {
+   "id": "R9",
+   "source": "user",
+   "quote": "real synthesized chords (Tone.js or Web Audio)",
+   "text": "The page ships a Web Audio band (electric piano, bass, sax, drums) used for every bar.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "typeof window.BandAudio === 'object' && typeof window.BandAudio.create === 'function'"
+   }
+  }
+ ]
+}

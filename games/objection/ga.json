@@ -1,0 +1,405 @@
+{
+  "id": "objection",
+  "title": "异议！",
+  "genre": "courtroom reaction game",
+  "domain": "U.S. evidence rules (federal courts)",
+  "knowledgeGoal": "Recognize when a prosecutor's question gives grounds for an objection, choose the specific ground promptly, and let proper questions stand.",
+  "entry": "game/index.html",
+  "version": "0.1.1",
+  "minutes": 10,
+  "workflow": "timing-arcade",
+  "catalogue": {
+    "setting": "us-criminal-courtroom",
+    "era": "present-day",
+    "coreVerb": "object-with-legal-grounds",
+    "layout": "high-angle-courtroom-diorama",
+    "paletteFamily": "cream-tile-navy-ink-tomato"
+  },
+  "look": {
+    "dimension": "3d",
+    "style": "low-poly",
+    "stylisation": "Toon-shaded low-poly diorama built from code primitives: chunky big-headed figures, a three-step toon ramp, navy ink outlines and soft cast shadows on a checkered tile floor.",
+    "palette": [
+      "#f6e7cc",
+      "#1d2747",
+      "#c9864e",
+      "#7fb5a9",
+      "#e8483a",
+      "#f5c33b",
+      "#2f3f73",
+      "#fffdf6"
+    ],
+    "camera": "High three-quarter perspective over the whole courtroom; the camera punches in and shakes on an objection.",
+    "conceit": "A criminal trial staged as a live-streamed toy diorama: the gallery chats along and OBJECTION! bursts across the bench."
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "maxSteps": 1000
+  },
+  "onboarding": {
+    "firstAction": "call-to-order"
+  },
+  "firstlook": {
+    "zh-CN": {
+      "about": [
+        "在法庭上提出异议",
+        "在庭审中为被告辩护"
+      ],
+      "goal": [
+        "争取无罪判决",
+        "让被告获判无罪"
+      ],
+      "firstAction": [
+        "开庭"
+      ],
+      "confirmed": [
+        "第一幕",
+        "开始庭审",
+        "便利店夜班店员"
+      ],
+      "nextAction": [
+        "听第一问",
+        "开始听检察官的提问"
+      ]
+    },
+    "en": {
+      "about": [
+        "raise objections in court",
+        "defending someone in court",
+        "courtroom evidence game"
+      ],
+      "goal": [
+        "win an acquittal",
+        "get the defendant acquitted"
+      ],
+      "firstAction": [
+        "call to order"
+      ],
+      "confirmed": [
+        "act 1 of 3",
+        "first act started",
+        "the night clerk"
+      ],
+      "nextAction": [
+        "hear the first question",
+        "listen to the first question"
+      ]
+    }
+  },
+  "inputWitness": {
+    "version": 2,
+    "cases": [
+      {
+        "id": "hear-and-pass-by-click",
+        "seed": 1,
+        "events": [
+          {
+            "kind": "click",
+            "target": "#start"
+          },
+          {
+            "kind": "click",
+            "target": "#actGo"
+          },
+          {
+            "kind": "click",
+            "target": "#passBtn",
+            "when": {
+              "source": "state",
+              "path": [
+                "live",
+                "phase"
+              ],
+              "equals": "decide"
+            }
+          }
+        ],
+        "expect": {
+          "source": "state",
+          "path": [
+            "live",
+            "jury"
+          ],
+          "equals": 21
+        }
+      },
+      {
+        "id": "hear-and-pass-by-keyboard",
+        "seed": 1,
+        "events": [
+          {
+            "kind": "key",
+            "key": "Enter"
+          },
+          {
+            "kind": "key",
+            "key": "Enter"
+          },
+          {
+            "kind": "key",
+            "key": "Enter",
+            "when": {
+              "source": "state",
+              "path": [
+                "live",
+                "phase"
+              ],
+              "equals": "decide"
+            }
+          }
+        ],
+        "expect": {
+          "source": "state",
+          "path": [
+            "live",
+            "jury"
+          ],
+          "equals": 21
+        }
+      }
+    ]
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "enum": [
+            "convenience-receipt",
+            "museum-loading-bay"
+          ]
+        },
+        "act": {
+          "enum": [
+            "direct",
+            "cross",
+            "manager",
+            "registrar",
+            "dispatch",
+            "records",
+            "footage",
+            "end"
+          ]
+        },
+        "examination": {
+          "enum": [
+            "direct",
+            "cross",
+            "none"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "ask",
+            "decide",
+            "armedWait",
+            "end"
+          ]
+        },
+        "question": {
+          "type": "string"
+        },
+        "questionFeatures": {
+          "type": "object",
+          "properties": {
+            "tagEnding": {
+              "type": "boolean"
+            },
+            "reportedSpeech": {
+              "type": "boolean"
+            },
+            "inference": {
+              "type": "boolean"
+            },
+            "purpose": {
+              "type": "boolean"
+            },
+            "timing": {
+              "type": "boolean"
+            },
+            "records": {
+              "type": "boolean"
+            },
+            "verification": {
+              "type": "boolean"
+            },
+            "missingBasis": {
+              "type": "boolean"
+            }
+          }
+        },
+        "actionMask": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          },
+          "minItems": 10,
+          "maxItems": 10
+        },
+        "practice": {
+          "type": "boolean"
+        },
+        "secondsLeft": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "jury": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "patience": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "record": {
+          "enum": [
+            "none",
+            "full",
+            "crop"
+          ]
+        }
+      }
+    },
+    "actionSpace": {
+      "arm": {},
+      "wait": {},
+      "pass": {},
+      "leading": {},
+      "hearsay": {},
+      "relevance": {},
+      "speculation": {},
+      "character": {},
+      "expert": {},
+      "authentication": {}
+    },
+    "tasks": {
+      "scenarios": [
+        "convenience-receipt",
+        "museum-loading-bay"
+      ],
+      "difficulties": [
+        0,
+        1,
+        2
+      ],
+      "defaultDifficulty": 1,
+      "splits": {
+        "train": {
+          "from": 1000,
+          "to": 1999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "timely-evidence-objections",
+        "description": "Wait until a question reveals a specific ground, object in time when warranted, and preserve judge patience across a trial.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2
+          ],
+          "metrics": [
+            "acquittals",
+            "jury score",
+            "final exhibit"
+          ]
+        },
+        "leakCheck": "Reorder unrevealed future questions within their act without changing the current prefix, active seat, or legal grounds."
+      }
+    ]
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "direct-leading",
+        "seed": 1000,
+        "prefix": [
+          "pass"
+        ],
+        "action": "leading"
+      },
+      {
+        "id": "direct-hearsay",
+        "seed": 1000,
+        "prefix": [
+          "pass"
+        ],
+        "action": "hearsay"
+      },
+      {
+        "id": "direct-relevance",
+        "seed": 1000,
+        "prefix": [
+          "pass"
+        ],
+        "action": "relevance"
+      },
+      {
+        "id": "direct-pass",
+        "seed": 1000,
+        "prefix": [
+          "pass"
+        ],
+        "action": "pass"
+      }
+    ]
+  },
+  "art": {
+    "staging": {
+      "cases": [
+        {
+          "id": "player-objects-leading",
+          "seed": 1000,
+          "prefix": [
+            "pass"
+          ],
+          "actor": "player",
+          "action": "leading"
+        },
+        {
+          "id": "player-objects-relevance",
+          "seed": 1000,
+          "prefix": [
+            "pass"
+          ],
+          "actor": "player",
+          "action": "relevance"
+        }
+      ]
+    }
+  }
+}

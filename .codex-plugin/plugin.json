@@ -1,0 +1,24 @@
+{
+  "name": "game-anything",
+  "version": "0.1.1",
+  "description": "Turn any knowledge into a game. Use ga-start to choose a playable template, look and team, then approve the style and play a complete run.",
+  "license": "MIT",
+  "keywords": [
+    "game-design",
+    "game-production",
+    "reinforcement-learning",
+    "agent-skills",
+    "harness"
+  ],
+  "skills": [
+    "./harness/skills/"
+  ],
+  "interface": {
+    "displayName": "Game-Anything",
+    "shortDescription": "Turn any knowledge into a game",
+    "defaultPrompt": [
+      "用 ga-start 做一款可玩的电路沙盒游戏",
+      "Use ga-start to make a fishing game where depth and bait change the catch"
+    ]
+  }
+}

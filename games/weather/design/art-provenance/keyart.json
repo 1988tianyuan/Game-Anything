@@ -1,0 +1,38 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "outputs": [
+    {
+      "prompt": "Landscape 16:9 cover, aim for 2048x1152. Wide cinematic framing with knees-up or full-body Yun on the right third, Grandpa in the left middle ground, valley across the lower center and dramatic cloud center-right. Keep the lowest action above the bottom edge.\n\nCreate new cinematic browser-game cover key art. Four references in order: in-game screenshot only for setting and look, Yun's character design, Grandpa Gu's character design, and the weather station design. Preserve their designs, outfits, colors and setting faithfully while inventing a new composition and pose. Golden late afternoon, low camera on a grassy hill crest. Yun is large at foreground right, both hands actively pulling the halyard of a tall white mast, her red scarf streaming in the wind. A yellow flag with a simple white sun disc is being hoisted. Behind Yun is the small wooden white weather hut with a teal roof. Grandpa Gu, smaller, stands on the left slope leaning on his cane with a plain red almanac, squinting up skeptically. Downhill is a small inland farming valley town with white houses, terracotta and teal roofs, a clock tower, a winding river and patchwork fields with cloud shadows. Western mountains left. A towering cumulus congestus transitioning into an anvil rises in the middle band, center-right, with gold and pink highlights and periwinkle shadows. Thin cirrus and a pale cirrostratus veil fan in from the west below the title-safe area. Dramatic and hopeful. The entire top 28% across the full width must be just a clean, smooth deep cerulean to lighter cerulean gradient. Absolutely no cloud, wisps, mast, flag, birds, texture or objects enter that band. Put even the highest cloud and mast between 30% and 38% of the canvas height from the top. Original hand-painted modern animated feature landscape look, crisp cel shading with flat base colors, one hard-edged shadow band and thin bright rim light per surface. Thin deep-indigo (#2e3352) lines, never black. Saturated warm palette: #5da9e9 cerulean, #fff6e6 cream, #9aa6d6 periwinkle, #7cbf5b meadow, #3f7f6a teal, #f5c042 sunflower, #d96f48 terracotta, #2e3352 indigo. Inland, no sea, coast, harbor or boats. Zero typography or marks resembling lettering, even on the almanac, flag or station. No title, numbers, signature, watermark, UI, HUD, buttons or speech bubbles. Full bleed.",
+      "source_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "pixel_size": {
+        "width": 1664,
+        "height": 936
+      },
+      "crop_box_left_top_right_bottom": [
+        4,
+        0,
+        1668,
+        936
+      ],
+      "resizing": null,
+      "sha256": "f9df9589a2b6f4a4ea6e809bf961fe1ec19fc0ef09ce0569ce91ab2afbb43a10"
+    },
+    {
+      "prompt": "Portrait 3:4 cover, aim for 1536x2048. Independently recompose for a vertical canvas, with the empty gradient in the top 28%, the towering cloud in the middle, large knees-up or full body Yun hoisting the flag at lower right, small Grandpa at lower left, and the valley town visible between them. Leave enough lateral space to retain both characters in a slight side crop.\n\nCreate new cinematic browser-game cover key art. Four references in order: in-game screenshot only for setting and look, Yun's character design, Grandpa Gu's character design, and the weather station design. Preserve their designs, outfits, colors and setting faithfully while inventing a new composition and pose. Golden late afternoon, low camera on a grassy hill crest. Yun is large at foreground right, both hands actively pulling the halyard of a tall white mast, her red scarf streaming in the wind. A yellow flag with a simple white sun disc is being hoisted. Behind Yun is the small wooden white weather hut with a teal roof. Grandpa Gu, smaller, stands on the left slope leaning on his cane with a plain red almanac, squinting up skeptically. Downhill is a small inland farming valley town with white houses, terracotta and teal roofs, a clock tower, a winding river and patchwork fields with cloud shadows. Western mountains left. A towering cumulus congestus transitioning into an anvil rises in the middle band, center-right, with gold and pink highlights and periwinkle shadows. Thin cirrus and a pale cirrostratus veil fan in from the west below the title-safe area. Dramatic and hopeful. The entire top 28% across the full width must be just a clean, smooth deep cerulean to lighter cerulean gradient. Absolutely no cloud, wisps, mast, flag, birds, texture or objects enter that band. Put even the highest cloud and mast between 30% and 38% of the canvas height from the top. Original hand-painted modern animated feature landscape look, crisp cel shading with flat base colors, one hard-edged shadow band and thin bright rim light per surface. Thin deep-indigo (#2e3352) lines, never black. Saturated warm palette: #5da9e9 cerulean, #fff6e6 cream, #9aa6d6 periwinkle, #7cbf5b meadow, #3f7f6a teal, #f5c042 sunflower, #d96f48 terracotta, #2e3352 indigo. Inland, no sea, coast, harbor or boats. Zero typography or marks resembling lettering, even on the almanac, flag or station. No title, numbers, signature, watermark, UI, HUD, buttons or speech bubbles. Full bleed.",
+      "source_pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "pixel_size": {
+        "width": 1086,
+        "height": 1448
+      },
+      "crop_box_left_top_right_bottom": null,
+      "resizing": null,
+      "sha256": "14d22370012d9a4218be09a42537889995ad63c7b53a6a208e37276032a8e34b"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      GA_TEST_CONCURRENCY: 2
+      GA_TEST_SHARD_COUNT: ${{ strategy.job-total }}
+      GA_TEST_SHARD_INDEX: ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+          cache-dependency-path: npm-shrinkwrap.json
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - if: strategy.job-index == 0
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - if: strategy.job-index == 0
+        run: pip install -e "harness/py[dev]" -e "harness/agent-api/python[multiagent,verifiers]"
+      - if: strategy.job-index == 0
+        run: python -m playwright install --with-deps chromium
+      - if: strategy.job-index == 0
+        run: python -m pytest harness/py/tests harness/agent-api/python eval/tests
+      - if: strategy.job-index == 0
+        run: node scripts/test-run.mjs --check-shards="$GA_TEST_SHARD_COUNT"
+      - if: strategy.job-index == 0
+        run: node scripts/sync-readme-links.mjs --check
+      - run: npm test -- "--shard=$((GA_TEST_SHARD_INDEX + 1))/$GA_TEST_SHARD_COUNT"

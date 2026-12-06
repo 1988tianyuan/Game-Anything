@@ -1,0 +1,987 @@
+{
+ "id": "sorter",
+ "title": "Big-O Warehouse",
+ "tagline": "A warehouse-robot deckbuilder: every crate weighing drains the battery, so pick the sorting algorithm that suits each truck.",
+ "domain": "Sorting and searching algorithms: comparison counts, best and worst cases, the n log n lower bound, counting sort, binary search",
+ "knowledgeGoal": "Choose the sorting or search method whose real comparison count is lowest for the data in front of you.",
+ "genre": "roguelite deckbuilder",
+ "minutes": 8,
+ "entry": "game/index.html",
+ "pipeline": 2,
+ "viewport": {
+  "width": 1280,
+  "height": 800
+ },
+ "playtest": {
+  "episodes": 16,
+  "randomEpisodes": 40,
+  "idleEpisodes": 6,
+  "maxSteps": 600,
+  "minWinSteps": 20,
+  "rollouts": 4,
+  "rolloutDepth": 16
+ },
+ "version": "0.1.1",
+ "i18n": {
+  "locales": [
+   "zh-CN",
+   "en"
+  ],
+  "default": "en",
+  "dir": "game/i18n",
+  "viewports": {
+   "phone": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3
+   }
+  }
+ },
+ "onboarding": {
+  "firstAction": "sort-insert"
+ },
+ "env": {
+  "version": 1,
+  "observationSpace": {
+   "type": "object",
+   "properties": {
+    "stage": {
+     "enum": [
+      "sort",
+      "late",
+      "draft",
+      "done"
+     ]
+    },
+    "truck": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "trucks": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "battery": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "slots": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "bins": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "keys": {
+     "type": "array",
+     "maxItems": 40,
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+     }
+    },
+    "hand": {
+     "type": "array",
+     "maxItems": 3,
+     "items": {
+      "enum": [
+       "insert",
+       "merge",
+       "quick",
+       "heap",
+       "count",
+       "runs",
+       "bubble",
+       "select",
+       "rquick"
+      ]
+     }
+    },
+    "deck": {
+     "type": "object",
+     "properties": {
+      "insert": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "merge": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "quick": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "heap": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "count": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "runs": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bubble": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "select": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "rquick": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "drawCount": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lateKey": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 99
+    },
+    "lateLeft": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lateTotal": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "offers": {
+     "type": "array",
+     "maxItems": 3,
+     "items": {
+      "enum": [
+       "add-insert",
+       "add-merge",
+       "add-heap",
+       "add-count",
+       "add-runs",
+       "add-rquick",
+       "add-quick",
+       "scrap-select",
+       "scrap-bubble",
+       "scrap-quick",
+       "scrap-insert",
+       "slots",
+       "bins",
+       "charge"
+      ]
+     }
+    }
+   }
+  },
+  "actionSpace": {
+   "sort-insert": {},
+   "sort-merge": {},
+   "sort-quick": {},
+   "sort-heap": {},
+   "sort-count": {},
+   "sort-runs": {},
+   "sort-bubble": {},
+   "sort-select": {},
+   "sort-rquick": {},
+   "redraw": {},
+   "slot-binary": {},
+   "slot-left": {},
+   "slot-right": {},
+   "hold": {},
+   "pick-0": {},
+   "pick-1": {},
+   "pick-2": {},
+   "skip": {}
+  },
+  "tasks": {
+   "difficulties": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "defaultDifficulty": 2,
+   "splits": {
+    "train": {
+     "from": 100000,
+     "to": 199999
+    },
+    "heldout": {
+     "from": 400000,
+     "to": 499999
+    },
+    "showcase": {
+     "from": 700000,
+     "to": 709999
+    }
+   }
+  },
+  "capabilities": [
+   {
+    "id": "algorithm-selection",
+    "description": "Pick the sorting or search method with the lowest real comparison count for each visible load (nearly sorted, reversed, duplicate-heavy, small-key, sorted runs) under memory limits, and build a deck that covers the loads still to come within one battery budget.",
+    "eval": {
+     "split": "heldout",
+     "difficulties": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "metrics": [
+      "success",
+      "delivered",
+      "battery"
+     ]
+    },
+    "leakCheck": "Vary future trucks, the draw-pile order, later late crates and the kernel RNG while keeping the current truck, hand, piles' contents and battery fixed."
+   }
+  ]
+ },
+ "baselines": {
+  "informed": "agents/informed.mjs"
+ },
+ "engine": "plain",
+ "style": {
+  "pack": "monochrome-dither"
+ },
+ "art": {
+  "line": "open"
+ },
+ "look": {
+  "dimension": "2d",
+  "style": "1-bit-dither",
+  "stylisation": "1-bit ink-and-paper pixel art with ordered dither; signal orange is the only colour and marks charge, weighings and danger.",
+  "palette": [
+   "#2a211c",
+   "#f3e9d2",
+   "#2a211c",
+   "#ff5b1a",
+   "#2a211c",
+   "#ff5b1a",
+   "#2a211c",
+   "#2a211c",
+   "#2a211c",
+   "#f3e9d2"
+  ],
+  "camera": "Face-on cutaway of a night warehouse: trailer at left, conveyor belt across the middle, gantry robot above, forklift foreman in front.",
+  "conceit": "A 1-bit night-shift warehouse lit by moonlight shafts and one orange battery."
+ },
+ "anim": {
+  "cases": [
+   {
+    "id": "dock-a-sort-insert",
+    "seed": 1,
+    "prefix": [],
+    "action": "sort-insert"
+   },
+   {
+    "id": "dock-a-sort-quick",
+    "seed": 1,
+    "prefix": [],
+    "action": "sort-quick"
+   },
+   {
+    "id": "dock-a-sort-merge",
+    "seed": 1,
+    "prefix": [],
+    "action": "sort-merge"
+   },
+   {
+    "id": "dock-a-pick-0",
+    "seed": 1,
+    "prefix": [
+     "sort-insert"
+    ],
+    "action": "pick-0"
+   },
+   {
+    "id": "dock-a-pick-1",
+    "seed": 1,
+    "prefix": [
+     "sort-insert"
+    ],
+    "action": "pick-1"
+   },
+   {
+    "id": "dock-a-pick-2",
+    "seed": 1,
+    "prefix": [
+     "sort-insert"
+    ],
+    "action": "pick-2"
+   },
+   {
+    "id": "dock-a-sort-heap",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1"
+    ],
+    "action": "sort-heap"
+   },
+   {
+    "id": "dock-a-sort-bubble",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1"
+    ],
+    "action": "sort-bubble"
+   },
+   {
+    "id": "dock-a-sort-count",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2"
+    ],
+    "action": "sort-count"
+   },
+   {
+    "id": "dock-b-sort-insert",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1"
+    ],
+    "action": "sort-insert"
+   },
+   {
+    "id": "dock-b-sort-quick",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1"
+    ],
+    "action": "sort-quick"
+   },
+   {
+    "id": "dock-b-sort-rquick",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw"
+    ],
+    "action": "sort-rquick"
+   },
+   {
+    "id": "dock-b-sort-merge",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw"
+    ],
+    "action": "sort-merge"
+   },
+   {
+    "id": "dock-b-pick-0",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge"
+    ],
+    "action": "pick-0"
+   },
+   {
+    "id": "dock-b-pick-1",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge"
+    ],
+    "action": "pick-1"
+   },
+   {
+    "id": "dock-b-pick-2",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge"
+    ],
+    "action": "pick-2"
+   },
+   {
+    "id": "dock-b-sort-count",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0"
+    ],
+    "action": "sort-count"
+   },
+   {
+    "id": "dock-b-slot-binary",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert"
+    ],
+    "action": "slot-binary"
+   },
+   {
+    "id": "dock-b-slot-left",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert"
+    ],
+    "action": "slot-left"
+   },
+   {
+    "id": "dock-b-slot-right",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert"
+    ],
+    "action": "slot-right"
+   },
+   {
+    "id": "dock-b-sort-heap",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1"
+    ],
+    "action": "sort-heap"
+   },
+   {
+    "id": "dock-c-sort-merge",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1"
+    ],
+    "action": "sort-merge"
+   },
+   {
+    "id": "dock-c-sort-insert",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1"
+    ],
+    "action": "sort-insert"
+   },
+   {
+    "id": "dock-c-slot-binary",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert"
+    ],
+    "action": "slot-binary"
+   },
+   {
+    "id": "dock-c-slot-left",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert"
+    ],
+    "action": "slot-left"
+   },
+   {
+    "id": "dock-c-slot-right",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert"
+    ],
+    "action": "slot-right"
+   },
+   {
+    "id": "dock-c-pick-0",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right"
+    ],
+    "action": "pick-0"
+   },
+   {
+    "id": "dock-c-pick-1",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right"
+    ],
+    "action": "pick-1"
+   },
+   {
+    "id": "dock-c-pick-2",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right"
+    ],
+    "action": "pick-2"
+   },
+   {
+    "id": "night-rush-sort-rquick",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2"
+    ],
+    "action": "sort-rquick"
+   },
+   {
+    "id": "night-rush-sort-count",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2"
+    ],
+    "action": "sort-count"
+   },
+   {
+    "id": "night-rush-sort-merge",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2"
+    ],
+    "action": "sort-merge"
+   },
+   {
+    "id": "night-rush-slot-binary",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2",
+     "sort-merge"
+    ],
+    "action": "slot-binary"
+   },
+   {
+    "id": "night-rush-slot-left",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2",
+     "sort-merge"
+    ],
+    "action": "slot-left"
+   },
+   {
+    "id": "night-rush-slot-right",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-2",
+     "sort-merge"
+    ],
+    "action": "slot-right"
+   },
+   {
+    "id": "night-rush-sort-quick",
+    "seed": 1,
+    "prefix": [
+     "sort-insert",
+     "pick-1",
+     "sort-insert",
+     "pick-2",
+     "sort-merge",
+     "pick-1",
+     "redraw",
+     "sort-merge",
+     "pick-0",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-1",
+     "sort-merge",
+     "pick-1",
+     "sort-insert",
+     "slot-binary",
+     "slot-right",
+     "pick-0"
+    ],
+    "action": "sort-quick"
+   }
+  ]
+ },
+ "catalogue": {
+  "setting": "night-shift-parcel-warehouse",
+  "era": "near-future-night-shift",
+  "coreVerb": "pick-sort-algorithm",
+  "layout": "side-view-conveyor-dock",
+  "paletteFamily": "one-bit-ink-cream-orange"
+ },
+ "firstlook": {
+  "en": {
+   "about": [
+    "sorting crates in a warehouse",
+    "sorting algorithms",
+    "choosing sorting algorithms",
+    "a robot sorting crates",
+    "sorting trucks of crates with a robot"
+   ],
+   "goal": [
+    "sort all 8 trucks",
+    "sort every truck before the battery dies",
+    "sort all the trucks",
+    "sort 8 trucks before the battery runs out"
+   ],
+   "firstAction": [
+    "insertion sort",
+    "tap insertion sort",
+    "play insertion sort",
+    "the insertion sort card"
+   ],
+   "confirmed": [
+    "sorted with 6 weighings",
+    "the truck was sorted",
+    "the truck paid 11 charge",
+    "sorted in 6 weighings"
+   ],
+   "nextAction": [
+    "pick a card",
+    "pick one card for the deck",
+    "scrap bubble sort",
+    "choose a card for the deck",
+    "pick one card or skip"
+   ]
+  },
+  "zh-CN": {
+   "about": [
+    "在仓库里给箱子排序",
+    "排序算法",
+    "选择排序算法",
+    "机器人给箱子排序",
+    "给货车的箱子排序"
+   ],
+   "goal": [
+    "排好全部8辆车",
+    "在电量耗尽前排好每辆车",
+    "排好所有货车",
+    "排好8辆车"
+   ],
+   "firstAction": [
+    "插入排序",
+    "点插入排序",
+    "打出插入排序"
+   ],
+   "confirmed": [
+    "排好了只称了6次",
+    "货车付了11格电",
+    "排好了",
+    "称了6次"
+   ],
+   "nextAction": [
+    "选一张牌",
+    "选一张牌加入牌组",
+    "移除冒泡排序",
+    "选牌或跳过"
+   ]
+  }
+ }
+}

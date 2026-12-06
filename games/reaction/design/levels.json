@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    { "id": "teach", "kind": "teach", "intendedDifficulty": 1, "rules": ["K2"], "newConcepts": ["one scoop is one mole", "the order line on the bottle"], "goal": "Fill the first order from the house recipe", "minutes": 1 },
+    { "id": "balance", "kind": "teach", "intendedDifficulty": 2, "rules": ["K1", "K2"], "newConcepts": ["coefficient dials", "the atom balance"], "goal": "Balance the recipe, then fill the order", "minutes": 1.5 },
+    { "id": "ratio", "kind": "practise", "intendedDifficulty": 3, "rules": ["K1", "K2"], "newConcepts": [], "goal": "Fill a bigger recipe without leftover", "minutes": 1.5 },
+    { "id": "yield", "kind": "teach", "intendedDifficulty": 2, "rules": ["K3", "K2", "K1"], "newConcepts": ["the still's percent yield"], "goal": "Deliver the full amount from a lossy still", "minutes": 1.3 },
+    { "id": "blend", "kind": "test", "intendedDifficulty": 4, "rules": ["K1", "K2", "K3"], "newConcepts": [], "goal": "Fill an order that makes two products", "minutes": 1.4 },
+    { "id": "climax", "kind": "climax", "intendedDifficulty": 5, "rules": ["K1", "K2", "K3"], "newConcepts": [], "goal": "Last order before sundown: tight jars, lossy still", "minutes": 1.3 }
+  ],
+  "turnPressure": {
+    "turnPath": ["order"],
+    "pressurePath": ["pressure"],
+    "checkpoints": [
+      { "turn": 0, "intendedDifficulty": 1 },
+      { "turn": 1, "intendedDifficulty": 2 },
+      { "turn": 2, "intendedDifficulty": 3 },
+      { "turn": 4, "intendedDifficulty": 4 },
+      { "turn": 5, "intendedDifficulty": 5 }
+    ],
+    "metric": "Share of the current customer's patience that the shortest correct work (dial clicks + scoops + one firing) uses; 1.0 means no room for a single mistake. Resolved in rules.js begin(); the customer walks out when patience reaches 0."
+  }
+}

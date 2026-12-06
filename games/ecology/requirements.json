@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Domain: Lotka–Volterra dynamics, the trophic 10% rule and carrying capacity (cite an ecology text). Keep a wildlife reserve alive for ten years as wolves, deer and meadow push each other around. Core decision: culls, introductions, habitat changes and their lagged effects. Style: layered cut-paper diorama with soft shadows.",
+  "requirements": [
+    { "id": "R1", "source": "user", "quote": "Keep a wildlife reserve alive for ten years", "text": "A campaign lasts ten in-game years (twenty seasons) and is won only by reaching the tenth winter.", "check": { "kind": "state", "seed": 1, "script": [], "expect": "s.years === 10 && st === 'playing'" } },
+    { "id": "R2", "source": "user", "quote": "culls, introductions, habitat changes", "text": "The ranger can cull deer, cull wolves, release wolves, replant the meadow and drop hay.", "check": { "kind": "state", "seed": 1, "script": ["cull-deer"], "expect": "s.deer === 136" } },
+    { "id": "R3", "source": "user", "quote": "their lagged effects", "text": "Ending a season runs half a year of ecology; the pack responds to the herd a season later.", "check": { "kind": "state", "seed": 1, "script": ["end-season"], "expect": "s.clock === 1 && s.history.length === 2" } },
+    { "id": "R4", "source": "domain", "text": "Fawns and pups are 10% of what was eaten (K2), forage regrows logistically toward meadow × 40 (K3), wolves hunt with a saturating functional response (K1).", "check": { "kind": "play" } },
+    { "id": "R5", "source": "user", "quote": "layered cut-paper diorama with soft shadows", "text": "Every character, animal, prop and the valley are layered cut-paper art with soft drop shadows.", "check": { "kind": "visual" } },
+    { "id": "R6", "source": "learning", "text": "Each misconception (cull wolves when few, release every wolf pair, feed hay to a full herd) loses clearly more often than informed play.", "check": { "kind": "play" } }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "game-anything-marketplace",
+  "owner": {
+    "name": "Game-Anything"
+  },
+  "description": "Turn any knowledge into a game",
+  "plugins": [
+    {
+      "name": "game-anything",
+      "source": "./",
+      "description": "Turn any knowledge into a game. Use ga-start to choose a playable template, look and team, then approve the style and play a complete run."
+    }
+  ]
+}

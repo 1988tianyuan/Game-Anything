@@ -1,0 +1,32 @@
+{
+  "outputs": [
+    {
+      "tool": "image_gen.imagegen",
+      "prompt": "Use case: illustration-story. Asset: a text-free background for an original calligraphy-stall browser game. Paint an eye-level view from behind the player's stall down a gently curving old inland market street in a Chinese hill town. Two-storey wooden shopfronts on both sides, with tiled roofs, upturned eaves, lattice windows, small hanging red paper lanterns, plain cloth awnings and potted plants. Along the left side show a steaming teahouse and then a noodle shop visible through its open front. Along the right show an herb shop identifiable by its small wooden drawers and then a tailor identifiable by stacked bolts of cloth. Above every doorway show the bare, empty plain structural wood beam where a board will hang later; omit the signboards themselves. Keep the central street floor softly lit, quiet and open for game characters to be composited later. Put a few tiny distant passers-by by the bend; any visible character features have expressive eyebrows and mouths, clear ink silhouettes and slightly exaggerated proportions, heads about one fifth of height. Across the full width of the bottom third show the near edge and broad top surface of the player's plain warm ochre wooden counter from behind. The countertop is completely bare. Keep the top 25 percent as calm pale sky and mist, with soft layered ink-wash hills and a distant little pagoda fading into the paper around the center skyline. Traditional Chinese shuimo ink-wash on warm fibrous rice paper: loose wet-on-wet washes, confident dry-brush outlines of varying thickness, soft feathered edges, visible fine paper fibres and generous unpainted space. Gentle warm late-afternoon light. Use only the following five pigment hues and their dilute washes and blends: rice paper #EFE5CF, warm ink #26221F, wash grey #8C877C, seal red #B5302A as tiny accents on lanterns and ribbons, and warm ochre #C9A25E for wood and lamplight. No pure black, no waterway, no rivers, no boats, no sea. Absolutely no text, no letters, no numbers, no Chinese characters, no calligraphy, no signatures, no pseudo-writing, no seal-script marks and no watermarks anywhere. Wide 16:9 landscape framing, at least 2400 by 1350 pixels if supported, ideally 2560 by 1440 or higher. Keep the perspective, curve, open floor, hills and pagoda aligned in the middle third so a narrow portrait center crop remains coherent. Fill the frame edge to edge.",
+      "pixel_size": {
+        "width": 2400,
+        "height": 1350
+      },
+      "native_pixel_size": {
+        "width": 1672,
+        "height": 941
+      },
+      "postprocessing": "Centered fit to the exact delivery aspect ratio and dimensions using Lanczos resampling.",
+      "sha256": "19dc3ae7a4a0f9adca2f0d1ac889b189bd0a571a7804afa94011a837266a10c5"
+    },
+    {
+      "tool": "image_gen.imagegen",
+      "prompt": "Use case: illustration-story. Asset: a text-free background for an original calligraphy-stall browser game. Paint an eye-level view from behind the player's stall down a gently curving old inland market street in a Chinese hill town. Two-storey wooden shopfronts on both sides, with tiled roofs, upturned eaves, lattice windows, small hanging red paper lanterns, plain cloth awnings and potted plants. Along the left side show a steaming teahouse and then a noodle shop visible through its open front. Along the right show an herb shop identifiable by its small wooden drawers and then a tailor identifiable by stacked bolts of cloth. Above every doorway show the bare, empty plain structural wood beam where a board will hang later; omit the signboards themselves. Keep the central street floor softly lit, quiet and open for game characters to be composited later. Put a few tiny distant passers-by by the bend; any visible character features have expressive eyebrows and mouths, clear ink silhouettes and slightly exaggerated proportions, heads about one fifth of height. Across the full width of the bottom third show the near edge and broad top surface of the player's plain warm ochre wooden counter from behind. The countertop is completely bare. Keep the top 25 percent as calm pale sky and mist, with soft layered ink-wash hills and a distant little pagoda fading into the paper around the center skyline. Traditional Chinese shuimo ink-wash on warm fibrous rice paper: loose wet-on-wet washes, confident dry-brush outlines of varying thickness, soft feathered edges, visible fine paper fibres and generous unpainted space. Gentle warm late-afternoon light. Use only the following five pigment hues and their dilute washes and blends: rice paper #EFE5CF, warm ink #26221F, wash grey #8C877C, seal red #B5302A as tiny accents on lanterns and ribbons, and warm ochre #C9A25E for wood and lamplight. No pure black, no waterway, no rivers, no boats, no sea. Absolutely no text, no letters, no numbers, no Chinese characters, no calligraphy, no signatures, no pseudo-writing, no seal-script marks and no watermarks anywhere. Tall 9:16 portrait framing, at least 1080 by 1920 pixels, ideally 1152 by 2048 or higher. Recompose the same street from the supplied landscape reference for portrait rather than cropping it. Match the reference's paper, pigments, brushwork, shop identities, warm light and camera axis. Pull the side facades and their details into the narrow frame by staggering them in depth while keeping the open customer space in the center, unobstructed. Retain the clear upper quarter, panoramic empty wooden counter across the bottom third, and distant pagoda. Fill the frame edge to edge.",
+      "pixel_size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "native_pixel_size": {
+        "width": 941,
+        "height": 1672
+      },
+      "postprocessing": "Centered fit to the exact delivery aspect ratio and dimensions using Lanczos resampling.",
+      "sha256": "40c76cf5b08e8464ec8968c39825b8634e9db509c9aa17f46e342b828ec7d72d"
+    }
+  ]
+}

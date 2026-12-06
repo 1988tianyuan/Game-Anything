@@ -1,0 +1,495 @@
+{
+  "id": "ecology",
+  "title": "Ten Winters",
+  "tagline": "Keep a valley's wolves, deer and meadow alive for ten years.",
+  "knowledgeGoal": "Time culls, wolf releases and habitat work against lagged predator–prey swings and the meadow's carrying capacity.",
+  "genre": "turn-based ecosystem management",
+  "minutes": 10,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 600,
+    "minWinSteps": 20,
+    "rollouts": 4,
+    "rolloutDepth": 24
+  },
+  "version": "0.1.1",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "en",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    },
+    "seeds": [
+      1001
+    ]
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 11
+        },
+        "season": {
+          "enum": [
+            "spring",
+            "autumn"
+          ]
+        },
+        "seasonsLeft": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "deer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wolves": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meadow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "forage": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meadowFeeds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rangerDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "wolfPairs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "hay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "forecast": {
+          "type": "object",
+          "properties": {
+            "grow": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "snow": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "dry": {
+              "type": "boolean"
+            }
+          }
+        },
+        "trend": {
+          "type": "array",
+          "maxItems": 21,
+          "items": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "cull-deer": {},
+      "cull-wolf": {},
+      "release-wolf": {},
+      "feed-deer": {},
+      "restore-meadow": {},
+      "end-season": {}
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "defaultDifficulty": 2,
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "lagged-population-control",
+        "description": "Steer a three-level food web (meadow, deer, wolves) for up to ten years with two interventions a season, anticipating predator–prey lag, trophic limits and habitat damage from overgrazing under uncertain weather.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "metrics": [
+            "success",
+            "seasons survived"
+          ]
+        },
+        "leakCheck": "Vary the weather beyond the visible one-season forecast and the hidden noise table while keeping the current populations, meadow and forecast fixed."
+      }
+    ]
+  },
+  "engine": "plain",
+  "style": {
+    "source": "project",
+    "artBible": "design/art.md",
+    "palette": "design/palette.json",
+    "fonts": [
+      "game/assets/style-textured-wash/display.woff2"
+    ]
+  },
+  "art": {
+    "line": "gen",
+    "staging": {
+      "cases": [
+        {
+          "id": "opening-cull-deer",
+          "actor": "warden",
+          "action": "cull-deer",
+          "seed": 1001,
+          "prefix": []
+        },
+        {
+          "id": "mid-cull-wolf",
+          "actor": "warden",
+          "action": "cull-wolf",
+          "seed": 1001,
+          "prefix": [
+            "cull-deer",
+            "restore-meadow",
+            "end-season",
+            "restore-meadow",
+            "cull-deer",
+            "end-season",
+            "restore-meadow",
+            "release-wolf",
+            "end-season",
+            "restore-meadow",
+            "cull-deer",
+            "end-season",
+            "cull-deer",
+            "cull-wolf",
+            "end-season",
+            "cull-deer",
+            "cull-wolf",
+            "end-season"
+          ]
+        },
+        {
+          "id": "late-end-season",
+          "actor": "warden",
+          "action": "end-season",
+          "seed": 1001,
+          "prefix": [
+            "cull-deer",
+            "restore-meadow",
+            "end-season",
+            "restore-meadow",
+            "cull-deer",
+            "end-season",
+            "restore-meadow",
+            "release-wolf",
+            "end-season",
+            "restore-meadow",
+            "cull-deer",
+            "end-season",
+            "cull-deer",
+            "cull-wolf",
+            "end-season",
+            "cull-deer",
+            "cull-wolf",
+            "end-season",
+            "cull-wolf",
+            "cull-deer",
+            "end-season",
+            "end-season",
+            "end-season",
+            "cull-wolf",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "feed-deer",
+            "end-season",
+            "end-season"
+          ]
+        },
+        {
+          "id": "idle-collapse",
+          "actor": "warden",
+          "action": "end-season",
+          "seed": 1001,
+          "prefix": [
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season",
+            "end-season"
+          ]
+        },
+        {
+          "id": "first-cull-wolf",
+          "actor": "warden",
+          "action": "cull-wolf",
+          "seed": 1,
+          "prefix": []
+        },
+        {
+          "id": "first-restore-meadow",
+          "actor": "warden",
+          "action": "restore-meadow",
+          "seed": 1,
+          "prefix": []
+        },
+        {
+          "id": "first-feed-deer",
+          "actor": "warden",
+          "action": "feed-deer",
+          "seed": 1,
+          "prefix": [
+            "end-season"
+          ]
+        },
+        {
+          "id": "first-release-wolf",
+          "actor": "warden",
+          "action": "release-wolf",
+          "seed": 1,
+          "prefix": [
+            "end-season",
+            "end-season"
+          ]
+        }
+      ]
+    }
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "cut-paper-diorama",
+    "stylisation": "Layered cut-paper diorama: matte construction paper, hand-cut edges, soft drop shadows between layers.",
+    "palette": [
+      "#f4ead6",
+      "#8fa876",
+      "#2f4a4a",
+      "#b4442f",
+      "#e8b04b",
+      "#c7834b",
+      "#59626e"
+    ],
+    "camera": "Raised front view into a shadow-box valley; animals and cast sorted by their feet, smaller toward the horizon.",
+    "conceit": "A warden's diorama of the valley where every cut-out is a living count."
+  },
+  "domain": "Population ecology: Lotka–Volterra predator–prey dynamics, the trophic 10% rule and carrying capacity",
+  "workflow": "management-sim",
+  "onboarding": {
+    "firstAction": "cull-deer"
+  },
+  "shots": {
+    "seeds": [
+      1001
+    ]
+  },
+  "baselines": {
+    "informed": "agents/warden.mjs"
+  },
+  "copy": {
+    "terms": {
+      "en": [],
+      "zh-CN": []
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "cull-deer",
+        "seed": 1,
+        "prefix": [],
+        "action": "cull-deer"
+      },
+      {
+        "id": "cull-wolf",
+        "seed": 1,
+        "prefix": [],
+        "action": "cull-wolf"
+      },
+      {
+        "id": "restore-meadow",
+        "seed": 1,
+        "prefix": [],
+        "action": "restore-meadow"
+      },
+      {
+        "id": "feed-deer",
+        "seed": 1,
+        "prefix": [
+          "end-season"
+        ],
+        "action": "feed-deer"
+      },
+      {
+        "id": "release-wolf",
+        "seed": 1,
+        "prefix": [
+          "end-season",
+          "end-season"
+        ],
+        "action": "release-wolf"
+      }
+    ]
+  },
+  "catalogue": {
+    "setting": "mountain-valley-wildlife-reserve",
+    "era": "present-day-rewilding",
+    "coreVerb": "cull-release-and-replant",
+    "layout": "raised-front-shadow-box-valley",
+    "paletteFamily": "cream-sage-pine-vermilion"
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "running a wildlife reserve",
+        "keeping a wildlife reserve alive",
+        "managing wolves and deer",
+        "a wildlife reserve",
+        "predator and prey",
+        "wolves deer and a meadow",
+        "a game warden",
+        "balancing an ecosystem"
+      ],
+      "goal": [
+        "keep deer wolves and meadow alive for ten years",
+        "keep everything alive for ten years",
+        "keep the deer wolves and meadow alive",
+        "keep the reserve alive for ten years",
+        "survive ten years",
+        "keep the ecosystem alive for ten years",
+        "keep all three alive for ten years",
+        "ten winters"
+      ],
+      "firstAction": [
+        "thin herd",
+        "thin the herd",
+        "cull deer",
+        "cull the deer",
+        "reduce the deer",
+        "thin the deer herd",
+        "remove some deer",
+        "shoot some deer"
+      ],
+      "confirmed": [
+        "herd thinned",
+        "the herd was thinned",
+        "fewer deer",
+        "the deer herd got smaller",
+        "deer count went down",
+        "herd thinned by 24",
+        "24 fewer deer"
+      ],
+      "nextAction": [
+        "replant",
+        "replant the meadow",
+        "replant the bare ground",
+        "end season",
+        "end the season",
+        "restore the meadow"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "管理野生动物保护区",
+        "经营保护区",
+        "管狼和鹿",
+        "野生动物保护区",
+        "捕食者和猎物",
+        "狼鹿和草甸",
+        "当护林员",
+        "维持生态平衡"
+      ],
+      "goal": [
+        "让鹿狼和草甸都撑过十年",
+        "让鹿狼草甸撑过十年",
+        "撑过十年",
+        "让保护区撑过十年",
+        "十年里都活着",
+        "让三样都活过十年",
+        "十个冬天"
+      ],
+      "firstAction": [
+        "疏减鹿群",
+        "减少鹿群",
+        "减鹿",
+        "捕杀鹿",
+        "疏减",
+        "先疏减鹿群"
+      ],
+      "confirmed": [
+        "鹿群少了",
+        "鹿少了",
+        "鹿群少了24头",
+        "鹿群变小了",
+        "鹿的数量下降了"
+      ],
+      "nextAction": [
+        "补种草甸",
+        "补种",
+        "把秃了的地补种上",
+        "结束本季",
+        "种草"
+      ]
+    }
+  }
+}

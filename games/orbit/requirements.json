@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: the vis-viva equation, Hohmann transfers and Kepler's laws (cite NASA/ESA). Concept: Deliver cargo between stations with a tiny fuel tank: plan each burn and watch the ellipse play out. Core decision: when and how hard to burn. Style: 1960s space-age poster, screen-print grain, limited palette.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "plan each burn and watch the ellipse play out",
+   "text": "Speeding up by 200 then 50 m/s on Juniper's circular orbit stretches it into an ellipse whose far point reaches Mustard's ring (8250 km) within the 400 km capture radius.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "burn-pro-200",
+     "burn-pro-50"
+    ],
+    "expect": "st === 'playing' && s.dvUsed === 250 && Math.abs((() => { const r = Math.hypot(s.tug.x, s.tug.y), v2 = s.tug.vx ** 2 + s.tug.vy ** 2, a = 1 / (2 / r - v2 / 398600.4418); return {r, a, ra: 2 * a - r}; })().ra - 8250) < 400"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "a tiny fuel tank",
+   "text": "Every burn spends propellant by the rocket equation from the current mass (dry 1800 kg + cargo + fuel, Isp 320 s).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "burn-pro-200"
+    ],
+    "expect": "Math.abs(s.fuel - (s.fuel0 - (1800 + s.cargo + s.fuel0) * (1 - Math.exp(-0.2 / (320 * 0.00980665))))) < 0.2"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "user",
+   "quote": "when and how hard to burn",
+   "text": "Burns come in three sizes (200, 50, 10 m/s); coasting one minute spends no fuel and moves the clock by 60 s.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "burn-pro-10",
+     "coast"
+    ],
+    "expect": "s.t === 60 && s.dvUsed === 10 && s.min === 1"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "domain",
+   "text": "After the departure burn the tug climbs while it coasts toward the high point and slows down there (vis-viva).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "burn-pro-200",
+     "burn-pro-50",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast",
+     "coast"
+    ],
+    "expect": "st === 'playing' && s.alt > 1500 && Math.hypot(s.tug.vx, s.tug.vy) < 7.0"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "learning",
+   "text": "The contract cannot be won by random play: random burns waste the tank or miss the window (playtest outcome gate).",
+   "check": {
+    "kind": "play"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "user",
+   "quote": "1960s space-age poster, screen-print grain, limited palette",
+   "text": "Five-ink poster palette, paper grain over the scene, condensed type.",
+   "check": {
+    "kind": "visual"
+   }
+  }
+ ]
+}

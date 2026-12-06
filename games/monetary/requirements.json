@@ -1,0 +1,123 @@
+{
+ "version": 1,
+ "frozen": true,
+ "userWords": "Domain: the Taylor rule, the Phillips curve, expectations and policy lags (cite Taylor 1993 and central-bank explainers). Chair a central bank through twelve tense months of shocks and press conferences. Core decision: rate decisions and guidance under lagged effects. Style: mid-century editorial illustration, limited ink palette, halftone.",
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "user",
+   "quote": "rate decisions and guidance under lagged effects",
+   "text": "The first meeting offers a rate move; a quarter-point hike raises the rate, is queued in the policy pipeline, and opens the press conference.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "hike-25"
+    ],
+    "expect": "s.rate === 4.75 && s.stage === 'press' && s.pipe.length === 1 && s.pipe[0].d === 0.25"
+   }
+  },
+  {
+   "id": "R2",
+   "source": "user",
+   "quote": "Chair a central bank through twelve tense months of shocks and press conferences",
+   "text": "A campaign lasts twelve monthly meetings, each a decision followed by a press conference.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "hike-25",
+     "say-tighten"
+    ],
+    "expect": "s.months === 12 && s.month === 2 && s.stage === 'decide' && s.promise === 'tighten'"
+   }
+  },
+  {
+   "id": "R3",
+   "source": "domain",
+   "text": "Taylor (1993) eq. (1), p. 202: with inflation and output on target the rule rate is 4%; it moves 1.5 times the (forecast) inflation and 0.5 times the output gap, r* = 2.",
+   "check": {
+    "kind": "state",
+    "script": [],
+    "expect": "(() => { const R = window.GAME_RULES; const at = (core, gap) => ({ ...s, core, gap, headline: core, expect: 2, energy: 0, rate: 4, rr: [2, 2, 2, 2] }); const ok = (x) => { const F = R.forecast(x); return Math.abs(R.taylor(x) - (2 + F.core + 0.5 * (F.core - 2) + 0.5 * F.gap)) <= 0.125; }; return R.taylor(at(2, 0)) === 4 && ok(at(3, 0)) && ok(at(4, 1)) && ok(at(1.5, -1)) && R.taylor(at(3, 0)) > R.taylor(at(2, 0)); })()"
+   }
+  },
+  {
+   "id": "R4",
+   "source": "domain",
+   "text": "Forward guidance is checked: hiking after promising to tighten keeps the promise and earns trust; cutting breaks it and costs 15 trust (see the cited guidance source).",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "hike-25",
+     "say-tighten",
+     "cut-25"
+    ],
+    "expect": "s.broken === 1 && s.cred === 55"
+   }
+  },
+  {
+   "id": "R5",
+   "source": "domain",
+   "text": "Sitting still behind the curve while core inflation runs hot drains trust until the year is lost.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment",
+     "hold",
+     "no-comment"
+    ],
+    "expect": "st === 'lost' && s.cause === 'trust'"
+   }
+  },
+  {
+   "id": "R6",
+   "source": "learning",
+   "text": "Each knowledge rule K1-K5 is tagged on actions as follow or violate so agents and reviewers can see which rule a move obeys.",
+   "check": {
+    "kind": "state",
+    "seed": 1,
+    "script": [],
+    "expect": "window.__GA__.actionTags('hike-25').includes('K1:follow')"
+   }
+  },
+  {
+   "id": "R7",
+   "source": "user",
+   "quote": "mid-century editorial illustration, limited ink palette, halftone",
+   "text": "The press hall, cast and cover read as a mid-century editorial print in a limited ink palette with halftone shading.",
+   "check": {
+    "kind": "visual"
+   }
+  },
+  {
+   "id": "R8",
+   "source": "genre",
+   "text": "A newcomer sets a first rate and answers the press within the first minute, and can read why a year ended in a win or a loss.",
+   "check": {
+    "kind": "play"
+   }
+  }
+ ]
+}

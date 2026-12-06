@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "beats": [
+    {
+      "id": "direct",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": ["K1", "K2", "K3"],
+      "newConcepts": ["Listen and choose a ground", "Let proper questions stand"],
+      "goal": "Hear the night clerk and stop improper leading, hearsay and irrelevant questions."
+    },
+    {
+      "id": "cross",
+      "kind": "twist",
+      "intendedDifficulty": 3,
+      "rules": ["K1", "K2", "K3"],
+      "newConcepts": ["Leading is ordinary on cross-examination"],
+      "goal": "Let the prosecutor lead the defense witness while watching for other grounds."
+    },
+    {
+      "id": "manager",
+      "kind": "teach",
+      "intendedDifficulty": 3,
+      "rules": ["K1", "K2", "K3", "K4"],
+      "newConcepts": ["Personal knowledge"],
+      "goal": "Challenge guesses about the theft while allowing the manager to describe what he did and saw."
+    },
+    {
+      "id": "registrar",
+      "kind": "teach",
+      "intendedDifficulty": 2,
+      "rules": ["K5", "K6"],
+      "newConcepts": ["Character propensity", "Statements under stress"],
+      "goal": "Separate prior acts offered for a specific purpose from attempts to infer repeat conduct."
+    },
+    {
+      "id": "dispatch",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": ["K6"],
+      "newConcepts": ["Stress and connection to the event"],
+      "goal": "Check which accounts describe the startling event and whether the speaker was still under stress."
+    },
+    {
+      "id": "records",
+      "kind": "teach",
+      "intendedDifficulty": 4,
+      "rules": ["K7", "K8"],
+      "newConcepts": ["Business record foundation", "Separate hearsay layers"],
+      "goal": "Distinguish routine, supported records from reconstructions and evaluate quoted statements separately."
+    },
+    {
+      "id": "footage",
+      "kind": "teach",
+      "intendedDifficulty": 5,
+      "rules": ["K9", "K10"],
+      "newConcepts": ["Expert scope and method", "Authentication"],
+      "goal": "Challenge the unsupported clip before the jury sees it and preserve the authenticated recording."
+    }
+  ],
+  "mortalityCohorts": [
+    {
+      "beat": "manager",
+      "routes": [
+        {
+          "seed": 3000,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance"]
+        },
+        {
+          "seed": 3001,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3002,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "wait", "wait", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait"]
+        },
+        {
+          "seed": 3003,
+          "actions": ["pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass"]
+        },
+        {
+          "seed": 3004,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "wait", "pass", "pass", "wait", "wait"]
+        },
+        {
+          "seed": 3005,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "wait"]
+        },
+        {
+          "seed": 3006,
+          "actions": ["pass", "wait", "pass", "pass", "leading", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "wait", "hearsay"]
+        },
+        {
+          "seed": 3007,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3008,
+          "actions": ["pass", "wait", "wait", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "hearsay", "pass", "wait", "relevance"]
+        },
+        {
+          "seed": 3009,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "relevance", "pass", "hearsay"]
+        },
+        {
+          "seed": 3010,
+          "actions": ["pass", "relevance", "pass", "wait", "hearsay", "pass", "leading", "pass", "pass", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3011,
+          "actions": ["pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "relevance", "pass", "wait", "leading", "pass", "leading", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance"]
+        }
+      ]
+    },
+    {
+      "beat": "registrar",
+      "routes": [
+        {
+          "seed": 3000,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "leading"]
+        },
+        {
+          "seed": 3001,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "hearsay", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "speculation", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation"]
+        },
+        {
+          "seed": 3002,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "wait", "wait", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay"]
+        },
+        {
+          "seed": 3003,
+          "actions": ["pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay"]
+        },
+        {
+          "seed": 3004,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "wait", "pass", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "leading"]
+        },
+        {
+          "seed": 3005,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "speculation", "pass", "wait", "leading", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3006,
+          "actions": ["pass", "wait", "pass", "pass", "leading", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "speculation", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "speculation", "pass", "pass", "pass", "leading", "pass", "wait", "relevance"]
+        },
+        {
+          "seed": 3007,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "speculation", "pass", "wait", "speculation", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "leading", "pass", "pass", "pass", "relevance"]
+        },
+        {
+          "seed": 3008,
+          "actions": ["pass", "wait", "wait", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "hearsay", "pass", "wait", "relevance", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "relevance"]
+        },
+        {
+          "seed": 3009,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "relevance"]
+        },
+        {
+          "seed": 3010,
+          "actions": ["pass", "relevance", "pass", "wait", "hearsay", "pass", "leading", "pass", "pass", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "speculation", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "wait", "pass", "pass", "leading", "pass", "speculation", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading"]
+        },
+        {
+          "seed": 3011,
+          "actions": ["pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "relevance", "pass", "wait", "leading", "pass", "leading", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "leading", "pass", "leading", "pass", "wait", "hearsay", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading"]
+        }
+      ]
+    },
+    {
+      "beat": "dispatch",
+      "routes": [
+        {
+          "seed": 3000,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "expert", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "wait", "character", "pass", "wait", "character"]
+        },
+        {
+          "seed": 3001,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "hearsay", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "speculation", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character"]
+        },
+        {
+          "seed": 3002,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "wait", "wait", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "wait", "wait"]
+        },
+        {
+          "seed": 3003,
+          "actions": ["pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "hearsay"]
+        },
+        {
+          "seed": 3004,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "wait", "pass", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "leading", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "character", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character"]
+        },
+        {
+          "seed": 3005,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "speculation", "pass", "wait", "leading", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "hearsay", "pass", "wait", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "authentication", "pass", "wait", "character"]
+        },
+        {
+          "seed": 3006,
+          "actions": ["pass", "wait", "pass", "pass", "leading", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "speculation", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "speculation", "pass", "pass", "pass", "leading", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3007,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "speculation", "pass", "wait", "speculation", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "wait", "character"]
+        },
+        {
+          "seed": 3008,
+          "actions": ["pass", "wait", "wait", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "hearsay", "pass", "wait", "relevance", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "hearsay", "pass", "wait", "character"]
+        },
+        {
+          "seed": 3009,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3010,
+          "actions": ["pass", "relevance", "pass", "wait", "hearsay", "pass", "leading", "pass", "pass", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "speculation", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "wait", "pass", "pass", "leading", "pass", "speculation", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "character", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass"]
+        },
+        {
+          "seed": 3011,
+          "actions": ["pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "relevance", "pass", "wait", "leading", "pass", "leading", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "leading", "pass", "leading", "pass", "wait", "hearsay", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "character", "pass", "hearsay", "pass", "character", "pass", "wait", "wait", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass"]
+        }
+      ]
+    },
+    {
+      "beat": "records",
+      "routes": [
+        {
+          "seed": 3000,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "expert", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "authentication", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay"]
+        },
+        {
+          "seed": 3001,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "hearsay", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "speculation", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3002,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "wait", "wait", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "authentication", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3003,
+          "actions": ["pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "hearsay", "pass", "expert", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3004,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "wait", "pass", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "leading", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "character", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "wait", "authentication", "pass", "wait", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3005,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "speculation", "pass", "wait", "leading", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "hearsay", "pass", "wait", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "authentication", "pass", "wait", "character", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "authentication", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass"]
+        },
+        {
+          "seed": 3006,
+          "actions": ["pass", "wait", "pass", "pass", "leading", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "speculation", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "speculation", "pass", "pass", "pass", "leading", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "authentication"]
+        },
+        {
+          "seed": 3007,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "speculation", "pass", "wait", "speculation", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "authentication", "pass", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3008,
+          "actions": ["pass", "wait", "wait", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "hearsay", "pass", "wait", "relevance", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "hearsay", "pass", "wait", "character", "pass", "hearsay", "pass", "pass", "pass", "wait", "authentication", "pass", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "wait", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3009,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3010,
+          "actions": ["pass", "relevance", "pass", "wait", "hearsay", "pass", "leading", "pass", "pass", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "speculation", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "wait", "pass", "pass", "leading", "pass", "speculation", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "character", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "authentication", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3011,
+          "actions": ["pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "relevance", "pass", "wait", "leading", "pass", "leading", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "leading", "pass", "leading", "pass", "wait", "hearsay", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "character", "pass", "hearsay", "pass", "character", "pass", "wait", "wait", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "authentication"]
+        }
+      ]
+    },
+    {
+      "beat": "footage",
+      "routes": [
+        {
+          "seed": 3000,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "expert", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "authentication", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3001,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "hearsay", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "relevance", "pass", "wait", "speculation", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3002,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "wait", "wait", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "wait", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "authentication", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3003,
+          "actions": ["pass", "pass", "pass", "wait", "relevance", "pass", "relevance", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "relevance", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "wait", "relevance", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "character", "pass", "hearsay", "pass", "expert", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass"]
+        },
+        {
+          "seed": 3004,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "wait", "leading", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "wait", "pass", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "leading", "pass", "character", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "character", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "wait", "authentication", "pass", "wait", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3005,
+          "actions": ["pass", "pass", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "relevance", "pass", "pass", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "wait", "speculation", "pass", "relevance", "pass", "pass", "pass", "wait", "leading", "pass", "speculation", "pass", "wait", "leading", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "hearsay", "pass", "wait", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "authentication", "pass", "wait", "character", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "authentication", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3006,
+          "actions": ["pass", "wait", "pass", "pass", "leading", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "wait", "hearsay", "pass", "relevance", "pass", "wait", "leading", "pass", "wait", "speculation", "pass", "pass", "pass", "speculation", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "speculation", "pass", "pass", "pass", "leading", "pass", "wait", "relevance", "pass", "wait", "pass", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "character", "pass", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3007,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "hearsay", "pass", "leading", "pass", "pass", "pass", "leading", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "relevance", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "speculation", "pass", "wait", "speculation", "pass", "speculation", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "leading", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "hearsay", "pass", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "authentication", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3008,
+          "actions": ["pass", "wait", "wait", "pass", "leading", "pass", "relevance", "pass", "pass", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "hearsay", "pass", "wait", "relevance", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "leading", "pass", "speculation", "pass", "hearsay", "pass", "pass", "pass", "leading", "pass", "hearsay", "pass", "pass", "pass", "speculation", "pass", "relevance", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "pass", "pass", "character", "pass", "hearsay", "pass", "wait", "character", "pass", "hearsay", "pass", "pass", "pass", "wait", "authentication", "pass", "hearsay", "pass", "pass", "pass", "wait", "wait", "pass", "hearsay", "pass", "wait", "wait", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass"]
+        },
+        {
+          "seed": 3009,
+          "actions": ["pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "relevance", "pass", "wait", "leading", "pass", "relevance", "pass", "wait", "hearsay", "pass", "wait", "leading", "pass", "wait", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "wait", "relevance", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "relevance", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "speculation", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "character", "pass", "wait", "wait", "pass", "pass", "pass", "character", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "pass"]
+        },
+        {
+          "seed": 3010,
+          "actions": ["pass", "relevance", "pass", "wait", "hearsay", "pass", "leading", "pass", "pass", "pass", "wait", "leading", "pass", "pass", "pass", "relevance", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "relevance", "pass", "hearsay", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "hearsay", "pass", "wait", "pass", "pass", "wait", "speculation", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "wait", "pass", "pass", "leading", "pass", "speculation", "pass", "speculation", "pass", "pass", "pass", "wait", "hearsay", "pass", "leading", "pass", "character", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "character", "pass", "wait", "character", "pass", "pass", "pass", "pass", "pass", "character", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "pass", "pass", "wait", "hearsay", "pass", "authentication", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "wait", "pass", "wait", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "wait", "wait", "pass", "pass", "pass", "hearsay"]
+        },
+        {
+          "seed": 3011,
+          "actions": ["pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "relevance", "pass", "relevance", "pass", "wait", "leading", "pass", "leading", "pass", "wait", "wait", "pass", "pass", "pass", "pass", "pass", "relevance", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay", "pass", "relevance", "pass", "pass", "pass", "leading", "pass", "leading", "pass", "leading", "pass", "wait", "hearsay", "pass", "wait", "speculation", "pass", "pass", "pass", "wait", "relevance", "pass", "pass", "pass", "speculation", "pass", "leading", "pass", "leading", "pass", "pass", "pass", "wait", "character", "pass", "hearsay", "pass", "character", "pass", "wait", "wait", "pass", "wait", "wait", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "wait", "character", "pass", "pass", "pass", "character", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "wait", "hearsay", "pass", "pass", "pass", "wait", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "authentication", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "hearsay", "pass", "pass", "pass", "pass", "pass", "wait", "hearsay"]
+        }
+      ]
+    }
+  ]
+}

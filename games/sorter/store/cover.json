@@ -1,0 +1,9 @@
+{
+  "colors": {
+    "fill": ["#f6ecd6", "#efe0c0"],
+    "rim": "#2b211d",
+    "stroke": "#ff5a1f",
+    "shade": "#2b211d",
+    "scrim": "#2b211d"
+  }
+}
