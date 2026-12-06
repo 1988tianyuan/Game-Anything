@@ -118,9 +118,13 @@ const trackedFiles = () => execFileSync('git', ['ls-files', '-z'], { cwd: root, 
 
 test('npm run pack:archive ships both READMEs with valid local links', async (t) => {
   const { paths, docs, read } = await openArchive(t);
-  const { checked, problems } = checkLinks(paths, docs, { read });
-  t.diagnostic(`Checked ${checked} local links in ${docs.length} packed Markdown files`);
-  assert.equal(problems.join('\n'), '');
+  const packed = checkLinks(paths, docs.filter((file) => !readmes.has(file)), { read });
+  // With site.json repo set, README links point into the repository, so they must name tracked files.
+  const front = checkLinks(sourceGitHub ? trackedFiles() : paths, [...readmes], {
+    read: (file) => readmes.has(file) ? read(file) : readSource(file),
+  });
+  t.diagnostic(`Checked ${packed.checked + front.checked} local links in ${docs.length} packed Markdown files`);
+  assert.equal([...packed.problems, ...front.problems].join('\n'), '');
   for (const file of readmes) {
     const source = read(file);
     for (const [, label] of source.matchAll(/\]\[(ci-workflow|gamehub|play-[\w-]+)\]/gu)) {

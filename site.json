@@ -2,7 +2,7 @@
   "hubBaseUrl": "",
   "lobbyUrl": "https://agx.cool/#/gamehub",
   "playUrl": "https://{id}.gameanything.cc/game/index.html",
-  "repo": "",
+  "repo": "HKUDS/Game-Anything",
   "npm": "",
   "pypi": "",
   "community": [],

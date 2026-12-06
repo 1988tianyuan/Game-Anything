@@ -14,7 +14,7 @@ English · [简体中文](README_zh.md)
 
 <!-- BEGIN SITE BADGES -->
 
-[![Node.js 20.10 or later](https://img.shields.io/badge/Node.js-20.10%2B-339933?style=flat&logo=nodedotjs&logoColor=white)][node-requirement] [![Python 3.10 or later](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)][python-requirement] [![CI workflow](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)][ci-workflow] [![MIT License](https://img.shields.io/badge/License-MIT-yellow?style=flat)][project-license]
+[![Node.js 20.10 or later](https://img.shields.io/badge/Node.js-20.10%2B-339933?style=flat&logo=nodedotjs&logoColor=white)][node-requirement] [![Python 3.10 or later](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)][python-requirement] [![CI workflow](https://img.shields.io/github/actions/workflow/status/HKUDS/Game-Anything/test.yml?style=flat&logo=githubactions&logoColor=white&label=CI)][ci-workflow] [![MIT License](https://img.shields.io/badge/License-MIT-yellow?style=flat)][project-license]
 
 <!-- END SITE BADGES -->
 
@@ -549,7 +549,7 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [license-badge]: https://img.shields.io/badge/License-MIT-green
 [node-badge]: https://img.shields.io/badge/Node.js-%3E%3D20.10.0-339933
 [python-badge]: https://img.shields.io/badge/Python-%3E%3D3.10-3776ab
-[ci-workflow]: .github/workflows/test.yml
+[ci-workflow]: https://github.com/HKUDS/Game-Anything/actions/workflows/test.yml
 [gamehub]: https://agx.cool/#/gamehub
 [play-bridge]: https://bridge.gameanything.cc/game/index.html?lang=en
 [play-circuits]: https://circuits.gameanything.cc/game/index.html?lang=en
