@@ -98,7 +98,7 @@ This creates a continuous loop: **Learn → Build → Play → Reflect → Impro
 
 Every game is also an environment where AI agents train under the same rules. See [AI Practice](#ai-practice).
 
-## AGX: Agent-Native Gaming for Learning
+## AGX: Online Agent-Native Gaming for Learning
 
 [AGX](https://agx.cool/) brings Game-Anything into live, agent-native gaming environments.
 
