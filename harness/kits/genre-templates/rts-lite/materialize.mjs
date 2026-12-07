@@ -1,8 +1,9 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 export const family = 'rts-lite';
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -172,9 +173,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const staging = mkdtempSync(path.join(path.dirname(target), '.ga-rts-'));
     try {
       write(staging, files);
-      mkdirSync(target);
-      try { renameSync(staging, target); }
-      catch (error) { rmdirSync(target); throw error; }
+      publishDirectory(staging, target);
       console.log(target);
     } finally { rmSync(staging, { recursive: true, force: true }); }
   } else throw new Error('Usage: materialize.mjs <theme> <directory> | --sync-default | --check');

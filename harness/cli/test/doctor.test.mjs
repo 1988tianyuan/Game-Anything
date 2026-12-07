@@ -62,3 +62,26 @@ for (const [host, skillRoot, template, workspaceFile] of adapters) {
     assert.deepEqual(after.source, before.source);
   });
 }
+
+test('doctor counts nanobot skills only when they are copies inside the skill folder', (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'ga-doctor-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cwd = path.join(root, 'workspace');
+  const home = path.join(root, 'profile');
+  const dest = path.join(cwd, '.agents/skills');
+  mkdirSync(dest, { recursive: true });
+  const names = readdirSync(path.join(repo, 'harness/skills'), { withFileTypes: true }).filter((skill) => skill.isDirectory()).map((skill) => skill.name);
+  for (const name of names) symlinkSync(path.join(repo, 'harness/skills', name), path.join(dest, name), 'dir');
+  const linked = skillInventory(cwd, home);
+  assert.equal(linked.skills.codex.ok, true);
+  assert.equal(linked.skills.nanobot.found, 0);
+  assert.equal(linked.skills.nanobot.workingEntry, false);
+
+  for (const name of names) {
+    rmSync(path.join(dest, name));
+    cpSync(path.join(repo, 'harness/skills', name), path.join(dest, name), { recursive: true });
+  }
+  const copied = skillInventory(cwd, home);
+  assert.equal(copied.skills.nanobot.ok, true);
+  assert.equal(copied.skills.nanobot.workingEntry, true);
+});

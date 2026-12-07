@@ -1,9 +1,10 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileRules } from '../_shared/build-rules.mjs';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -249,9 +250,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       const staging = mkdtempSync(path.join(path.dirname(target), '.ga-forecast-'));
       try {
         write(staging, files);
-        mkdirSync(target);
-        try { renameSync(staging, target); }
-        catch (error) { rmdirSync(target); throw error; }
+        publishDirectory(staging, target);
       } finally { rmSync(staging, { recursive: true, force: true }); }
       console.log(target);
     } else throw new Error('Usage: node materialize.mjs <theme> <new-directory> | --sync-default | --check');

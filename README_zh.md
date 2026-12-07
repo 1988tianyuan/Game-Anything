@@ -298,6 +298,17 @@ cd "$workspace"
 
 </details>
 
+<details>
+<summary>nanobot</summary>
+
+```sh
+workspace=$(mktemp -d)
+bash scripts/install.sh "$workspace" --nanobot
+cd "$workspace"
+```
+
+</details>
+
 回到编程工具，打开工作区，说「用 `ga-start` 做一款关于……的游戏」。用 `OpenCode` 时，在句首加 `/game-anything`。安装脚本会把 `ga` 和技能装进工作区。下文里的 `ga` 是在该工作区运行 `npx --no-install ga` 的简写。[各工具的安装说明](integrations/HOSTS.md)
 
 要跑自动化浏览器检查，在工作区运行 `npx --no-install playwright install chromium`。
@@ -503,7 +514,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 <details>
 <summary>工具和编程助手</summary>
 
-Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
+Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot、nanobot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
 
 </details>
 

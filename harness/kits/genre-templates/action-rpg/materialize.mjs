@@ -1,8 +1,9 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileRules } from '../_shared/build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -237,9 +238,7 @@ export function materializeActionRpg(target, options = {}) {
   const staging = mkdtempSync(path.join(path.dirname(target), '.ga-action-rpg-'));
   try {
     writeFiles(staging, files);
-    mkdirSync(target);
-    try { renameSync(staging, target); }
-    catch (error) { rmSync(target, { recursive: false }); throw error; }
+    publishDirectory(staging, target);
   } finally { rmSync(staging, { recursive: true, force: true }); }
   return target;
 }

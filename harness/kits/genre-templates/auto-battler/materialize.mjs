@@ -1,8 +1,9 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileRules } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const styles = fileURLToPath(new URL('../../style-packs/', import.meta.url));
@@ -197,9 +198,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const stage = mkdtempSync(path.join(path.dirname(target), '.auto-battler-'));
     try {
       write(files, stage);
-      mkdirSync(target);
-      try { renameSync(stage, target); }
-      catch (error) { rmdirSync(target); throw error; }
+      publishDirectory(stage, target);
     } finally { rmSync(stage, { recursive: true, force: true }); }
     console.log(target);
   } else {

@@ -1,10 +1,11 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 import { act } from './agents/informed.mjs';
 import { compileRules, validateRules } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(root, '../../../..');
@@ -190,9 +191,7 @@ export function materialize(name, destination, options = {}) {
   const staging = mkdtempSync(path.join(path.dirname(target), '.ga-policy-'));
   try {
     write(staging, files);
-    mkdirSync(target);
-    try { renameSync(staging, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(staging, target);
   } finally { rmSync(staging, { recursive: true, force: true }); }
   return target;
 }

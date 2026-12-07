@@ -1,9 +1,10 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { compileRules, stockIds } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -257,9 +258,7 @@ export function materializeTrussBridge(target, options = {}) {
   const temp = mkdtempSync(path.join(path.dirname(target), '.ga-truss-'));
   try {
     writeFiles(temp, files);
-    mkdirSync(target);
-    try { renameSync(temp, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(temp, target);
   } finally { rmSync(temp, { recursive: true, force: true }); }
   return target;
 }

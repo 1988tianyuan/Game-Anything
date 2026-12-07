@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Install Game-Anything into a workspace for one or more coding agents.
-#   scripts/install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot]
+#   scripts/install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot] [--nanobot]
 # Every host uses the same release package and project-scoped skills.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-WS="${1:?usage: install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot]}"; shift
+WS="${1:?usage: install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot] [--nanobot]}"; shift
 
 source_archive=""
 if [ "${1:-}" = --archive ]; then
@@ -14,7 +14,7 @@ fi
 
 for host in "$@"; do
   case "$host" in
-    --codex|--claude|--workbuddy|--gemini|--cursor|--opencode|--copilot) ;;
+    --codex|--claude|--workbuddy|--gemini|--cursor|--opencode|--copilot|--nanobot) ;;
     *) echo "unknown host $host" >&2; exit 2 ;;
   esac
 done
@@ -73,6 +73,16 @@ link_skills() {
   done
 }
 
+# nanobot reads .agents/skills but drops any skill whose real path leaves that folder, so it needs copies.
+copy_skills() {
+  local dest="$WS/$1"
+  if [ -L "$dest" ] || [ -L "$(dirname "$dest")" ]; then
+    echo "kept existing skill directory: $dest"
+    return
+  fi
+  node "$PACKAGE/scripts/copy-skills.mjs" "$PACKAGE" "$dest"
+}
+
 copy_adapter() {
   local source="$1" relative="${2:-$1}" dest parent
   dest="$WS/$relative"
@@ -96,7 +106,9 @@ copy_adapter() {
 copy_adapter integrations/templates/AGENTS.md AGENTS.md
 for host in "$@"; do
   case "$host" in
-    --codex) link_skills .agents/skills ;;
+    # Codex reads the nanobot copies too, so one install serves both.
+    --codex) case " $* " in *" --nanobot "*) ;; *) link_skills .agents/skills ;; esac ;;
+    --nanobot) copy_skills .agents/skills ;;
     --claude) link_skills .claude/skills; copy_adapter integrations/templates/CLAUDE.md CLAUDE.md ;;
     --workbuddy) link_skills .codebuddy/skills; copy_adapter integrations/templates/CODEBUDDY.md CODEBUDDY.md ;;
     --gemini) link_skills .gemini/skills; copy_adapter integrations/templates/GEMINI.md GEMINI.md ;;

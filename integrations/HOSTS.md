@@ -41,6 +41,7 @@ for installation and checks.
 | Cursor | `--cursor` | Open the folder and start an Agent session. |
 | OpenCode | `--opencode` | Run `opencode` and describe the game in chat. `/game-anything` also opens the workflow. |
 | GitHub Copilot | `--copilot` | Open the workspace as a Git repo in a Copilot client that reads project skills. |
+| nanobot | `--nanobot` | Open the folder as the nanobot project. nanobot skips linked skills, so this flag copies them into `.agents/skills`; Codex reads the same copies. Rerun it after an upgrade to refresh them. |
 
 The setup check lists all supported tools. Focus on the CLI runtime, the local browser and the host you selected. Code-drawn art works locally. Open assets need a usable license. Generated media is optional and depends on the tools available to your agent.
 

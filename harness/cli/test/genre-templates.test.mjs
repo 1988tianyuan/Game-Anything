@@ -72,7 +72,7 @@ test('--check identifies a template directory with a broken manifest', async (t)
   const root = path.join(workspace, 'harness', 'kits', 'genre-templates');
   await mkdir(path.join(root, 'broken-template'), { recursive: true });
   await mkdir(path.join(root, '_shared'));
-  for (const file of ['build.mjs', 'registry.mjs', 'production.mjs', '_shared/build-rules.mjs', '_shared/policy.mjs']) {
+  for (const file of ['build.mjs', 'registry.mjs', 'production.mjs', '_shared/build-rules.mjs', '_shared/policy.mjs', '_shared/publish-dir.mjs']) {
     await cp(path.join(templateRoot, file), path.join(root, file));
   }
   // build.mjs applies the shared package layout rule.

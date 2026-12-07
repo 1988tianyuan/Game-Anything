@@ -1,10 +1,11 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileRules } from '../_shared/build-rules.mjs';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { validateRules } from './rules/validate.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(root, '../../../..');
@@ -140,9 +141,7 @@ export function materializeOrbital(target, options = {}) {
   const staging = mkdtempSync(path.join(path.dirname(dest), '.orbital-'));
   try {
     write(staging, files);
-    mkdirSync(dest);
-    try { renameSync(staging, dest); }
-    catch (error) { rmdirSync(dest); throw error; }
+    publishDirectory(staging, dest);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

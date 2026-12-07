@@ -1,10 +1,11 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { buildRules, grounds, phases } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -243,9 +244,7 @@ export function materializeCourtroom(target, options = {}) {
   const staging = mkdtempSync(path.join(path.dirname(target), '.ga-courtroom-'));
   try {
     write(staging, files);
-    mkdirSync(target);
-    try { renameSync(staging, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(staging, target);
   } finally { rmSync(staging, { recursive: true, force: true }); }
   return target;
 }

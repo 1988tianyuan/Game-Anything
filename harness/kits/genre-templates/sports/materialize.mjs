@@ -1,9 +1,10 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { compileRules, validateRules } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(root, '../../../..');
@@ -126,9 +127,7 @@ function create(dest, files) {
   const staging = mkdtempSync(path.join(path.dirname(target), '.sports-'));
   try {
     writeFiles(staging, files);
-    mkdirSync(target);
-    try { renameSync(staging, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(staging, target);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

@@ -1,11 +1,12 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pinnedStyleFiles } from '../balance-3d/pinned-style.mjs';
 import { compileRules } from '../_shared/build-rules.mjs';
 import { validateConfig } from './rules/validate.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -279,9 +280,7 @@ export function materializeSoaringRace(target, options = {}) {
   const scratch = mkdtempSync(path.join(path.dirname(target), '.ga-soaring-'));
   try {
     write(scratch, files);
-    mkdirSync(target);
-    try { renameSync(scratch, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(scratch, target);
     return target;
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }

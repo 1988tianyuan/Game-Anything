@@ -1,10 +1,11 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 import { compileRules } from './build-rules.mjs';
 import { arrangements, width, height, vectors, column, row, parseBoard } from './rules/geometry.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const read = (name) => readFileSync(path.join(here, name), 'utf8');
@@ -289,9 +290,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const stage = mkdtempSync(path.join(path.dirname(dest), '.grid-tactics-'));
     try {
       write(stage, files);
-      mkdirSync(dest);
-      try { renameSync(stage, dest); }
-      catch (error) { rmSync(dest, { recursive: false }); throw error; }
+      publishDirectory(stage, dest);
     } finally { rmSync(stage, { recursive: true, force: true }); }
     console.log(dest);
   } else {

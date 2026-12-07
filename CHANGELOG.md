@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `install.sh --nanobot` installs for nanobot. It copies the skills into `.agents/skills`, because nanobot skips skills that link outside that folder, and `ga doctor` reports whether nanobot can load them.
+- Fix `ga init` and template builds on Windows, which refused to move the finished game folder into place (`EPERM`).
 - `ga mod` turns a learning request into a mod, world or content pack for a game the player already owns, or adds the challenge to a mod they already use. Packages are deterministic ZIPs with an install guide; `ga mod verify` reports `not_run` until a run in the real game is recorded for those exact bytes. GameHub lists every challenge and offers a download only for verified releases.
 
 ## 0.1.1 (2026-12-06)

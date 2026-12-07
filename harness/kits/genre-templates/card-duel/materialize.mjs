@@ -1,8 +1,9 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileRules } from './build-rules.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(root, '../../../..');
@@ -240,12 +241,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && fileURLToPath(import.meta.
     const staging = mkdtempSync(path.join(path.dirname(target), '.ga-duel-'));
     try {
       writeFiles(staging, files);
-      mkdirSync(target);
-      try { renameSync(staging, target); }
-      catch (error) {
-        rmdirSync(target);
-        throw error;
-      }
+      publishDirectory(staging, target);
     } finally { rmSync(staging, { recursive: true, force: true }); }
     console.log(target);
   } else {

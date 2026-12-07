@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { productionFiles } from './production.mjs';
 import { compileRules } from './_shared/build-rules.mjs';
 import { discoverTemplates, syncTemplateReadme, templateRoot as here, templateSlug as slug } from './registry.mjs';
 import { isPackageBodyPath } from '../../cli/lib/package-layout.mjs';
+import { publishDirectory } from './_shared/publish-dir.mjs';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
@@ -337,9 +338,7 @@ export function materializeTemplate(family, target, options = {}) {
   const staging = mkdtempSync(path.join(path.dirname(target), '.ga-template-'));
   try {
     write(staging, body);
-    mkdirSync(target);
-    try { renameSync(staging, target); }
-    catch (error) { rmdirSync(target); throw error; }
+    publishDirectory(staging, target);
   } finally { rmSync(staging, { recursive: true, force: true }); }
   return target;
 }

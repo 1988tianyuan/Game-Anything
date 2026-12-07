@@ -122,3 +122,53 @@ test('preserves instructions and skill paths owned by the workspace', async (t) 
   assert.equal(await read(localSkill, 'SKILL.md'), instructions);
   assert.deepEqual(await readdir(external), []);
 });
+
+// nanobot resolves each SKILL.md and drops it when the real path leaves its skill folder.
+async function insideFolder(folder, file) {
+  const inside = path.relative(await realpath(folder), await realpath(file));
+  return !inside.startsWith('..') && !path.isAbsolute(inside);
+}
+
+test('installs copied skills that nanobot keeps, with package links that still resolve', async (t) => {
+  const workspace = await temp(t);
+  assert.match(install(workspace, '--codex'), /linked .*ga-start/);
+  const output = install(workspace, '--nanobot');
+  assert.match(output, /copied .*ga-start/);
+  assert.match(output, /entry: ga-start/);
+  const folder = path.join(workspace, '.agents/skills');
+  const pkg = path.join(workspace, 'node_modules/game-anything');
+  const skills = (await readdir(path.join(pkg, 'harness/skills'), { withFileTypes: true })).filter((entry) => entry.isDirectory());
+  for (const { name } of skills) {
+    assert.equal((await lstat(path.join(folder, name))).isSymbolicLink(), false, name);
+    const file = path.join(folder, name, 'SKILL.md');
+    if (await lstat(file).catch(() => null)) {
+      assert.ok(await insideFolder(folder, file), name);
+      assert.match(await read(folder, `${name}/SKILL.md`), new RegExp(`^---\\nname: ${name}\\n`), name);
+    }
+  }
+  assert.ok((await read(workspace, 'AGENTS.md')).includes(entry));
+
+  const start = await read(folder, 'ga-start/SKILL.md');
+  assert.match(start, /\]\(\.\.\/game-anything\/SKILL\.md\)/, 'links between skills stay relative');
+  const moved = [...start.matchAll(/\]\(([^)#\s]+)/g)].map((m) => m[1]).filter((href) => href.includes('node_modules/game-anything/'));
+  assert.ok(moved.length, 'package links are rewritten');
+  for (const href of moved) await lstat(path.join(folder, 'ga-start', href));
+
+  await writeFile(path.join(folder, 'ga-start/SKILL.md'), 'stale copy\n');
+  install(workspace, '--nanobot');
+  assert.equal(await read(folder, 'ga-start/SKILL.md'), start, 'reinstall refreshes its own copies');
+
+  const owned = path.join(folder, 'ga-domain');
+  await rm(owned, { recursive: true });
+  await mkdir(owned);
+  await writeFile(path.join(owned, 'SKILL.md'), 'mine\n');
+  assert.match(install(workspace, '--nanobot'), /kept existing skill: .*ga-domain/);
+  assert.equal(await read(owned, 'SKILL.md'), 'mine\n');
+});
+
+test('--codex with --nanobot installs one set of copies both hosts read', async (t) => {
+  const workspace = await temp(t);
+  const output = install(workspace, '--codex', '--nanobot');
+  assert.doesNotMatch(output, /linked /);
+  assert.equal((await lstat(path.join(workspace, '.agents/skills/ga-start'))).isSymbolicLink(), false);
+});

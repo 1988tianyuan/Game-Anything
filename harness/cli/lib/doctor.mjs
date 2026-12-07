@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, readdirSync, readFileSync, statSync } from 'node:fs';
+import { accessSync, constants, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,9 +27,23 @@ function readableFile(file) {
   }
 }
 
-function checkSkills(names, roots) {
-  const missing = names.filter((name) => !roots.some((root) => readableFile(path.join(root, name, 'SKILL.md'))));
-  return { ok: names.length > 0 && !missing.length, found: names.length - missing.length, missing, roots };
+// nanobot drops a skill whose real path leaves its skill folder, so installer links do not count for it.
+function insideRoot(root, file) {
+  try {
+    const inside = path.relative(realpathSync(root), realpathSync(file));
+    return !inside.startsWith('..') && !path.isAbsolute(inside);
+  } catch {
+    return false;
+  }
+}
+
+function checkSkills(names, roots, { contained = false } = {}) {
+  const usable = (root, name) => {
+    const file = path.join(root, name, 'SKILL.md');
+    return readableFile(file) && (!contained || insideRoot(root, file));
+  };
+  const missing = names.filter((name) => !roots.some((root) => usable(root, name)));
+  return { ok: names.length > 0 && !missing.length, found: names.length - missing.length, missing, roots, contained };
 }
 
 function checkGeminiManifest(root) {
@@ -92,6 +106,7 @@ export function skillInventory(cwd, home = os.homedir()) {
     cursor: checkSkills(names, [path.join(cwd, '.cursor', 'skills'), path.join(home, '.cursor', 'skills'), ...agentRoots]),
     opencode: checkSkills(names, [path.join(cwd, '.opencode', 'skills'), path.join(opencodeConfig, 'opencode', 'skills'), ...claudeRoots, ...agentRoots]),
     copilot: checkSkills(names, [path.join(cwd, '.github', 'skills'), path.join(copilotConfig, 'skills'), claudeRoots[0], ...agentRoots]),
+    nanobot: checkSkills(names, agentRoots, { contained: true }),
   };
   const adapters = {};
   for (const [host, files] of Object.entries(PROJECT_ADAPTERS)) {
@@ -106,7 +121,8 @@ export function skillInventory(cwd, home = os.homedir()) {
   }
   for (const [host, skill] of Object.entries(skills)) {
     const entryRoots = Object.hasOwn(PROJECT_ADAPTERS, host) ? skill.roots.slice(0, 2) : skill.roots;
-    skill.entry = entryRoots.map((root) => path.join(root, 'ga-start/SKILL.md')).find(readableFile) ?? null;
+    skill.entry = entryRoots.map((root) => path.join(root, 'ga-start/SKILL.md'))
+      .find((file) => readableFile(file) && (!skill.contained || insideRoot(path.dirname(path.dirname(file)), file))) ?? null;
     skill.workingEntry = Boolean(skill.entry && adapters[host]?.ok !== false);
   }
   return { source: { path: source, count: names.length }, skills, adapters };
@@ -128,6 +144,7 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
     cursor: checkHost('cursor-agent', cwd),
     opencode: checkHost('opencode', cwd),
     copilot: checkHost('copilot', cwd, { COPILOT_AUTO_UPDATE: 'false' }),
+    nanobot: checkHost('nanobot', cwd),
   };
   if (!hosts.cursor.installed) hosts.cursor = checkHost('agent', cwd);
   if (!hosts.cursor.installed) hosts.cursor = checkHost('cursor', cwd);
@@ -164,6 +181,7 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
     log(`  Installed skills: ${discovery.found}/${source.count} (${discovery.roots.join(', ')})`);
     if (!discovery.ok) {
       log(`  Missing: ${discovery.missing.join(', ') || 'source skills'}`);
+      if (discovery.contained) log('  nanobot ignores linked skills; it needs copies inside the skill folder.');
     }
     log(`  ga-start: ${discovery.workingEntry ? discovery.entry : 'entry unavailable'}`);
     const adapter = adapters[host];

@@ -298,6 +298,17 @@ cd "$workspace"
 
 </details>
 
+<details>
+<summary>nanobot</summary>
+
+```sh
+workspace=$(mktemp -d)
+bash scripts/install.sh "$workspace" --nanobot
+cd "$workspace"
+```
+
+</details>
+
 Open the workspace in your tool and say “Use `ga-start` to make a game about …”. In `OpenCode`, start the prompt with `/game-anything`. The installer puts `ga` and the skills in the workspace. The rest of this README uses `ga` as shorthand for `npx --no-install ga` there. [Host setup](integrations/HOSTS.md)
 
 For automated browser checks, run `npx --no-install playwright install chromium` in the workspace.
@@ -503,7 +514,7 @@ Here are the tools, components and sources credited in the project. See [Third-p
 <details>
 <summary>Tools and hosts</summary>
 
-Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Cursor · OpenCode · GitHub Copilot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
+Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Cursor · OpenCode · GitHub Copilot · nanobot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
 
 </details>
 

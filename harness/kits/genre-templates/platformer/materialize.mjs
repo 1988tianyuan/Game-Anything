@@ -1,10 +1,11 @@
 import { runTemplateBuildCommand } from '../registry.mjs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 import { compileRules } from './build-rules.mjs';
 import { chooseAction } from './agents/policy.mjs';
+import { publishDirectory } from '../_shared/publish-dir.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const sourceRepo = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -178,9 +179,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const staging = mkdtempSync(path.join(path.dirname(destination), '.ga-platformer-'));
     try {
       write(staging, files);
-      mkdirSync(destination);
-      try { renameSync(staging, destination); }
-      catch (error) { rmdirSync(destination); throw error; }
+      publishDirectory(staging, destination);
     } finally { rmSync(staging, { recursive: true, force: true }); }
     console.log(destination);
   }
