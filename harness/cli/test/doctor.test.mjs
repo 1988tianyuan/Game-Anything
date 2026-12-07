@@ -14,8 +14,7 @@ for (const host of HOSTS) {
     const root = mkdtempSync(path.join(os.tmpdir(), 'ga-doctor-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const cwd = path.join(root, 'workspace');
-    const home = path.join(root, 'profile');
-    const before = skillInventory(cwd, home).skills[host.id];
+    const before = skillInventory(cwd).skills[host.id];
     assert.deepEqual(before.instructions, { file: host.instructions, ok: false });
     assert.equal(before.found, 0);
 
@@ -24,12 +23,12 @@ for (const host of HOSTS) {
     for (const skill of readdirSync(path.join(repo, 'harness/skills'), { withFileTypes: true })) {
       if (skill.isDirectory()) cpSync(path.join(repo, 'harness/skills', skill.name), path.join(dest, skill.name), { recursive: true });
     }
-    const withoutInstructions = skillInventory(cwd, home);
+    const withoutInstructions = skillInventory(cwd);
     assert.equal(withoutInstructions.skills[host.id].ok, true);
     assert.equal(withoutInstructions.skills[host.id].workingEntry, false);
 
     writeFileSync(path.join(cwd, host.instructions), 'fixture\n');
-    const after = skillInventory(cwd, home);
+    const after = skillInventory(cwd);
     assert.equal(after.skills[host.id].workingEntry, true);
     assert.equal(after.skills[host.id].found, after.source.count);
     assert.deepEqual(after.source, withoutInstructions.source);
@@ -40,12 +39,11 @@ test('doctor counts nanobot skills only when they are copies inside the skill fo
   const root = mkdtempSync(path.join(os.tmpdir(), 'ga-doctor-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const cwd = path.join(root, 'workspace');
-  const home = path.join(root, 'profile');
   const dest = path.join(cwd, '.agents/skills');
   mkdirSync(dest, { recursive: true });
   const names = readdirSync(path.join(repo, 'harness/skills'), { withFileTypes: true }).filter((skill) => skill.isDirectory()).map((skill) => skill.name);
   for (const name of names) symlinkSync(path.join(repo, 'harness/skills', name), path.join(dest, name), 'dir');
-  const linked = skillInventory(cwd, home);
+  const linked = skillInventory(cwd);
   assert.equal(linked.skills.codex.ok, true);
   assert.equal(linked.skills.nanobot.found, 0);
   assert.equal(linked.skills.nanobot.workingEntry, false);
@@ -55,7 +53,7 @@ test('doctor counts nanobot skills only when they are copies inside the skill fo
     cpSync(path.join(repo, 'harness/skills', name), path.join(dest, name), { recursive: true });
   }
   writeFileSync(path.join(cwd, 'AGENTS.md'), 'fixture\n');
-  const copied = skillInventory(cwd, home);
+  const copied = skillInventory(cwd);
   assert.equal(copied.skills.nanobot.ok, true);
   assert.equal(copied.skills.nanobot.workingEntry, true);
 });

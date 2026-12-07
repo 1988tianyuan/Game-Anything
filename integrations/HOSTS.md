@@ -52,16 +52,15 @@ same `.codebuddy/skills` and `AGENTS.md` and can use the manual review flow.
 
 ## Add or change a host
 
-Each host is one entry in [hosts.json](../harness/cli/lib/hosts.json): the skill folder it reads, the
-folders `ga doctor` searches, its instructions file, its CLI commands, and whether it supports
-automated review and model calls. Every instructions file imports the shared
+Each host is one entry in [hosts.json](../harness/cli/lib/hosts.json): the workspace skill folder it
+reads, its instructions file, its CLI commands, and whether it supports automated review and model
+calls. Every instructions file imports the shared
 [instructions.md](instructions.md), which the installer writes as `AGENTS.md`. A new skill folder in
 `hosts.json` is installed automatically. A new review or model host also needs an adapter in
 `harness/cli/lib/session.mjs` or `harness/cli/lib/review-host.mjs`.
 
-After an edit, run `node scripts/sync-hosts.mjs`. It regenerates the Claude Code, Codex, CodeBuddy
-and Gemini plugin manifests at the repository root and the host tables on this page and in both
-READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.
+After an edit, run `node scripts/sync-hosts.mjs`. It regenerates the host tables on this page and in
+both READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.
 
 ## Show and review a Game-Anything build
 

@@ -363,7 +363,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 | 用途 | 去哪里看 |
 | --- | --- |
-| 编程工具 | 工作区指引、技能链接和各工具的插件清单。[工具适配](integrations/HOSTS.md) |
+| 编程工具 | 各编程工具共用的工作区说明和技能副本。[安装说明](integrations/HOSTS.md) |
 | 游戏引擎 | 引擎模板和网页导出方式。[网页导出约定](harness/kits/engine-templates/README.md) |
 | 训练平台 | 把客户端和运行器接到外部训练平台。[环境接入](harness/kits/schemas/game-api.md#local-protocol-and-clients) |
 | 游戏大厅 | 构建和部署大厅，也可以嵌入其他页面或接计数服务。[大厅部署](gamehub/README.md#static-release) |

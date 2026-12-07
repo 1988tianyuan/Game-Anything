@@ -1,36 +1,9 @@
 {
-  "package": {
-    "name": "game-anything",
-    "version": "0.1.1",
-    "description": "Turn any knowledge into a game. Use ga-start to choose a playable template, look and team, then approve the style and play a complete run.",
-    "shortDescription": "Turn any knowledge into a game",
-    "author": {
-      "name": "Game-Anything"
-    },
-    "homepage": null,
-    "license": "MIT",
-    "keywords": [
-      "game-design",
-      "game-production",
-      "reinforcement-learning",
-      "agent-skills",
-      "harness"
-    ],
-    "skills": "./harness/skills/",
-    "codexPrompts": [
-      "用 ga-start 做一款可玩的电路沙盒游戏",
-      "Use ga-start to make a fishing game where depth and bait change the catch"
-    ]
-  },
   "hosts": [
     {
       "id": "codex",
       "name": "Codex",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        "~/.agents/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "codex"
@@ -43,10 +16,6 @@
       "id": "claude",
       "name": "Claude Code",
       "skills": ".claude/skills",
-      "search": [
-        ".claude/skills",
-        "~/.claude/skills"
-      ],
       "instructions": "CLAUDE.md",
       "importLine": "@AGENTS.md",
       "cli": [
@@ -60,12 +29,6 @@
       "id": "workbuddy",
       "name": "WorkBuddy",
       "skills": ".codebuddy/skills",
-      "search": [
-        "${CODEBUDDY_PROJECT_CONFIG_DIR:-.codebuddy}/skills",
-        "~/.workbuddy-ai/skills",
-        "~/.codebuddy/skills",
-        "${WORKBUDDY_CONFIG_DIR|CODEBUDDY_CONFIG_DIR}/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "${GA_WORKBUDDY_BIN:-/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy}"
@@ -82,12 +45,6 @@
       "id": "gemini",
       "name": "Gemini CLI",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        ".gemini/skills",
-        "~/.agents/skills",
-        "${GEMINI_CLI_HOME:-~}/.gemini/skills"
-      ],
       "instructions": "GEMINI.md",
       "importLine": "@./AGENTS.md",
       "cli": [
@@ -100,12 +57,6 @@
       "id": "cursor",
       "name": "Cursor",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        ".cursor/skills",
-        "~/.agents/skills",
-        "~/.cursor/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "cursor-agent",
@@ -121,14 +72,6 @@
       "id": "opencode",
       "name": "OpenCode",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        ".opencode/skills",
-        ".claude/skills",
-        "~/.agents/skills",
-        "${XDG_CONFIG_HOME:-~/.config}/opencode/skills",
-        "~/.claude/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "opencode"
@@ -140,13 +83,6 @@
       "id": "copilot",
       "name": "GitHub Copilot",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        ".github/skills",
-        ".claude/skills",
-        "~/.agents/skills",
-        "${COPILOT_HOME:-~/.copilot}/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "copilot"
@@ -161,10 +97,6 @@
       "id": "nanobot",
       "name": "nanobot",
       "skills": ".agents/skills",
-      "search": [
-        ".agents/skills",
-        "~/.agents/skills"
-      ],
       "instructions": "AGENTS.md",
       "cli": [
         "nanobot"

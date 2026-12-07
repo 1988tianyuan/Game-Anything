@@ -363,7 +363,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 
 | Area | Where to go |
 | --- | --- |
-| Coding workspaces | Workspace instructions, skill links and native manifest configuration. [Host adapters](integrations/HOSTS.md) |
+| Coding workspaces | Workspace instructions and skill copies for every supported coding agent. [Host setup](integrations/HOSTS.md) |
 | Browser engines | Engine templates and separate web export routes. [Web export contract](harness/kits/engine-templates/README.md) |
 | Agent runners | Client and runner setup for an external training host. [Environment integration](harness/kits/schemas/game-api.md#local-protocol-and-clients) |
 | Catalogue hosting | Build the gallery, deploy isolated games and configure optional embedding and counters. [GameHub deployment](gamehub/README.md#static-release) |

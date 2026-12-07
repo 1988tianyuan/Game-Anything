@@ -1,12 +1,9 @@
 // The coding agents Game-Anything supports, from hosts.json beside this file.
-// ga doctor, review sessions, model hosts, plugin manifests and the host tables in the docs read this list.
+// The installer, ga doctor, review sessions, model hosts and the host tables in the docs read this list.
 import { readFileSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 const registry = JSON.parse(readFileSync(new URL('./hosts.json', import.meta.url), 'utf8'));
 
-export const PACKAGE = Object.freeze(registry.package);
 export const HOSTS = Object.freeze(registry.hosts.map((entry) => Object.freeze(entry)));
 /** Hosts with a session adapter that starts an independent review itself (`ga session --run`). */
 export const REVIEW_HOSTS = Object.freeze(HOSTS.filter((entry) => entry.review).map((entry) => entry.id));
@@ -35,12 +32,6 @@ export function expand(spec, env = process.env) {
     return value ?? '';
   });
   return missing ? null : text;
-}
-
-/** Folders the host searches for skills, in its own order: `~` is the home folder, other paths start at cwd. */
-export function skillRoots(entry, { cwd = process.cwd(), home = os.homedir(), env = process.env } = {}) {
-  return entry.search.map((spec) => expand(spec, env)).filter((text) => text !== null)
-    .map((text) => text === '~' || text.startsWith('~/') ? path.join(home, text.slice(1)) : path.resolve(cwd, text));
 }
 
 /** Commands to try for the host's CLI, in order. */

@@ -1,13 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, readdirSync, realpathSync, statSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { artLines } from './assets.mjs';
 import { engineInventory, reportEngines } from './doctor-engines.mjs';
 import { describeImageHost, isModelHost } from './review-host.mjs';
 import { loadPackage, UsageError } from './runtime.mjs';
-import { HOSTS, skillRoots, hostCommands } from './hosts.mjs';
+import { HOSTS, hostCommands } from './hosts.mjs';
 import { hostLogin } from './session.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -31,13 +30,14 @@ function insideRoot(root, file) {
   }
 }
 
-function checkSkills(names, roots, { contained = false } = {}) {
-  const usable = (root, name) => {
+function checkSkills(names, root, { contained = false } = {}) {
+  const usable = (name) => {
     const file = path.join(root, name, 'SKILL.md');
     return readableFile(file) && (!contained || insideRoot(root, file));
   };
-  const missing = names.filter((name) => !roots.some((root) => usable(root, name)));
-  return { ok: names.length > 0 && !missing.length, found: names.length - missing.length, missing, roots, contained };
+  const missing = names.filter((name) => !usable(name));
+  return { ok: names.length > 0 && !missing.length, found: names.length - missing.length, missing, root, contained,
+    hasStart: usable('ga-start') };
 }
 
 function probe(bin, args, cwd, env) {
@@ -69,17 +69,15 @@ async function checkBrowser(manifest) {
 }
 
 /** Inspect, for each host, the skills it can load and its instructions file in a workspace. */
-export function skillInventory(cwd, home = os.homedir()) {
+export function skillInventory(cwd) {
   const source = path.join(REPO, 'harness/skills');
   const names = readdirSync(source).filter((name) => readableFile(path.join(source, name, 'SKILL.md'))).sort();
   const skills = {};
   for (const entry of HOSTS) {
-    const roots = skillRoots(entry, { cwd, home });
-    const skill = skills[entry.id] = checkSkills(names, roots, { contained: Boolean(entry.ignoresLinks) });
+    const root = path.join(cwd, entry.skills);
+    const skill = skills[entry.id] = checkSkills(names, root, { contained: Boolean(entry.ignoresLinks) });
     skill.instructions = { file: entry.instructions, ok: readableFile(path.join(cwd, entry.instructions)) };
-    skill.entry = roots.map((root) => path.join(root, 'ga-start/SKILL.md'))
-      .find((file) => readableFile(file) && (!skill.contained || insideRoot(path.dirname(path.dirname(file)), file))) ?? null;
-    skill.workingEntry = Boolean(skill.entry && skill.instructions.ok);
+    skill.workingEntry = skill.hasStart && skill.instructions.ok;
   }
   return { source: { path: source, count: names.length }, skills };
 }
@@ -127,12 +125,11 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
     if (status.login === 'logged-out') log(`  Fix: run ${entry.login} if you use this host.`);
     if (entry.loginNote && status.version) log(`  ${entry.loginNote}`);
     const discovery = skills[host];
-    log(`  Installed skills: ${discovery.found}/${source.count} (${discovery.roots.join(', ')})`);
+    log(`  Installed skills: ${discovery.found}/${source.count} (${discovery.root})`);
     if (!discovery.ok) {
       log(`  Missing: ${discovery.missing.join(', ') || 'source skills'}`);
       if (discovery.contained) log(`  ${entry.name} ignores linked skills; it needs copies inside the skill folder.`);
     }
-    log(`  ga-start: ${discovery.workingEntry ? discovery.entry : 'entry unavailable'}`);
     log(`  Instructions: ${discovery.instructions.file} ${discovery.instructions.ok ? 'present' : 'missing'}`);
     if (!discovery.ok || !discovery.instructions.ok) log('  Fix: run bash node_modules/game-anything/scripts/install.sh .');
   }

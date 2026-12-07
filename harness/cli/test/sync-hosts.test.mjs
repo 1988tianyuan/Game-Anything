@@ -15,47 +15,27 @@ function sync(dir, ...args) {
   return run;
 }
 
-test('generated host files match hosts.json and the package version', () => {
+test('the host tables match hosts.json', () => {
   const run = sync(root, '--check');
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.stderr, '');
 });
 
-test('check detects a hand edit without replacing it, and generation repairs it', (t) => {
+test('check reports a hand edit to a host table without replacing it, and generation repairs it', (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'ga-host-drift-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const item of [script, 'package.json', 'harness/cli/lib/hosts.json', 'integrations', '.claude-plugin', '.codebuddy-plugin',
-    '.codex-plugin', 'gemini-extension.json', 'README.md', 'README_zh.md']) {
-    cpSync(path.join(root, item), path.join(dir, item), { recursive: true });
-  }
-  const manifest = path.join(dir, '.codebuddy-plugin/plugin.json');
-  const edit = JSON.parse(readFileSync(manifest, 'utf8'));
-  edit.description = 'A manual edit';
-  const edited = JSON.stringify(edit, null, 2) + '\n';
-  writeFileSync(manifest, edited);
-
-  const check = sync(dir, '--check');
-  assert.equal(check.status, 1, check.stderr);
-  assert.match(check.stderr, /Host file drift: \.codebuddy-plugin\/plugin\.json/u);
-  assert.equal(readFileSync(manifest, 'utf8'), edited);
-
-  const regenerate = sync(dir);
-  assert.equal(regenerate.status, 0, regenerate.stderr);
-  assert.equal(sync(dir, '--check').status, 0);
-});
-
-test('a hand edit to a generated host table is drift', (t) => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'ga-host-drift-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const item of [script, 'package.json', 'harness/cli/lib/hosts.json', 'integrations', '.claude-plugin', '.codebuddy-plugin',
-    '.codex-plugin', 'gemini-extension.json', 'README.md', 'README_zh.md']) {
+  for (const item of [script, 'harness/cli/lib/hosts.json', 'integrations', 'README.md', 'README_zh.md']) {
     cpSync(path.join(root, item), path.join(dir, item), { recursive: true });
   }
   const readme = path.join(dir, 'README_zh.md');
-  writeFileSync(readme, readFileSync(readme, 'utf8').replace('| nanobot | — | — |', '| nanobot | ✓ | — |'));
+  const edited = readFileSync(readme, 'utf8').replace('| nanobot | — | — |', '| nanobot | ✓ | — |');
+  writeFileSync(readme, edited);
   const check = sync(dir, '--check');
   assert.equal(check.status, 1);
-  assert.match(check.stderr, /Host file drift: README_zh\.md/u);
+  assert.match(check.stderr, /Host table drift: README_zh\.md/u);
+  assert.equal(readFileSync(readme, 'utf8'), edited);
+  assert.equal(sync(dir).status, 0);
+  assert.equal(sync(dir, '--check').status, 0);
 });
 
 test('every review host has a session adapter and every model host an image adapter', async () => {

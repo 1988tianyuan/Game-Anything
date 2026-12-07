@@ -45,10 +45,6 @@
     "{README_zh,CONTRIBUTING,CHANGELOG,SECURITY,THIRD_PARTY_NOTICES}.md",
     "CITATION.cff",
     "site.json",
-    ".claude-plugin",
-    ".codebuddy-plugin",
-    ".codex-plugin",
-    "gemini-extension.json",
     ".github/ISSUE_TEMPLATE",
     ".github/{pull_request_template.md,gitleaks-games.toml,verify-games.mjs}"
   ],

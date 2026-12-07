@@ -225,19 +225,19 @@ test('reused vendor code needs metadata, source, licence and any declared notice
 });
 
 test('generation provider readiness and repository skill count are distinct from host discovery', (t) => {
-  const home = scratch(t), cwd = scratch(t);
+  const cwd = scratch(t);
   assert.equal(generationReadiness({}).cli.ok, false);
   const gen = generationReadiness({ OPENAI_API_KEY: 'synthetic-test-key' });
   assert.equal(gen.cli.ok, true);
   assert.equal(gen.host.status, 'unknown');
   assert.doesNotMatch(JSON.stringify(gen), /synthetic-test-key/);
-  const before = skillInventory(cwd, home);
+  const before = skillInventory(cwd);
   assert.ok(before.source.count > 0);
   assert.equal(before.skills.codex.found, 0);
   const skill = path.join(cwd, '.agents', 'skills', 'ga-blind-playtest');
   mkdirSync(skill, { recursive: true });
   writeFileSync(path.join(skill, 'SKILL.md'), 'fixture');
-  const after = skillInventory(cwd, home);
+  const after = skillInventory(cwd);
   assert.deepEqual(after.source, before.source);
   assert.equal(after.skills.codex.found, 1);
 });

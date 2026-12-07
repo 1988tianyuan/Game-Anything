@@ -4,7 +4,7 @@
 
 ## 中文
 
-维护工具接入时，请在[工具清单](harness/cli/lib/hosts.json)里改对应条目，共用的工作区说明在[这里](integrations/instructions.md)，然后重新生成插件清单和工具表。[生成命令](integrations/HOSTS.md#add-or-change-a-host)
+维护工具接入时，请在[工具清单](harness/cli/lib/hosts.json)里改对应条目，共用的工作区说明在[这里](integrations/instructions.md)，然后重新生成工具表。[生成命令](integrations/HOSTS.md#add-or-change-a-host)
 
 欢迎提交一款能在浏览器打开的原创游戏，也欢迎从一句翻译、一件素材或一次复现开始。以下命令在仓库根目录运行。首次运行请按本地准备说明安装依赖和测试浏览器。 [本地准备](#本地准备)
 
@@ -53,8 +53,8 @@ CI 扫描投稿中的密钥，并在断开外网的隔离容器里运行游戏�
 ## English
 
 For host integrations, edit the host's entry in the [host list](harness/cli/lib/hosts.json) or the
-[shared workspace instructions](integrations/instructions.md). Regenerate the plugin manifests and
-host tables as described in [Host entries](integrations/HOSTS.md#add-or-change-a-host).
+[shared workspace instructions](integrations/instructions.md). Regenerate the host tables as
+described in [Host entries](integrations/HOSTS.md#add-or-change-a-host).
 
 Submit an original game people can open in a browser, or start with a line of text, one asset, or one replay. Run these commands from the repository root. Follow the local setup steps to install dependencies and the test browser. [Local setup](#local-setup)
 

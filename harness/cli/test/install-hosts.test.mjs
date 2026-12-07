@@ -66,8 +66,6 @@ test('one install serves every host from the packed package', async (t) => {
   const prompt = await read(workspace, 'AGENTS.md');
   assert.ok(prompt.includes(entry));
   assert.ok(prompt.includes(notes));
-  const manifest = await readJSON(pkg, 'gemini-extension.json');
-  assert.equal(prompt, await read(pkg, manifest.contextFileName));
 
   const start = await read(workspace, '.agents/skills/ga-start/SKILL.md');
   assert.match(start, /\]\(\.\.\/game-anything\/SKILL\.md\)/, 'links between skills stay relative');
@@ -112,18 +110,6 @@ test('the installer takes no host flag', () => {
   const run = spawnSync('bash', ['scripts/install.sh', path.join(os.tmpdir(), 'ga-unused'), '--codex'], { cwd: root, encoding: 'utf8' });
   assert.equal(run.status, 2);
   assert.match(run.stderr, /installs for every supported coding agent/);
-});
-
-test('native plugin manifests and the nested context point to the shared entry', async () => {
-  for (const host of ['codex', 'claude', 'codebuddy']) {
-    const manifest = await readJSON(root, `.${host}-plugin/plugin.json`);
-    const entries = [manifest.skills].flat();
-    assert.match(manifest.description, /ga-start/);
-    assert.ok(entries.some((dir) => path.join(dir, 'ga-start/SKILL.md') === entry));
-    for (const dir of entries) assert.ok((await readdir(path.join(root, dir))).length);
-  }
-  const gemini = await readJSON(root, 'gemini-extension.json');
-  assert.match(await read(root, gemini.contextFileName), /harness\/skills\/ga-start\/SKILL\.md/);
 });
 
 test('preserves instructions and skill paths owned by the workspace', async (t) => {
