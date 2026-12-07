@@ -328,6 +328,7 @@ fresh session in the same host, then import it with `ga session <kind> <game> --
 - [Domain sourcing](skills/ga-domain/SKILL.md) ties rules and their limits to the decisions they change.
 - [Build](skills/ga-build/SKILL.md) and [environment](skills/ga-environment/SKILL.md) define the browser and headless interfaces.
 - [Production](skills/ga-production/SKILL.md) keeps playable milestones easy to resume.
+- [Mods](skills/ga-mod/SKILL.md) builds a challenge into a game the player already owns, or into a mod they already use.
 - Use [art direction](skills/ga-art-direction/SKILL.md), [onboarding](skills/ga-ux-flow/SKILL.md), [narrative](skills/ga-narrative/SKILL.md), [audio](skills/ga-audio/SKILL.md) and [level design](skills/ga-level-design/SKILL.md) when the build needs that craft.
 - [Art polish](skills/ga-art-polish/SKILL.md), [art review](skills/ga-art-review/SKILL.md),
   [requirements review](skills/ga-review/SKILL.md) and [first play](skills/ga-blind-playtest/SKILL.md) have evidence rubrics.

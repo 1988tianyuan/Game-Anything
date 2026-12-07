@@ -352,6 +352,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | `ga pack <dir>` | 商店封面。加 `--gif` 可做实机片段。 |
 | `ga publish <dir>` | 游戏满足发布条件时，写入目录登记。 |
 | `ga hub --root .` | 本地游戏大厅。 |
+| `ga mod init\|remix <dir>` | 给你已有的游戏做一个 Mod 或存档，或把挑战加进你在用的 Mod。用 `ga mod verify` 检查。 |
 
 <details>
 <summary>智能体、评审和维护命令</summary>

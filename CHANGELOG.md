@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ga mod` turns a learning request into a mod, world or content pack for a game the player already owns, or adds the challenge to a mod they already use. Packages are deterministic ZIPs with an install guide; `ga mod verify` reports `not_run` until a run in the real game is recorded for those exact bytes. GameHub lists every challenge and offers a download only for verified releases.
+
 ## 0.1.1 (2026-12-06)
 
 - Create original browser games whose domain rules drive both ordinary play and headless agent training. Play and training share rules, seeds and rewards.

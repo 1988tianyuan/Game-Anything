@@ -352,6 +352,7 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 | `ga pack <dir>` | Store covers and, with `--gif`, a gameplay clip. |
 | `ga publish <dir>` | A registry entry when the game's release checks pass. |
 | `ga hub --root .` | A local GameHub catalogue. |
+| `ga mod init\|remix <dir>` | A mod or world for a game you already own, or a challenge added to a mod you use. Check it with `ga mod verify`. |
 
 <details>
 <summary>Agent, review and maintenance commands</summary>
