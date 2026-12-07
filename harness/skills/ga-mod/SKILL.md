@@ -100,4 +100,4 @@ because the content checks passed.
 Builds stay on the user's computer. GameHub lists every challenge under "Learn inside games you
 already play"; a download appears only through a release folder `mod-releases/<release-id>/`
 (release.json, player.zip, INSTALL.md, host-check.json, listed in `mod-releases/index.json`), and
-only when every in-game step passed for that ZIP. That is a pull request the owner reviews.
+only when every in-game step passed for that ZIP.
