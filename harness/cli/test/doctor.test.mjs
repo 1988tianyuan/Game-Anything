@@ -5,17 +5,14 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { skillInventory } from '../lib/doctor.mjs';
+import { HOSTS, INSTRUCTIONS_FILE, instructionsText } from '../lib/hosts.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
-const adapters = [
-  ['gemini', '.gemini/skills', 'GEMINI.md', 'GEMINI.md'],
-  ['cursor', '.cursor/skills', 'game-anything.mdc', '.cursor/rules/game-anything.mdc'],
-  ['opencode', '.opencode/skills', 'game-anything.md', '.opencode/commands/game-anything.md'],
-  ['copilot', '.github/skills', 'copilot-instructions.md', '.github/copilot-instructions.md'],
-];
+const adapters = HOSTS.filter((host) => host.instructions?.required)
+  .map((host) => [host.id, host.skills.dir, host, host.instructions.path]);
 
-for (const [host, skillRoot, template, workspaceFile] of adapters) {
+for (const [host, skillRoot, entryHost, workspaceFile] of adapters) {
   test(`doctor detects the ${host} workspace entry and shared skills`, (t) => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'ga-doctor-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -34,13 +31,13 @@ for (const [host, skillRoot, template, workspaceFile] of adapters) {
     }
     const entry = path.join(cwd, workspaceFile);
     mkdirSync(path.dirname(entry), { recursive: true });
-    cpSync(path.join(repo, 'integrations/templates', template), entry);
+    writeFileSync(entry, instructionsText(entryHost));
     if (host === 'gemini') {
       const packageRoot = path.join(cwd, 'node_modules', 'game-anything');
       mkdirSync(packageRoot, { recursive: true });
       cpSync(path.join(repo, 'gemini-extension.json'), path.join(packageRoot, 'gemini-extension.json'));
       assert.equal(skillInventory(cwd, home).adapters.gemini.ok, false);
-      const contextFile = path.join('integrations/templates', template);
+      const contextFile = INSTRUCTIONS_FILE;
       const contextDest = path.join(packageRoot, contextFile);
       mkdirSync(path.dirname(contextDest), { recursive: true });
       cpSync(path.join(repo, contextFile), contextDest);

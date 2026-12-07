@@ -1,23 +1,18 @@
 #!/usr/bin/env bash
 # Install Game-Anything into a workspace for one or more coding agents.
-#   scripts/install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot] [--nanobot]
-# Every host uses the same release package and project-scoped skills.
+#   scripts/install.sh <workspace> [--archive <tarball>] [--<host> ...]
+# Hosts are listed in integrations/hosts.json (for example --codex, --claude, --nanobot).
+# Every host uses the same release package; scripts/install-hosts.mjs adds its skills and instructions.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-WS="${1:?usage: install.sh <workspace> [--archive <tarball>] [--codex] [--claude] [--workbuddy] [--gemini] [--cursor] [--opencode] [--copilot] [--nanobot]}"; shift
+WS="${1:?usage: install.sh <workspace> [--archive <tarball>] [--<host> ...]}"; shift
 
 source_archive=""
 if [ "${1:-}" = --archive ]; then
   source_archive="${2:?--archive needs a local package tarball}"
   shift 2
 fi
-
-for host in "$@"; do
-  case "$host" in
-    --codex|--claude|--workbuddy|--gemini|--cursor|--opencode|--copilot|--nanobot) ;;
-    *) echo "unknown host $host" >&2; exit 2 ;;
-  esac
-done
+node "$REPO/scripts/install-hosts.mjs" --check "$@"
 
 mkdir -p -- "$WS"
 WS="$(cd -- "$WS" && pwd -P)"
@@ -53,68 +48,5 @@ if [ -n "$source_archive" ] || [ "$REPO" != "$PACKAGE" ] ||
   npm install --prefix "$WS" --ignore-scripts --no-audit --no-fund "$archive"
 fi
 
-link_skills() {
-  local dest="$WS/$1" file name skill
-  if [ -L "$dest" ] || [ -L "$(dirname "$dest")" ]; then
-    echo "kept existing skill directory: $dest"
-    return
-  fi
-  mkdir -p "$dest"
-  for file in "$PACKAGE"/harness/skills/*/SKILL.md; do
-    [ -f "$file" ] || continue
-    skill="${file%/SKILL.md}"
-    name="${skill##*/}"
-    if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then
-      echo "kept existing skill: $dest/$name"
-    else
-      ln -s "../../node_modules/game-anything/${skill#"$PACKAGE"/}" "$dest/$name"
-      echo "linked $dest/$name"
-    fi
-  done
-}
-
-# nanobot reads .agents/skills but drops any skill whose real path leaves that folder, so it needs copies.
-copy_skills() {
-  local dest="$WS/$1"
-  if [ -L "$dest" ] || [ -L "$(dirname "$dest")" ]; then
-    echo "kept existing skill directory: $dest"
-    return
-  fi
-  node "$PACKAGE/scripts/copy-skills.mjs" "$PACKAGE" "$dest"
-}
-
-copy_adapter() {
-  local source="$1" relative="${2:-$1}" dest parent
-  dest="$WS/$relative"
-  parent="$(dirname "$relative")"
-  while [ "$parent" != "." ]; do
-    if [ -L "$WS/$parent" ]; then
-      echo "kept existing adapter directory: $WS/$parent"
-      return
-    fi
-    parent="$(dirname "$parent")"
-  done
-  if [ -e "$dest" ] || [ -L "$dest" ]; then
-    echo "kept existing instructions: $dest (Game-Anything entry: ga-start)"
-    return
-  fi
-  mkdir -p "$(dirname "$dest")"
-  cp "$PACKAGE/$source" "$dest"
-  echo "wrote $dest"
-}
-
-copy_adapter integrations/templates/AGENTS.md AGENTS.md
-for host in "$@"; do
-  case "$host" in
-    # Codex reads the nanobot copies too, so one install serves both.
-    --codex) case " $* " in *" --nanobot "*) ;; *) link_skills .agents/skills ;; esac ;;
-    --nanobot) copy_skills .agents/skills ;;
-    --claude) link_skills .claude/skills; copy_adapter integrations/templates/CLAUDE.md CLAUDE.md ;;
-    --workbuddy) link_skills .codebuddy/skills; copy_adapter integrations/templates/CODEBUDDY.md CODEBUDDY.md ;;
-    --gemini) link_skills .gemini/skills; copy_adapter integrations/templates/GEMINI.md GEMINI.md ;;
-    --cursor) link_skills .cursor/skills; copy_adapter integrations/templates/game-anything.mdc .cursor/rules/game-anything.mdc ;;
-    --opencode) link_skills .opencode/skills; copy_adapter integrations/templates/game-anything.md .opencode/commands/game-anything.md ;;
-    --copilot) link_skills .github/skills; copy_adapter integrations/templates/copilot-instructions.md .github/copilot-instructions.md ;;
-  esac
-done
+node "$PACKAGE/scripts/install-hosts.mjs" "$WS" "$@"
 echo "ready: open $WS in your agent and describe the game in one sentence (entry: ga-start)"

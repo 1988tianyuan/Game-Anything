@@ -655,7 +655,8 @@ async function main() {
     if (!SESSION_HOSTS.includes(host) && !isCommandHost(host)) throw new UsageError(`unknown review host ${host} (use ${SESSION_HOSTS.join(', ')})`);
     requireTrustedSessionPackage(args);
     if (args.run && host === 'manual') {
-      throw new UsageError('--run requires --host codex, claude, workbuddy or command');
+      const runnable = SESSION_HOSTS.filter((name) => name !== 'manual');
+      throw new UsageError(`--run requires --host ${runnable.slice(0, -1).join(', ')} or ${runnable.at(-1)}`);
     }
     const ctx = { pkg: target, repo: REPO, builder: args.builder || 'builder session' };
     let preview;

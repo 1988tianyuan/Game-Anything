@@ -5,19 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { HOSTS } from '../lib/hosts.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const entry = 'harness/skills/ga-start/SKILL.md';
 const notes = 'integrations/HOSTS.md';
-const layouts = [
-  ['codex', '.agents', 'AGENTS.md'],
-  ['claude', '.claude', 'CLAUDE.md'],
-  ['workbuddy', '.codebuddy', 'CODEBUDDY.md'],
-  ['gemini', '.gemini', 'GEMINI.md'],
-  ['cursor', '.cursor', '.cursor/rules/game-anything.mdc'],
-  ['opencode', '.opencode', '.opencode/commands/game-anything.md'],
-  ['copilot', '.github', '.github/copilot-instructions.md'],
-];
+// Hosts that link skills; hosts that copy them have their own test below.
+const layouts = HOSTS.filter((host) => !host.skills.copy)
+  .map((host) => [host.id, host.skills.dir.split('/')[0], host.instructions?.path ?? 'AGENTS.md']);
 
 const read = (dir, file) => readFile(path.join(dir, file), 'utf8');
 const readJSON = async (dir, file) => JSON.parse(await read(dir, file));
@@ -58,8 +53,8 @@ for (const [host, hostDir, instructions] of layouts) {
       assert.equal(await realpath(path.join(workspace, hostDir, 'skills', name, 'SKILL.md')),
         await realpath(path.join(pkg, target)));
     }
-    for (const [other, dir] of layouts) {
-      if (other !== host) await assert.rejects(lstat(path.join(workspace, dir)), { code: 'ENOENT' });
+    for (const [, dir] of layouts) {
+      if (dir !== hostDir) await assert.rejects(lstat(path.join(workspace, dir)), { code: 'ENOENT' });
     }
     for (const file of new Set(['AGENTS.md', instructions])) {
       const prompt = await read(workspace, file);

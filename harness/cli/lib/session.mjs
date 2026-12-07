@@ -13,11 +13,14 @@ import { importBlindPack, packageBytes, packageJSON, playableIdentity } from './
 import { verificationDigest } from './registry.mjs';
 import { visualEvidenceProblems } from './art.mjs';
 import { adapterEnvironment, isCommandHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
+import { findHost, hostCommands, REVIEW_HOSTS } from './hosts.mjs';
 
-export const WORKBUDDY_BIN = process.env.GA_WORKBUDDY_BIN || '/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy';
+export const WORKBUDDY_BIN = hostCommands(findHost('workbuddy'))[0];
+export const WORKBUDDY_ENV = findHost('workbuddy').cliEnv;
 /** Hosts that can run a full review session. `command` runs GA_AGENT_COMMAND with the prompt as its last argument. */
-export const SESSION_HOSTS = Object.freeze(['codex', 'claude', 'workbuddy', 'command', 'manual']);
-export const WORKBUDDY_ENV = { CODEBUDDY_FORCE_LITE_WB_BUNDLE: '1' };
+export const SESSION_HOSTS = Object.freeze([...REVIEW_HOSTS, 'command', 'manual']);
+/** Agent hosts with an adapter in sessionCommand below. */
+export const SESSION_ADAPTERS = Object.freeze(['codex', 'claude', 'workbuddy']);
 
 export function requireTrustedSessionPackage(args) {
   if (args.run && args['trusted-package'] !== true) {

@@ -4,9 +4,10 @@ import { execFile, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { MODEL_HOSTS } from './hosts.mjs';
 
 /** Hosts that can look at images without tools. `command` runs the person's own CLI from GA_REVIEW_COMMAND. */
-export const IMAGE_HOSTS = Object.freeze(['codex', 'claude', 'command']);
+export const IMAGE_HOSTS = Object.freeze([...MODEL_HOSTS, 'command']);
 
 const MODEL_OUTPUT_LIMIT = 4 * 1024 * 1024;
 const BASE_ENV = /^(?:PATH|HOME|USER|LOGNAME|SHELL|LANG|LANGUAGE|LC_[A-Z_]+|TERM|TMPDIR|TMP|TEMP|SYSTEMROOT|PATHEXT)$/i;

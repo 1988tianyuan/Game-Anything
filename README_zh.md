@@ -219,10 +219,7 @@ node harness/cli/ga.mjs --help
 
 ### 装进你的工作区
 
-在仓库根目录展开你用的工具，运行里面的命令。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
-
-<details>
-<summary>Codex</summary>
+在仓库根目录运行安装脚本，参数换成你用的工具。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
 
 ```sh
 workspace=$(mktemp -d)
@@ -230,84 +227,20 @@ bash scripts/install.sh "$workspace" --codex
 cd "$workspace"
 ```
 
-</details>
+<!-- hosts:readme -->
+| 工具 | 参数 | 自动评审 | 模型裁判 |
+| --- | --- | --- | --- |
+| Codex | `--codex` | ✓ | ✓ |
+| Claude Code | `--claude` | ✓ | ✓ |
+| WorkBuddy | `--workbuddy` | ✓ | — |
+| Gemini CLI | `--gemini` | — | — |
+| Cursor | `--cursor` | — | — |
+| OpenCode | `--opencode` | — | — |
+| GitHub Copilot | `--copilot` | — | — |
+| nanobot | `--nanobot` | — | — |
+<!-- /hosts:readme -->
 
-<details>
-<summary>Claude Code</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --claude
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>WorkBuddy</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --workbuddy
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>Gemini CLI</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --gemini
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>Cursor</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --cursor
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>OpenCode</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --opencode
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>GitHub Copilot</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --copilot
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>nanobot</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --nanobot
-cd "$workspace"
-```
-
-</details>
+要装给多个工具，就同时写多个参数。Windows 上请在 Git Bash 或 WSL 里运行。每个工具都能做游戏；有「自动评审」的，`ga session --run` 会直接在里面启动独立评审；「模型裁判」可以担任首看测试和视觉评审。
 
 回到编程工具，打开工作区，说「用 `ga-start` 做一款关于……的游戏」。用 `OpenCode` 时，在句首加 `/game-anything`。安装脚本会把 `ga` 和技能装进工作区。下文里的 `ga` 是在该工作区运行 `npx --no-install ga` 的简写。[各工具的安装说明](integrations/HOSTS.md)
 

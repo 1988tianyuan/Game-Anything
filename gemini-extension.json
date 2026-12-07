@@ -2,5 +2,5 @@
   "name": "game-anything",
   "version": "0.1.1",
   "description": "Turn any knowledge into a game. Use ga-start to choose a playable template, look and team, then approve the style and play a complete run.",
-  "contextFileName": "integrations/templates/GEMINI.md"
+  "contextFileName": "integrations/instructions.md"
 }

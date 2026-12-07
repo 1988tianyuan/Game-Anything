@@ -219,10 +219,7 @@ From this checkout, substitute `node harness/cli/ga.mjs` for `ga` to use the CLI
 
 ### Install into Your Coding Workspace
 
-From the checkout root, open the block for your tool and run it. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
-
-<details>
-<summary>Codex</summary>
+From the checkout root, run the installer with the flag for your tool. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
 
 ```sh
 workspace=$(mktemp -d)
@@ -230,84 +227,20 @@ bash scripts/install.sh "$workspace" --codex
 cd "$workspace"
 ```
 
-</details>
+<!-- hosts:readme -->
+| Tool | Flag | Automated review | Model host |
+| --- | --- | --- | --- |
+| Codex | `--codex` | ✓ | ✓ |
+| Claude Code | `--claude` | ✓ | ✓ |
+| WorkBuddy | `--workbuddy` | ✓ | — |
+| Gemini CLI | `--gemini` | — | — |
+| Cursor | `--cursor` | — | — |
+| OpenCode | `--opencode` | — | — |
+| GitHub Copilot | `--copilot` | — | — |
+| nanobot | `--nanobot` | — | — |
+<!-- /hosts:readme -->
 
-<details>
-<summary>Claude Code</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --claude
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>WorkBuddy</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --workbuddy
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>Gemini CLI</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --gemini
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>Cursor</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --cursor
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>OpenCode</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --opencode
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>GitHub Copilot</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --copilot
-cd "$workspace"
-```
-
-</details>
-
-<details>
-<summary>nanobot</summary>
-
-```sh
-workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --nanobot
-cd "$workspace"
-```
-
-</details>
+Pass several flags to install for several tools. On Windows, run it from Git Bash or WSL. Every tool can build games; with automated review, `ga session --run` starts the independent reviewer there, and a model host can serve as the first-look and visual judge.
 
 Open the workspace in your tool and say “Use `ga-start` to make a game about …”. In `OpenCode`, start the prompt with `/game-anything`. The installer puts `ga` and the skills in the workspace. The rest of this README uses `ga` as shorthand for `npx --no-install ga` there. [Host setup](integrations/HOSTS.md)
 

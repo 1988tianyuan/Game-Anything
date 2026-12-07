@@ -29,42 +29,62 @@ npx ga doctor
 ```
 
 Open that folder as a workspace in your agent. The installer preserves existing instructions.
+Pass several flags to install for several tools. On Windows, run the installer from Git Bash or WSL.
 Describe your game in one sentence. If you set `PLAYWRIGHT_BROWSERS_PATH`, use the same setting
 for installation and checks.
 
-| Tool | Flag | How to start |
-| --- | --- | --- |
-| Codex | `--codex` | Open the folder in the app or run `codex` there. |
-| WorkBuddy | `--workbuddy` | Open the local folder in the WorkBuddy desktop app. Check sign-in there. |
-| Claude Code | `--claude` | Run `claude` in the folder. |
-| Gemini CLI | `--gemini` | Run `gemini` and trust the workspace. |
-| Cursor | `--cursor` | Open the folder and start an Agent session. |
-| OpenCode | `--opencode` | Run `opencode` and describe the game in chat. `/game-anything` also opens the workflow. |
-| GitHub Copilot | `--copilot` | Open the workspace as a Git repo in a Copilot client that reads project skills. |
-| nanobot | `--nanobot` | Open the folder as the nanobot project. nanobot skips linked skills, so this flag copies them into `.agents/skills`; Codex reads the same copies. Rerun it after an upgrade to refresh them. |
+Every tool can build games. **Automated review** means `ga session --run` starts the independent
+reviewer in that tool; the others use the manual review below. **Model host** means first-look,
+visual judge, arena and evolution can call that tool as a model.
+
+<!-- hosts:support -->
+| Tool | Flag | Skills folder | Instructions file | Plugin manifest | Automated review | Model host |
+| --- | --- | --- | --- | --- | --- | --- |
+| Codex | `--codex` | `.agents/skills` | `AGENTS.md` | `.codex-plugin/plugin.json` | ✓ | ✓ |
+| Claude Code | `--claude` | `.claude/skills` | `AGENTS.md`, `CLAUDE.md` | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | ✓ | ✓ |
+| WorkBuddy | `--workbuddy` | `.codebuddy/skills` | `AGENTS.md`, `CODEBUDDY.md` | `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json` | ✓ | — |
+| Gemini CLI | `--gemini` | `.gemini/skills` | `AGENTS.md`, `GEMINI.md` | `gemini-extension.json` | — | — |
+| Cursor | `--cursor` | `.cursor/skills` | `AGENTS.md`, `.cursor/rules/game-anything.mdc` | — | — | — |
+| OpenCode | `--opencode` | `.opencode/skills` | `AGENTS.md`, `.opencode/commands/game-anything.md` | — | — | — |
+| GitHub Copilot | `--copilot` | `.github/skills` | `AGENTS.md`, `.github/copilot-instructions.md` | — | — | — |
+| nanobot | `--nanobot` | `.agents/skills` (copies) | `AGENTS.md` | — | — | — |
+<!-- /hosts:support -->
+
+<!-- hosts:start -->
+| Tool | How to start |
+| --- | --- |
+| Codex | Open the folder in the app or run `codex` there. |
+| Claude Code | Run `claude` in the folder. |
+| WorkBuddy | Open the local folder in the WorkBuddy desktop app. Check sign-in there. |
+| Gemini CLI | Run `gemini` and trust the workspace. |
+| Cursor | Open the folder and start an Agent session. |
+| OpenCode | Run `opencode` and describe the game in chat. `/game-anything` also opens the workflow. |
+| GitHub Copilot | Open the workspace as a Git repo in a Copilot client that reads project skills. |
+| nanobot | Open the folder as the nanobot project. nanobot skips linked skills, so this flag copies them into `.agents/skills`; Codex reads the same copies. Rerun it after an upgrade to refresh them. |
+<!-- /hosts:start -->
 
 The setup check lists all supported tools. Focus on the CLI runtime, the local browser and the host you selected. Code-drawn art works locally. Open assets need a usable license. Generated media is optional and depends on the tools available to your agent.
 
 If your host cannot find the skill, open `node_modules/game-anything/harness/skills/game-anything/SKILL.md` directly.
 
-## Plugin manifests and templates
+The `--workbuddy` install option writes the CodeBuddy-compatible workspace entry.
+The automated `workbuddy` session uses the bundled CLI. Standalone `CodeBuddy`
+can use the manual review flow when it can read the workspace entry.
 
-Edit [manifest.json](manifest.json) for the shared metadata and host settings. Keep its
-version in sync with `package.json`. Set `homepage` there once a public URL is available.
-Run `node scripts/sync-host-manifests.mjs` from the source checkout to regenerate the six
-host manifests. Run `node scripts/sync-host-manifests.mjs --check` to check for drift.
+## Add or change a host
 
-| Host | Entry in the source checkout | How it is used |
-| --- | --- | --- |
-| Claude Code | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` | The repository is both the marketplace and the plugin selected by `source: "./"`. |
-| Codex | `.codex-plugin/plugin.json` | The Codex compatibility manifest is relative to the plugin root, which is this repository. |
-| CodeBuddy / WorkBuddy Code | `.codebuddy-plugin/plugin.json` and `.codebuddy-plugin/marketplace.json` | The repository is both the marketplace and the plugin selected by `source: "./"`. |
-| Gemini CLI | `gemini-extension.json` and `integrations/templates/GEMINI.md` | Gemini finds the root manifest and loads the nested context file. The workspace installer also copies it to `GEMINI.md`. |
-| Cursor | `integrations/templates/game-anything.mdc` | The installer copies it to `.cursor/rules/game-anything.mdc` in the target workspace. |
-| OpenCode | `integrations/templates/game-anything.md` | The installer copies it to `.opencode/commands/game-anything.md` in the target workspace. |
+Every host is one entry in [hosts.json](hosts.json): its flag, skill folder and search folders,
+instructions file, CLI commands, plugin manifests, review and model support, and the text of the
+tables on this page. All instructions files share [instructions.md](instructions.md); a host entry
+adds only its front matter or suffix. The installer, `ga doctor`, review sessions and the plugin
+manifests read the same list.
 
-The [templates directory](templates/) also holds the shared `AGENTS.md` and the workspace
-instructions for the three hosts that use project instructions files.
+After an edit, run `node scripts/sync-hosts.mjs` from the source checkout. It regenerates the plugin
+manifests at the repository root, `.github/copilot-instructions.md`, and the host tables on this page
+and in both READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.
+Claude Code, Codex and CodeBuddy read the repository as a plugin through their manifests. Gemini loads
+`gemini-extension.json` and its context file. A new review or model host also needs an adapter in
+`harness/cli/lib/session.mjs` or `harness/cli/lib/review-host.mjs`.
 
 ## Show and review a Game-Anything build
 
@@ -76,7 +96,8 @@ plays. A loopback URL works on the machine running the server. If the owner is o
 machine, use an existing workspace preview they can reach or give them a local launch
 command and the still. Local evidence stays in the workspace.
 
-| Host | Show the owner | Tools to check before planning | Fresh session |
+<!-- hosts:review -->
+| Tool | Show the owner | Tools to check before planning | Fresh session |
 | --- | --- | --- | --- |
 | Codex | Open the review page in the browser if connected. Show the still in chat where supported. In the CLI, give the URL and absolute PNG path. | Check for an enabled image tool, a connected browser or local Chromium, and the ability to spawn agents in this session. | Run with `--host codex --run --trusted-package`. |
 | Claude Code | Share the review URL and image path in the terminal. Open the page in a local browser and show the still if the client can render it. | Use local Chromium or a configured browser tool. Check for a configured image provider and the Agent tool before assigning work. | Run with `--host claude --run --trusted-package`. |
@@ -85,16 +106,14 @@ command and the still. Local evidence stays in the workspace.
 | Cursor | Open the review URL in Agent's browser if available. Share the link and show or open the still in the editor. | Check for browser, image generation and subagents in the current Cursor client. Use local Chromium when the harness needs it. | Open a new Agent chat in the printed folder and use manual review. |
 | OpenCode | Give the URL and image path in the terminal. Open the page in a local browser. | Try local Chromium or a configured browser tool. Check for a working image provider and whether the task tool can start a subagent. | Start a new `opencode` session in the printed folder and use manual review. |
 | GitHub Copilot | Give the review URL and PNG path. Open the page and still in the editor or browser where available. | Try local Chromium or a connected browser. Image and delegation tools depend on the Copilot client and workspace. | Open a new Copilot chat or CLI session in the printed folder and use manual review. |
+| nanobot | Give the review URL and absolute image path. Open the page in a local browser. | Use local Chromium or a configured browser tool. Check which image and subagent tools the nanobot session exposes before assigning work. | Start a new nanobot topic with the printed folder as its project and use manual review. |
+<!-- /hosts:review -->
 
 Feed the studio planner capabilities actually measured in this workspace. Only attest image,
 video or mesh generation after a working provider has been confirmed. Check that the owner
 wants generated assets before choosing that route. Code-drawn and licensed pack assets give
 the team a local option. If the host lacks subagents, one builder can fill several production
 roles. Start reviews in fresh sessions and keep the builder's chat out of their context.
-
-The `--workbuddy` install option writes the CodeBuddy-compatible workspace entry.
-The automated `workbuddy` session uses the bundled CLI. Standalone `CodeBuddy`
-can use the manual review flow when it can read the workspace entry.
 
 ## Same-host independent review
 
@@ -134,7 +153,7 @@ npx ga session blind my-game --host command --run --trusted-package
 
 First-look (`--firstlook-provider`), visual judge (`--judge-host`), independent
 review sessions (`--host`), arena policies (`--policies`) and evolution
-(`--reviser`) accept `codex`, `claude` and `command:<argv>`. For example:
+(`--reviser`) accept the model hosts in the table above and `command:<argv>`. For example:
 
 ```sh
 npx ga verify my-game --only firstlook --firstlook-provider 'command:["node","/absolute/path/judge.mjs"]'

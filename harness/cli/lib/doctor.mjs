@@ -7,16 +7,11 @@ import { artLines } from './assets.mjs';
 import { engineInventory, reportEngines } from './doctor-engines.mjs';
 import { describeImageHost, isModelHost } from './review-host.mjs';
 import { loadPackage, UsageError } from './runtime.mjs';
-import { hostLogin, WORKBUDDY_BIN, WORKBUDDY_ENV } from './session.mjs';
+import { HOSTS, skillRoots, hostCommands } from './hosts.mjs';
+import { hostLogin } from './session.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const GEMINI_MANIFEST = 'gemini-extension.json';
-const PROJECT_ADAPTERS = {
-  gemini: ['GEMINI.md'],
-  cursor: ['.cursor/rules/game-anything.mdc'],
-  opencode: ['.opencode/commands/game-anything.md'],
-  copilot: ['.github/copilot-instructions.md'],
-};
 
 function readableFile(file) {
   try {
@@ -27,7 +22,7 @@ function readableFile(file) {
   }
 }
 
-// nanobot drops a skill whose real path leaves its skill folder, so installer links do not count for it.
+// Hosts that need copied skills drop a skill whose real path leaves its skill folder, so links do not count.
 function insideRoot(root, file) {
   try {
     const inside = path.relative(realpathSync(root), realpathSync(file));
@@ -70,7 +65,7 @@ function probe(bin, args, cwd, env) {
 function checkHost(bin, cwd, env) {
   const result = probe(bin, ['--version'], cwd, env);
   const output = [result.stdout, result.stderr].filter(Boolean).join('\n');
-  const version = output.match(/\b\d+\.\d+\.\d+(?:[-+][\w.-]+)?\b/)?.[0] ?? null;
+  const version = output.match(/(?:^|[^\d.])(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)\b/)?.[1] ?? null;
   return { installed: result.error?.code !== 'ENOENT', version: result.status === 0 ? version : null, login: 'unknown' };
 }
 
@@ -89,41 +84,23 @@ async function checkBrowser(manifest) {
 export function skillInventory(cwd, home = os.homedir()) {
   const source = path.join(REPO, 'harness/skills');
   const names = readdirSync(source).filter((name) => readableFile(path.join(source, name, 'SKILL.md'))).sort();
-  const workbuddyProject = path.resolve(cwd, process.env.CODEBUDDY_PROJECT_CONFIG_DIR?.trim() || '.codebuddy');
-  const workbuddyHome = process.env.WORKBUDDY_CONFIG_DIR?.trim() || process.env.CODEBUDDY_CONFIG_DIR?.trim();
-  const workbuddyRoots = [path.join(workbuddyProject, 'skills'), path.join(home, '.workbuddy-ai', 'skills'), path.join(home, '.codebuddy', 'skills')];
-  if (workbuddyHome) workbuddyRoots.push(path.resolve(cwd, workbuddyHome, 'skills'));
-  const geminiHome = process.env.GEMINI_CLI_HOME?.trim() || home;
-  const copilotConfig = process.env.COPILOT_HOME?.trim() || path.join(home, '.copilot');
-  const opencodeConfig = process.env.XDG_CONFIG_HOME?.trim() || path.join(home, '.config');
-  const agentRoots = [path.join(cwd, '.agents', 'skills'), path.join(home, '.agents', 'skills')];
-  const claudeRoots = [path.join(cwd, '.claude', 'skills'), path.join(home, '.claude', 'skills')];
-  const skills = {
-    codex: checkSkills(names, agentRoots),
-    workbuddy: checkSkills(names, workbuddyRoots),
-    claude: checkSkills(names, claudeRoots),
-    gemini: checkSkills(names, [path.join(cwd, '.gemini', 'skills'), path.join(geminiHome, '.gemini', 'skills'), ...agentRoots]),
-    cursor: checkSkills(names, [path.join(cwd, '.cursor', 'skills'), path.join(home, '.cursor', 'skills'), ...agentRoots]),
-    opencode: checkSkills(names, [path.join(cwd, '.opencode', 'skills'), path.join(opencodeConfig, 'opencode', 'skills'), ...claudeRoots, ...agentRoots]),
-    copilot: checkSkills(names, [path.join(cwd, '.github', 'skills'), path.join(copilotConfig, 'skills'), claudeRoots[0], ...agentRoots]),
-    nanobot: checkSkills(names, agentRoots, { contained: true }),
-  };
+  const skills = {};
   const adapters = {};
-  for (const [host, files] of Object.entries(PROJECT_ADAPTERS)) {
-    const missing = files.filter((file) => !readableFile(path.join(cwd, file)));
-    if (host === 'gemini') {
-      const packageRoot = path.join(cwd, 'node_modules', 'game-anything');
-      if (![packageRoot, cwd].some(checkGeminiManifest)) {
+  for (const entry of HOSTS) {
+    const roots = skillRoots(entry, { cwd, home });
+    const skill = skills[entry.id] = checkSkills(names, roots, { contained: Boolean(entry.skills.copy) });
+    // A host that needs its instructions file only finds ga-start in its own two skill folders.
+    const required = entry.instructions?.required;
+    if (required) {
+      const missing = readableFile(path.join(cwd, entry.instructions.path)) ? [] : [entry.instructions.path];
+      if (entry.id === 'gemini' && ![path.join(cwd, 'node_modules', 'game-anything'), cwd].some(checkGeminiManifest)) {
         missing.push(`node_modules/game-anything/${GEMINI_MANIFEST} (with context file)`);
       }
+      adapters[entry.id] = { ok: !missing.length, missing };
     }
-    adapters[host] = { ok: !missing.length, missing };
-  }
-  for (const [host, skill] of Object.entries(skills)) {
-    const entryRoots = Object.hasOwn(PROJECT_ADAPTERS, host) ? skill.roots.slice(0, 2) : skill.roots;
-    skill.entry = entryRoots.map((root) => path.join(root, 'ga-start/SKILL.md'))
+    skill.entry = (required ? roots.slice(0, 2) : roots).map((root) => path.join(root, 'ga-start/SKILL.md'))
       .find((file) => readableFile(file) && (!skill.contained || insideRoot(path.dirname(path.dirname(file)), file))) ?? null;
-    skill.workingEntry = Boolean(skill.entry && adapters[host]?.ok !== false);
+    skill.workingEntry = Boolean(skill.entry && adapters[entry.id]?.ok !== false);
   }
   return { source: { path: source, count: names.length }, skills, adapters };
 }
@@ -136,24 +113,14 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
   if (host && !Object.hasOwn(skills, host)) throw new UsageError(`Unknown --host ${host}`);
   const manifest = pkg ? loadPackage(pkg).manifest : null;
   const setupChecks = Promise.all([checkBrowser(manifest), artLines()]);
-  const hosts = {
-    codex: checkHost('codex', cwd),
-    workbuddy: checkHost(WORKBUDDY_BIN, cwd, WORKBUDDY_ENV),
-    claude: checkHost('claude', cwd),
-    gemini: checkHost('gemini', cwd),
-    cursor: checkHost('cursor-agent', cwd),
-    opencode: checkHost('opencode', cwd),
-    copilot: checkHost('copilot', cwd, { COPILOT_AUTO_UPDATE: 'false' }),
-    nanobot: checkHost('nanobot', cwd),
-  };
-  if (!hosts.cursor.installed) hosts.cursor = checkHost('agent', cwd);
-  if (!hosts.cursor.installed) hosts.cursor = checkHost('cursor', cwd);
-  if (!hosts.cursor.installed && process.env.GA_CURSOR_BIN) hosts.cursor = checkHost(process.env.GA_CURSOR_BIN, cwd);
-  if (!hosts.cursor.installed && process.platform === 'darwin') {
-    hosts.cursor = checkHost('/Applications/Cursor.app/Contents/Resources/app/bin/cursor', cwd);
+  const hosts = {};
+  for (const entry of HOSTS) {
+    for (const bin of hostCommands(entry)) {
+      hosts[entry.id] = checkHost(bin, cwd, entry.cliEnv);
+      if (hosts[entry.id].installed) break;
+    }
+    if (entry.login && hosts[entry.id].version) hosts[entry.id].login = hostLogin(entry.id, cwd);
   }
-  if (hosts.codex.version) hosts.codex.login = hostLogin('codex', cwd);
-  if (hosts.claude.version) hosts.claude.login = hostLogin('claude', cwd);
   const [browser, art] = await setupChecks;
 
   log(`Node.js: ${version}${node.ok ? '' : ' (upgrade to Node.js 20.10 or newer)'}`);
@@ -170,18 +137,21 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
   log('Model hosts: ' + Object.entries(modelHosts).map(([host, status]) =>
     `${host} (${status.configured ? 'configured' : 'not configured'})`).join(', '));
   log('Model host override: command:<argv> reads the prompt on stdin and emits JSON on stdout.');
-  for (const [host, status] of Object.entries(hosts)) {
-    const login = host === 'workbuddy' && status.installed ? 'unknown (no read-only CLI login status)' : status.login;
+  for (const entry of HOSTS) {
+    const host = entry.id;
+    const status = hosts[host];
+    const login = entry.loginNote && status.installed ? 'unknown (no read-only CLI login status)' : status.login;
     log(`${host}: ${status.version ?? (status.installed ? 'version check failed' : 'not installed')}; login ${login}`);
-    const cli = host === 'cursor' ? 'cursor-agent (or agent or cursor)' : host;
-    if (!status.installed) log(`  Fix: install ${host === 'workbuddy' ? 'the desktop host in /Applications' : `the ${cli} CLI on PATH`} if you use this host.`);
-    if (status.login === 'logged-out') log(`  Fix: run ${host === 'codex' ? 'codex login' : 'claude auth login'} if you use this host.`);
-    if (host === 'workbuddy' && status.version) log('  Check login in the desktop host if you use this host.');
+    const [first, ...others] = entry.cli.filter((bin) => !/[$/]/.test(bin));
+    const commands = others.length ? `${first} (or ${others.join(' or ')})` : first;
+    if (!status.installed) log(`  Fix: install ${entry.installHint ?? `the ${commands} CLI on PATH`} if you use this host.`);
+    if (status.login === 'logged-out') log(`  Fix: run ${entry.login} if you use this host.`);
+    if (entry.loginNote && status.version) log(`  ${entry.loginNote}`);
     const discovery = skills[host];
     log(`  Installed skills: ${discovery.found}/${source.count} (${discovery.roots.join(', ')})`);
     if (!discovery.ok) {
       log(`  Missing: ${discovery.missing.join(', ') || 'source skills'}`);
-      if (discovery.contained) log('  nanobot ignores linked skills; it needs copies inside the skill folder.');
+      if (discovery.contained) log(`  ${entry.name} ignores linked skills; it needs copies inside the skill folder.`);
     }
     log(`  ga-start: ${discovery.workingEntry ? discovery.entry : 'entry unavailable'}`);
     const adapter = adapters[host];
