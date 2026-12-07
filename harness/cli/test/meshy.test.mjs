@@ -117,16 +117,18 @@ test('Meshy failures say what to fix', async () => {
   await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(noCredits)), /credits and plan/);
   const noLink = { ...succeeded, output: { model_urls: { glb: 'http://insecure.example/model.glb' } } };
   await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(meshyServer([noLink]))), /no GLB link/);
-  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(meshyServer([succeeded], { download: PNG }))), /not a complete glTF 2.0 binary/);
+  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(meshyServer([succeeded], { download: PNG }))),
+    /task task-1 succeeded but the download is not a complete glTF 2.0 binary.*read it again at https:\/\/api\.meshy\.ai\/openapi\/v2\/tasks\/task-1/);
 });
 
-test('dropped reads while waiting are retried, client errors are not', async () => {
-  const flaky = meshyServer([new TypeError('fetch failed'), reply({ message: 'busy' }, { status: 503 }), succeeded]);
+test('dropped reads and rate limits while waiting are retried, client errors are not', async () => {
+  const flaky = meshyServer([new TypeError('fetch failed'), reply({ message: 'busy' }, { status: 503 }),
+    reply({ code: 'rate_limit_exceeded' }, { status: 429 }), succeeded]);
   assert.equal((await meshyGenerate({ prompt: 'crate' }, options(flaky))).taskId, 'task-1');
   const gone = meshyServer([reply({ code: 'request_invalid', message: 'no such task' }, { status: 400 })]);
-  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(gone)), /HTTP 400 request_invalid/);
+  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(gone)), /HTTP 400 request_invalid: no such task \(Meshy task task-1\)/);
   const down = meshyServer(Array.from({ length: 4 }, () => new TypeError('fetch failed')));
-  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(down)), /fetch failed/);
+  await assert.rejects(meshyGenerate({ prompt: 'crate' }, options(down)), /fetch failed \(Meshy task task-1\)/);
 });
 
 test('a task that outlives the deadline names where to read it later', async () => {
@@ -145,13 +147,22 @@ test('GLB summary counts placed triangles and rejects other files', () => {
   assert.throws(() => glbSummary(truncated), /not a complete glTF 2.0 binary/);
 });
 
-test('ga assets gen --provider meshy writes a GLB and a manifest entry that passes the asset check', async (t) => {
+// Runs generateAsset against the scripted API with a synthetic key in the environment.
+function useMeshy(t, reads = [succeeded]) {
   t.mock.method(console, 'error', () => {});
-  const server = meshyServer([succeeded]);
+  const server = meshyServer(reads);
   t.mock.method(globalThis, 'fetch', server.fetchImpl);
   const previous = process.env.MESHY_API_KEY;
   process.env.MESHY_API_KEY = 'synthetic-key';
   t.after(() => { if (previous === undefined) delete process.env.MESHY_API_KEY; else process.env.MESHY_API_KEY = previous; });
+  return server;
+}
+const readManifest = (pkg) => JSON.parse(readFileSync(pkg.path('game', 'assets', 'manifest.json'), 'utf8')).assets;
+const hero = { path: 'hero.png', kind: 'sprite', size: { w: 1, h: 1 }, anchor: true,
+  source: { kind: 'generated', provider: 'openai', prompt: 'chunky toon props, warm palette', license: 'openai terms' } };
+
+test('ga assets gen --provider meshy writes a GLB and a manifest entry that passes the asset check', async (t) => {
+  const server = useMeshy(t);
 
   const pkg = gamePackage();
   await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'props/crate.glb' }), /paid call.*--yes/);
@@ -173,27 +184,60 @@ test('ga assets gen --provider meshy writes a GLB and a manifest entry that pass
   assert.deepEqual(checkManifest(pkg).problems, []);
 });
 
-test('a model made from the generated hero image derives from that hero', async (t) => {
-  t.mock.method(console, 'error', () => {});
-  const server = meshyServer([succeeded]);
-  t.mock.method(globalThis, 'fetch', server.fetchImpl);
-  const previous = process.env.MESHY_API_KEY;
-  process.env.MESHY_API_KEY = 'synthetic-key';
-  t.after(() => { if (previous === undefined) delete process.env.MESHY_API_KEY; else process.env.MESHY_API_KEY = previous; });
+test('a model made from the generated hero image derives from that hero, however the path is given', async (t) => {
+  for (const image of ['hero.png', path.join('game', 'assets', 'hero.png'), 'absolute']) {
+    const server = useMeshy(t);
+    const pkg = gamePackage({ version: 1, assets: [hero] });
+    const given = image === 'absolute' ? pkg.path('game', 'assets', 'hero.png') : image;
+    const cwd = process.cwd();
+    process.chdir(pkg.path());
+    try {
+      await generateAsset(pkg, { provider: 'meshy', image: given, prompt: 'painted wood', out: 'hero.glb', yes: true });
+    } finally { process.chdir(cwd); }
+    const body = JSON.parse(server.calls[0].init.body);
+    assert.equal(server.calls[0].url, 'https://api.meshy.ai/openapi/v2/image-to-3d');
+    assert.match(body.image_url, /^data:image\/png;base64,/);
+    // The image carries the look; the prompt stays the person's own words for the texture.
+    assert.equal(body.texture_prompt, 'painted wood');
+    const model = readManifest(pkg).find((a) => a.path === 'hero.glb');
+    assert.equal(model.derivedFrom, 'hero.png', `--image ${image}`);
+    assert.equal(model.anchor, undefined);
+    assert.equal(model.source.prompt, 'Image to 3D from hero.png. Texture: painted wood');
+    assert.deepEqual(model.source.input, { path: 'hero.png', kind: 'generated', license: 'openai terms' });
+    assert.deepEqual(checkManifest(pkg).problems, []);
+    t.mock.restoreAll();
+  }
+});
 
-  const hero = { path: 'hero.png', kind: 'sprite', size: { w: 1, h: 1 }, anchor: true,
-    source: { kind: 'generated', provider: 'openai', prompt: 'chunky toon props, warm palette', license: 'openai terms' } };
+test('a text-to-3d model in a set with a hero must derive from it, and the hero image guides its texture', async (t) => {
+  const server = useMeshy(t);
   const pkg = gamePackage({ version: 1, assets: [hero] });
-  await generateAsset(pkg, { provider: 'meshy', image: 'hero.png', prompt: 'painted wood', out: 'hero.glb', yes: true });
+  await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'crate.glb', yes: true }),
+    /already has the generated hero hero\.png: pass --derived-from hero\.png/);
+  await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'crate.glb', derivedFrom: 'missing.png', yes: true }),
+    /--derived-from missing\.png must name a generated entry/);
+  assert.equal(server.calls.length, 0);
+  await generateAsset(pkg, { provider: 'meshy', prompt: 'a wooden crate', out: 'crate.glb', derivedFrom: 'hero.png', yes: true });
   const body = JSON.parse(server.calls[0].init.body);
-  assert.equal(server.calls[0].url, 'https://api.meshy.ai/openapi/v2/image-to-3d');
-  assert.match(body.image_url, /^data:image\/png;base64,/);
-  assert.equal(body.texture_prompt, 'Match this established style exactly: chunky toon props, warm palette. painted wood');
-  const model = JSON.parse(readFileSync(pkg.path('game', 'assets', 'manifest.json'), 'utf8')).assets.find((a) => a.path === 'hero.glb');
+  assert.equal(body.prompt, 'a wooden crate');
+  assert.match(body.texture_image_url, /^data:image\/png;base64,/);
+  assert.equal(body.texture_prompt, undefined);
+  const model = readManifest(pkg).find((a) => a.path === 'crate.glb');
   assert.equal(model.derivedFrom, 'hero.png');
-  assert.equal(model.anchor, undefined);
-  assert.match(model.source.prompt, /^Image to 3D from hero\.png\. Texture: Match this established style/);
+  assert.equal(model.source.prompt, 'a wooden crate. Texture guided by hero.png');
+  assert.equal(readManifest(pkg).filter((a) => a.anchor).length, 1);
   assert.deepEqual(checkManifest(pkg).problems, []);
+});
+
+test('a model made from an open-licence image keeps that image\'s rights in its provenance', async (t) => {
+  useMeshy(t);
+  const prop = { path: 'lamp.png', kind: 'sprite', size: { w: 1, h: 1 },
+    source: { kind: 'pack', license: 'CC0', author: 'Kenney', url: 'https://kenney.nl/assets' } };
+  const pkg = gamePackage({ version: 1, assets: [prop] });
+  await generateAsset(pkg, { provider: 'meshy', image: 'lamp.png', out: 'lamp.glb', yes: true });
+  const model = readManifest(pkg).find((a) => a.path === 'lamp.glb');
+  assert.deepEqual(model.source.input, { path: 'lamp.png', kind: 'pack', license: 'CC0', author: 'Kenney', url: 'https://kenney.nl/assets' });
+  assert.equal(model.source.prompt, 'Image to 3D from lamp.png');
 });
 
 test('generation readiness lists Meshy as a mesh provider without echoing the key', () => {

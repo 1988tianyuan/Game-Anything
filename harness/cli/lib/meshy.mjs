@@ -29,7 +29,7 @@ export function meshyImageDataUri(file) {
 }
 
 /** The create request for one textured GLB. Exported for tests. */
-export function meshyTaskRequest({ prompt, image, texturePrompt, model = 'latest', textureModel = 'meshy-7',
+export function meshyTaskRequest({ prompt, image, texturePrompt, textureImage, model = 'latest', textureModel = 'meshy-7',
   polycount = MESHY_DEFAULT_POLYCOUNT }) {
   const faces = Number(polycount);
   if (!Number.isInteger(faces) || faces < 100 || faces > 300000) {
@@ -53,7 +53,9 @@ export function meshyTaskRequest({ prompt, image, texturePrompt, model = 'latest
       body: { image_url: image, ...common, ...(texturePrompt ? { texture_prompt: texturePrompt } : {}) } };
   }
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('Meshy text-to-3d needs --prompt');
-  return { path: '/openapi/v2/text-to-3d', body: { prompt, ...common } };
+  // A reference image guides the texture; Meshy takes it or a texture prompt, not both.
+  return { path: '/openapi/v2/text-to-3d',
+    body: { prompt, ...common, ...(textureImage ? { texture_image_url: textureImage } : {}) } };
 }
 
 // v2 request errors are { type, code, message, doc_url }.
@@ -63,7 +65,7 @@ export function meshyErrorMessage(status, data = {}) {
   const what = `Meshy returned HTTP ${status}${code ? ` ${code}` : ''}${message ? `: ${message}` : ''}`;
   if (status === 401) return `${what}. Check MESHY_API_KEY.`;
   if (status === 402) return `${what}. Check the Meshy account's credits and plan.`;
-  if (status === 429) return `${what}. Wait for a running Meshy task to finish, then retry.`;
+  if (status === 429) return `${what}. Wait for a running Meshy task to finish or the rate limit to reset.`;
   return what;
 }
 
@@ -128,6 +130,7 @@ export async function meshyGenerate(request, {
   let task = created.data;
   let delay = pollDelay(created.retryAfter);
   let networkErrors = 0;
+  let reported = '';
   while (!FINAL.has(task.status)) {
     if (now() + delay > deadline) {
       throw new Error(`Meshy task ${id} did not finish within ${Math.round(timeoutMs / 60000)} min; ` +
@@ -139,11 +142,13 @@ export async function meshyGenerate(request, {
       task = read.data;
       delay = pollDelay(read.retryAfter);
       networkErrors = 0;
-      if (!FINAL.has(task.status)) log(`Meshy task ${id} ${task.status} ${task.progress ?? 0}%`);
+      const state = `${task.status} ${task.progress ?? 0}%`;
+      if (!FINAL.has(task.status) && state !== reported) log(`Meshy task ${id} ${(reported = state)}`);
     } catch (error) {
-      // A dropped connection or a server error while waiting does not end the task.
-      if ((error.status && error.status < 500) || ++networkErrors > 3) throw error;
-      delay = 5000;
+      // A dropped connection, a rate limit or a server error while waiting does not end the task.
+      const transient = !error.status || error.status === 429 || error.status >= 500;
+      if (!transient || ++networkErrors > 3) throw new Error(`${error.message} (Meshy task ${id})`);
+      delay = error.status === 429 ? 10000 : 5000;
     }
   }
   if (task.status !== 'SUCCEEDED') {
@@ -151,12 +156,21 @@ export async function meshyGenerate(request, {
   }
   const url = task.output?.model_urls?.glb;
   if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error(`Meshy task ${id} returned no GLB link`);
-  // The signed download link carries its own authorization; the API key stays on api.meshy.ai.
-  const res = await fetchImpl(url);
-  if (!res.ok) throw new Error(`Meshy GLB download returned HTTP ${res.status}`);
-  if (Number(res.headers.get('content-length')) > MODEL_LIMIT) throw new Error('the Meshy GLB is larger than 64 MiB');
-  const glb = Buffer.from(await res.arrayBuffer());
-  if (glb.length > MODEL_LIMIT) throw new Error('the Meshy GLB is larger than 64 MiB');
-  return { body: glb, summary: glbSummary(glb), taskId: id, model: body.ai_model, textureModel: body.texture_model,
+  // From here the task is paid for: every error names it, so its result can be fetched again
+  // from the Tasks route instead of paying for a new one.
+  const later = `read it again at ${MESHY_API_BASE}/openapi/v2/tasks/${id} before it expires`;
+  let glb, summary;
+  try {
+    // The signed download link carries its own authorization; the API key stays on api.meshy.ai.
+    const res = await fetchImpl(url);
+    if (!res.ok) throw new Error(`the GLB download returned HTTP ${res.status}`);
+    if (Number(res.headers.get('content-length')) > MODEL_LIMIT) throw new Error('the GLB is larger than 64 MiB');
+    glb = Buffer.from(await res.arrayBuffer());
+    if (glb.length > MODEL_LIMIT) throw new Error('the GLB is larger than 64 MiB');
+    summary = glbSummary(glb);
+  } catch (error) {
+    throw new Error(`Meshy task ${id} succeeded but ${error.message}; ${later}`);
+  }
+  return { body: glb, summary, taskId: id, model: body.ai_model, textureModel: body.texture_model,
     polycount: body.target_polycount, credits: task.consumed_credits };
 }

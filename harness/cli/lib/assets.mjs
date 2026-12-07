@@ -1,6 +1,6 @@
 // Asset manifest checks and image generation. Every file the game ships under game/assets/ is
 // accounted for: where it came from, under which licence, at what size, derived from what.
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MESHY_TERMS_URL, meshyGenerate, meshyImageDataUri } from './meshy.mjs';
 
@@ -247,12 +247,25 @@ const PROVIDERS = {
   },
 };
 
-// An image-to-3d reference: a file listed under game/assets/, or any local path.
+// An image-to-3d reference, given relative to game/assets/ or as any local path. A file inside
+// game/assets/ is looked up in the manifest by its ledger path.
 function referenceImage(pkg, manifest, image) {
-  const inAssets = pkg.path('game', 'assets', image);
-  const listedPath = existsSync(inAssets) ? ledgerPath(pkg.path('game', 'assets'), inAssets) : null;
-  const file = listedPath ? inAssets : path.resolve(image);
-  return { file, label: listedPath ?? path.basename(file), entry: listedPath ? manifest.assets.find((a) => a.path === listedPath) : undefined };
+  // Compare real paths: a temporary or linked directory has more than one spelling.
+  const real = (file) => existsSync(file) ? realpathSync(file) : path.resolve(file);
+  const assetsDir = real(pkg.path('game', 'assets'));
+  const file = real(existsSync(path.join(assetsDir, image)) ? path.join(assetsDir, image) : image);
+  const relative = path.relative(assetsDir, file);
+  const listedPath = relative && !relative.startsWith('..') && !path.isAbsolute(relative) ? relative.split(path.sep).join('/') : null;
+  return { file, label: listedPath ?? path.basename(file),
+    entry: listedPath ? manifest.assets.find((a) => a.path === listedPath) : undefined };
+}
+
+// The rights of an image a model was made from stay with the model's provenance.
+function inputProvenance(reference) {
+  const source = reference.entry?.source;
+  if (!source) return { path: reference.label, listed: false };
+  return { path: reference.label, kind: source.kind, license: source.license,
+    ...(source.author ? { author: source.author } : {}), ...(source.url ? { url: source.url } : {}) };
 }
 
 export async function generateAsset(pkg, { provider = 'openai', prompt, out, kind, derivedFrom, size, image, model, polycount, yes }) {
@@ -278,12 +291,22 @@ export async function generateAsset(pkg, { provider = 'openai', prompt, out, kin
   // Derive the style from the anchor's own prompt so every asset shares one look.
   const style = anchor?.source?.prompt ? `Match this established style exactly: ${anchor.source.prompt}. ` : '';
   if (mesh) {
-    const styled = prompt ? `${style}${prompt}` : undefined;
-    // Image to 3D builds the shape from the image; a prompt, if any, guides only the texture.
+    // A generated set has one hero; a model joins it rather than starting a second one.
+    const heroes = m.assets.filter((a) => a.source?.kind === 'generated' && a.anchor === true);
+    if (derivedFrom && anchor?.source?.kind !== 'generated') {
+      throw new Error(`--derived-from ${derivedFrom} must name a generated entry in game/assets/manifest.json`);
+    }
+    if (!derivedFrom && heroes.length) {
+      throw new Error(`this game already has the generated hero ${heroes[0].path}: pass --derived-from ${heroes[0].path}`);
+    }
+    // Meshy prompts stop at 800 characters, too short to repeat the hero's prompt, so the hero
+    // image guides the texture of a text-to-3d model instead. Image to 3D takes its look from the image.
+    const heroImage = !reference && anchor && /\.(png|jpe?g|webp)$/i.test(anchor.path) ? anchor.path : null;
     const r = await P.generate(reference
-      ? { image: meshyImageDataUri(reference.file), texturePrompt: styled, model, polycount }
-      : { prompt: styled, model, polycount });
-    const effective = reference ? `Image to 3D from ${reference.label}${styled ? `. Texture: ${styled}` : ''}` : styled;
+      ? { image: meshyImageDataUri(reference.file), texturePrompt: prompt, model, polycount }
+      : { prompt, textureImage: heroImage && meshyImageDataUri(pkg.path('game', 'assets', heroImage)), model, polycount });
+    const effective = reference ? `Image to 3D from ${reference.label}${prompt ? `. Texture: ${prompt}` : ''}`
+      : `${prompt}${heroImage ? `. Texture guided by ${heroImage}` : ''}`;
     const file = pkg.path('game', 'assets', out);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, r.body);
@@ -291,12 +314,13 @@ export async function generateAsset(pkg, { provider = 'openai', prompt, out, kin
     m.assets.push({ path: out, kind, bytes: r.body.length, triangles: r.summary.triangles,
       derivedFrom: derivedFrom || undefined, anchor: derivedFrom ? undefined : true,
       source: { kind: 'generated', provider, prompt: effective, license: `${provider} terms`, termsUrl: P.termsUrl,
-        at: new Date().toISOString(), model: r.model, textureModel: r.textureModel, taskId: r.taskId } });
+        at: new Date().toISOString(), model: r.model, textureModel: r.textureModel, taskId: r.taskId,
+        ...(reference ? { input: inputProvenance(reference) } : {}) } });
     writeFileSync(manifestPath(pkg), JSON.stringify(m, null, 2));
     return { file, bytes: r.body.length, triangles: r.summary.triangles, credits: r.credits, taskId: r.taskId };
   }
   const full = `${style}${prompt}`;
-  const buf = await P.generate({ prompt: full, size, transparent: kind === 'sprite' || kind === 'icon' });
+  const buf = await P.generate({ prompt: full, size, transparent: kind === 'sprite' || kind === 'icon', ...(model ? { model } : {}) });
   const file = pkg.path('game', 'assets', out);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, buf);
