@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { packagePath, readCatalogConfig, readRegistry, registryAdmission, registryShapeProblems } from '../harness/cli/lib/registry.mjs';
 import { gameReady } from '../harness/cli/lib/runtime.mjs';
+import { buildCatalog as buildModCatalog } from '../harness/cli/lib/mod/catalog.mjs';
 import { fetchStandalone } from '../.github/verify-games.mjs';
 import { GIF_BUDGET } from '../harness/cli/lib/pack-gif.mjs';
 import { catalogModule, gameHeaders, hubHeaders, launch, localeConfig, safeHeaders } from './policy.mjs';
@@ -406,6 +407,13 @@ async function build() {
   const catalog = catalogData(games, meta, history);
   writeJson(path.join(hub, 'catalog.json'), catalog);
   writeJson(path.join(hub, 'catalog-fallback.json'), catalog);
+  // Mods for games players already own: only releases whose in-game run passed carry a download.
+  const mods = buildModCatalog();
+  for (const problem of mods.problems) console.warn(`mod release skipped: ${problem}`);
+  writeJson(path.join(hub, 'mods.json'), mods.catalog);
+  for (const { id, dir } of mods.releaseDirs) {
+    copy(path.join(dir, 'player.zip'), path.join(hub, 'mod-downloads', id, 'player.zip'));
+  }
   writeFileSync(path.join(hub, 'catalog-data.mjs'), catalogModule(games));
   writeJson(path.join(site, 'registry.json'), registry);
   writeJson(path.join(output, 'response-headers', 'hub.json'), { '/*': safeHeaders, ...launcherHeaders });

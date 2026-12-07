@@ -75,9 +75,16 @@ export const commands = {
   ...Object.fromEntries(['review', 'art-review', 'blind'].map((kind) => [`session ${kind}`,
     ['[<dir>]', 'Prepare or import an independent review.', review]])),
   'session role': ['<dir>', 'Prepare a studio role session.', roles],
+  'mod match': ['<request.json>', 'Rank challenges in the seven supported games for a learning request.', 'json'],
+  'mod init': ['<request.json> <dir>', 'Create a workspace for a mod or world from a learning request.', 'template= id= json'],
+  'mod remix': ['<request.json> <mod-folder-or-zip> <dir>', 'Create a workspace that adds a challenge to a mod the player already has.', 'template= id= json', 'Requires the `unzip` command for a ZIP.'],
+  'mod plan': ['<dir>', 'Check the request, knowledge rules, plan and template parameters.', 'json'],
+  'mod build': ['<dir>', 'Build the player package for the plan.', 'json', 'Requires the `zip` command.'],
+  'mod verify': ['<dir>', 'Check the latest package and its in-game record. Exit 1 until a run in the real game passes.', 'json',
+    'Requires the `unzip` command.'],
 };
 
-const parents = new Set(['style', 'content', 'registry', 'assets', 'session']);
+const parents = new Set(['style', 'content', 'registry', 'assets', 'session', 'mod']);
 const minOptional = (usage) => usage.split(' ').filter((word) => word.startsWith('<') || word.includes('|')).length;
 const maxPositionals = (usage) => usage.split(' ').filter(Boolean).length;
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openPackageFile } from '../harness/cli/lib/runtime.mjs';
 import { readCatalogConfig, registryAdmission } from '../harness/cli/lib/registry.mjs';
 import { catalogModule, gameHeaders, hubHeaders, launch, localeConfig } from './policy.mjs';
+import { buildCatalog as buildModCatalog } from '../harness/cli/lib/mod/catalog.mjs';
 import { catalogCard, catalogData, catalogHistory, catalogSettings, discoverLaunch, launchGameHeaders,
   lobbyCatalogFallback } from './launch-catalog.mjs';
 
@@ -139,6 +140,12 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
       version: 1, games: [...catalog.values()].map(({ game }) => game).filter((game) => game.preview === true),
     }, lobbyHeaders);
     if (route === '/registry.json') return json(req, res, { version: 1, games: accepted }, lobbyHeaders);
+    if (route === '/hub/mods.json') return json(req, res, buildModCatalog().catalog, lobbyHeaders);
+    const modFile = /^\/hub\/mod-downloads\/([a-z0-9-]+)\/(player\.zip)$/.exec(route);
+    if (modFile) {
+      const release = buildModCatalog().releaseDirs.find(({ id }) => id === modFile[1]);
+      if (release) return staticFile(req, res, release.dir, [modFile[2]], lobbyHeaders);
+    }
     const play = /^\/hub\/play\/([a-z0-9-]+)\/(launch\.json)?$/.exec(route);
     if (play && catalog.has(play[1])) {
       const { config, origin } = catalog.get(play[1]);

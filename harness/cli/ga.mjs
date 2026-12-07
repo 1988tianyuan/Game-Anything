@@ -304,6 +304,10 @@ async function main() {
   const { args } = parsed;
   const [cmd, dir, dir2] = args._;
   if (cmd === 'help') { console.log(renderHelp('help', STUDIO_ROSTER.map(({ id }) => id), args.all)); return 0; }
+  if (cmd === 'mod') {
+    const { modCommand } = await import('./lib/mod/commands.mjs');
+    return modCommand(dir, args._.slice(2), args);
+  }
   if (cmd === 'runcard') {
     const { runCard } = await import('./lib/runcard.mjs');
     try { return await runCard(dir, args); }
