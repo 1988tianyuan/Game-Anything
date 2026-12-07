@@ -75,6 +75,16 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 </tr>
 </table>
 
+## 📰 近况
+
+- **2026-12-08** 🎮 **新游戏都有开始、暂停和再来一局** — 用 `ga init` 新建的游戏会先停在开始界面，写明目标和决定胜负的规则。玩家可以用键盘、鼠标或触屏开始、暂停、继续、查看结果、再来一局；在开始界面和暂停期间，游戏里什么都不会动。由 [@TAN-Yiyang](https://github.com/TAN-Yiyang) 贡献，见 [#3](https://github.com/HKUDS/Game-Anything/pull/3)。
+  游戏自带的开始、重试按钮照常可用，每个引擎模板都把暂停按钮放进自己的控制栏，`ga verify <dir> --only controls` 可以检查这套流程。16 款首发游戏不受影响。
+
+- **2026-12-07** 🌠 **第一个社区贡献、一次安装全部编程 agent、`ga mod`** — 用 Bold Comic 风格包做太空游戏，可以直接用这张 CC0 授权的陨石贴图，它用校验和锁定并附离线副本，由 [@Yasas-Sri](https://github.com/Yasas-Sri) 贡献，见 [#2](https://github.com/HKUDS/Game-Anything/pull/2)。`install.sh <workspace>` 不再需要指定 agent：一次安装就给每个支持的编程 agent 放好各自的技能副本，`ga doctor` 会检查每个 agent 读取的目录，`ga init` 和模板构建现在也能在 Windows 上运行（[#1](https://github.com/HKUDS/Game-Anything/issues/1)）。
+  `ga mod` 把想学的东西做成你已有游戏的 Mod 或存档，目前支持六款游戏，已列在 GameHub 上。PR 的检查现在基于最新的 main 运行，main 上的修复不用 rebase 就能作用到已开的 PR。
+
+- **2026-12-06** 🚀 **首次发布** — `ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
+
 ## Game-Anything 怎么用
 
 Game-Anything 是一个简单的学习循环：
@@ -146,11 +156,6 @@ Game-Anything 是一个简单的学习循环：
 在 GameHub 上逛逛 **16 款首发游戏，覆盖 10 大领域**。
 
 [![16 款首发游戏的封面和实机画面](assets/readme/cover-wall.webp)][gamehub]
-
-## 近况
-
-- **2026-12-07** · 新增 `ga mod`：把想学的东西做成你已有游戏的 Mod 或存档，也能加进你正在用的 Mod。目前支持六款游戏，已列在 GameHub 上；每个挑战在游戏里完整玩过一遍后开放下载。
-- **2026-12-06** · 首次发布：`ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
 
 ## 做一款自己的游戏
 

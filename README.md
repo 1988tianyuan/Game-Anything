@@ -75,6 +75,16 @@ Game-Anything turns knowledge learning into interactive game challenges across:
 </tr>
 </table>
 
+## 📰 News
+
+- **2026-12-08** 🎮 **Start, pause and play again in every new game** — Games made with `ga init` now open on a ready screen that states the goal and the rules that decide it. Players start, pause, resume, see the result and play again by keyboard, mouse or touch, and nothing moves on the ready screen or while paused. Contributed by [@TAN-Yiyang](https://github.com/TAN-Yiyang) in [#3](https://github.com/HKUDS/Game-Anything/pull/3).
+  A game's own Play or Retry button keeps working, every engine starter places Pause in its own control bar, and `ga verify <dir> --only controls` checks the flow. The 16 launch games are unchanged.
+
+- **2026-12-07** 🌠 **First community contribution, one install for every coding agent, and `ga mod`** — Space games built on the Bold Comic style pack get a ready-made CC0 meteor sprite, pinned by checksum with an offline copy, contributed by [@Yasas-Sri](https://github.com/Yasas-Sri) in [#2](https://github.com/HKUDS/Game-Anything/pull/2). `install.sh <workspace>` no longer takes a host flag: one run gives every supported coding agent its own copy of the skills, `ga doctor` checks the folders each agent reads, and `ga init` and template builds now work on Windows too ([#1](https://github.com/HKUDS/Game-Anything/issues/1)).
+  `ga mod` turns what you want to learn into a mod or world for a game you already own; six games are supported, listed on GameHub. Checks on pull requests now run against the current main, so a fix on main reaches open pull requests without a rebase.
+
+- **2026-12-06** 🚀 **Initial release** — the `ga` harness, agent API and 16 launch games on GameHub.
+
 ## How Game-Anything Works
 
 Game-Anything follows a simple learning loop:
@@ -146,11 +156,6 @@ Every game is also an environment where AI agents train under the same rules. Se
 Explore **16 launch games on GameHub across ten fields**.
 
 [![The 16 launch games](assets/readme/cover-wall.webp)][gamehub]
-
-## News
-
-- **2026-12-07** · `ga mod`: turn what you want to learn into a mod or world for a game you already own, or add it to a mod you already use. Six games are supported, listed on GameHub; each download opens once it has been played through in the game.
-- **2026-12-06** · Initial release: the `ga` harness, agent API and 16 launch games on GameHub.
 
 ## Make Your Own Game
 
