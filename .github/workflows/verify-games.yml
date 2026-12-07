@@ -9,10 +9,36 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      # The submission is data for the trusted script. Never use it as a build context or run a step from it.
+      - name: Check out submission data
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          path: submission
+          persist-credentials: false
+      # GitHub's merge commit joins the current tip of the base branch with the pull request head. Its
+      # first parent is the trusted verifier and the diff base. The event's base.sha is where the branch
+      # was cut and does not move when the base branch does.
+      - name: Find the base the merge was built on
+        id: base
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          read -r _ base head extra < <(git -C submission rev-list --parents -n 1 HEAD)
+          if [[ -z "$base" || "$head" != "$HEAD_SHA" || -n "$extra" ]]; then
+            echo 'The pull request changed while this job was queued. Rerun the current revision.'
+            exit 1
+          fi
+          if ! git -C submission merge-base --is-ancestor "$base" "refs/remotes/origin/$BASE_REF"; then
+            echo "The merge base $base is not on $BASE_REF."
+            exit 1
+          fi
+          printf 'sha=%s\n' "$base" >> "$GITHUB_OUTPUT"
       - name: Check out the trusted verifier
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.base.outputs.sha }}
           path: verifier
           persist-credentials: false
           sparse-checkout: |
@@ -43,25 +69,13 @@ jobs:
           cp -R package.json npm-shrinkwrap.json .github "$RUNNER_TEMP/ga-build/"
           docker build --tag ga-game-verifier \
             --file .github/game-verifier.Dockerfile "$RUNNER_TEMP/ga-build"
-      # The submission is data for the trusted script. Never use it as a build context or run a step from it.
-      - name: Check out submission data
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          path: submission
-          persist-credentials: false
       - name: Verify registry and changed games
         working-directory: verifier
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           GA_RELEASE_EVIDENCE_ROOT: ${{ vars.GA_RELEASE_EVIDENCE_ROOT }}
         run: |
           submission="$GITHUB_WORKSPACE/submission"
-          if [[ "$(git -C "$submission" show -s --format=%P HEAD)" != "$BASE_SHA $HEAD_SHA" ]]; then
-            echo 'The pull request changed while this job was queued. Rerun the current revision.'
-            exit 1
-          fi
           mkdir "$RUNNER_TEMP/ga-stage"
           node .github/verify-games.mjs ci "$BASE_SHA" \
             "$RUNNER_TEMP/ga-stage" "$RUNNER_TEMP/ga-evidence" "$submission"
