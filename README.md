@@ -149,6 +149,7 @@ Explore **16 launch games on GameHub across ten fields**.
 
 ## News
 
+- **2026-12-07** · `ga mod`: turn what you want to learn into a mod or world for a game you already own, or add it to a mod you already use. Six games are supported, listed on GameHub; each download opens once it has been played through in the game.
 - **2026-12-06** · Initial release: the `ga` harness, agent API and 16 launch games on GameHub.
 
 ## Make Your Own Game
@@ -565,7 +566,7 @@ AGX · Cloudflare · OpenAI · GPT Image · ImageGen · VideoGen · ElevenLabs �
 Join **AGX 平台交流群 4** to discuss game creation, share your experience and suggest improvements. Scan the QR code with WeChat, or click the image to view it at full size.
 
 <p align="center">
-<a href="assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="WeChat QR code for AGX community group 4"></a>
+<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="WeChat QR code for AGX community group 4"></a>
 </p>
 
 QR code valid **before December 14, 2026**.
