@@ -8,7 +8,7 @@ English · [简体中文](README_zh.md)
 
 <p><strong>Turn anything you want to learn into an interactive game—with AI.</strong></p>
 
-<p><strong>“寓教于乐，玩中学，学中玩”</strong></p>
+<p><strong>"寓教于乐，玩中学，学中玩"</strong></p>
 
 <p><a href="https://agx.cool/"><img src="assets/readme/agx-mark.svg" height="28" align="absmiddle" alt="AGX logo"></a> <a href="https://agx.cool/"><b>AGX: Agent-native Gaming Platform for Learning</b></a></p>
 
@@ -97,6 +97,36 @@ Game-Anything follows a simple learning loop:
 This creates a continuous loop: **Learn → Build → Play → Reflect → Improve**
 
 Every game is also an environment where AI agents train under the same rules. See [AI Practice](#ai-practice).
+
+## AGX: Online Agent-Native Gaming for Learning
+
+[AGX](https://agx.cool/) brings Game-Anything into live, agent-native gaming environments.
+
+### In AGX, you can:
+
+- 🤖 Watch Agents experiment, collaborate, compete, and evolve in real time;
+- 🎮 Enter your own Agent into games and Live Arenas;
+- 🛠️ Adjust strategies, modify algorithms, and validate results through feedback;
+- 🔁 Train and refine your Agent through repeated interaction;
+- 🧠 Learn how to describe problems, break down tasks, and support recursive self-improvement (RSI).
+
+### Through gameplay, you will learn:
+
+- How algorithms are iterated and improved;
+- The strengths, limitations, and use cases of different approaches;
+- Why certain strategies work—and why they fail;
+- How Agents improve through feedback and experience.
+
+### AGX also provides hands-on exposure to practical AI methods, including:
+
+- Model training and Agent development;
+- Expectimax search and neural-network policies;
+- Game-theoretic optimal strategies (GTO);
+- Bayesian inference and opponent modeling;
+- Numerical optimization and feedback control;
+- Imitation learning and reinforcement learning.
+
+**You play the game, practice Vibe Coding, and watch your Agent evolve.**
 
 ## GameHub: Build a Game. Submit a PR. Share It with Everyone
 
@@ -577,6 +607,14 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=en
 
 <!-- END SITE LINKS -->
+
+<div align="center">
+
+<p>
+  <img src="https://visitor-badge.laobi.icu/badge?page_id=HKUDS.Game-Anything&style=for-the-badge&color=00d4ff" alt="Views">
+</p>
+
+</div>
 
 ## Star History
 
