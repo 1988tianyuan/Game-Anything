@@ -103,7 +103,7 @@ async function openArchive(t, options) {
   t.after(() => rmSync(destination, { recursive: true, force: true }));
   const archive = options?.release ? await packNpm({ destination, ...options })
     : JSON.parse(execFileSync('npm', ['run', '--silent', 'pack:archive', '--', '--json',
-      '--pack-destination', destination], { cwd: root, encoding: 'utf8' }));
+      '--pack-destination', destination], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' }));
   const [{ filename, files }] = archive;
   execFileSync('tar', ['-xzf', join(destination, filename), '-C', destination]);
   const read = (file) => readFileSync(join(destination, 'package', file), 'utf8');

@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 
 function pack(cwd, destination) {
   const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
-  return JSON.parse(execFileSync('npm', args, { cwd, encoding: 'utf8' }));
+  return JSON.parse(execFileSync('npm', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' }));
 }
 
 export async function packNpm({ destination = '.', release = false, siteConfig } = {}) {

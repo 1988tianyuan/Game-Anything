@@ -11,7 +11,7 @@ const cli = fileURLToPath(new URL('../ga.mjs', import.meta.url));
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
 test('npm package includes export templates and skill references without local authoring files', () => {
-  const result = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: repo, encoding: 'utf8' });
+  const result = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: repo, encoding: 'utf8', shell: process.platform === 'win32' });
   assert.equal(result.status, 0, result.stderr);
   const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
   for (const required of [
