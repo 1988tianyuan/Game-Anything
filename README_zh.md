@@ -98,6 +98,36 @@ Game-Anything 是一个简单的学习循环：
 
 每款游戏同时也是 AI 智能体的训练环境，规则完全相同，见[AI 练习场](#ai-练习场)。
 
+## AGX：在线的智能体游戏学习平台
+
+[AGX](https://agx.cool/) 把 Game-Anything 带进实时运行、以智能体为中心的游戏环境。
+
+### 在 AGX 上，你可以：
+
+- 🤖 实时观看智能体试错、协作、对抗和进化；
+- 🎮 派自己的智能体参加游戏和实时竞技场；
+- 🛠️ 调整策略、修改算法，用反馈检验效果；
+- 🔁 在一次次对局中训练和打磨你的智能体；
+- 🧠 学会描述问题、拆解任务，支持递归自我改进（RSI）。
+
+### 在游戏里，你会学到：
+
+- 算法是怎么一轮轮迭代改进的；
+- 不同方法的长处、局限和适用场景；
+- 某些策略为什么有效，又为什么会失效；
+- 智能体怎样从反馈和经验中变强。
+
+### AGX 还能让你亲手接触实用的 AI 方法，包括：
+
+- 模型训练和智能体开发；
+- Expectimax 搜索和神经网络策略；
+- 博弈论最优策略（GTO）；
+- 贝叶斯推断和对手建模；
+- 数值优化和反馈控制；
+- 模仿学习和强化学习。
+
+**你玩游戏、练 Vibe Coding，看着自己的智能体进化。**
+
 ## GameHub：做一款游戏，提一个 PR，分享给所有人
 
 [GameHub](https://agx.cool/#/gamehub) 是 Game-Anything 游戏的社区中心。你可以：
@@ -578,6 +608,14 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=zh-CN
 
 <!-- END SITE LINKS -->
+
+<div align="center">
+
+<p>
+  <img src="https://visitor-badge.laobi.icu/badge?page_id=HKUDS.Game-Anything&style=for-the-badge&color=00d4ff" alt="Views">
+</p>
+
+</div>
 
 ## Star History
 
