@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Supported coding agents are now one list, `integrations/hosts.json`. The installer, `ga doctor`, review sessions, plugin manifests and the host tables in the docs all read it, and one shared instructions file replaces the seven per-host templates. The README shows which tools support automated review and model hosts.
-- `install.sh --nanobot` installs for nanobot. It copies the skills into `.agents/skills`, because nanobot skips skills that link outside that folder, and `ga doctor` reports whether nanobot can load them.
+- One install now works in every supported coding agent: `install.sh <workspace>` takes no host flag. It writes `AGENTS.md`, one-line `CLAUDE.md` and `GEMINI.md` files that import it, and copies of the skills in `.agents/skills`, `.claude/skills` and `.codebuddy/skills`. Copies, not links, so nanobot (newly supported) loads them too.
+- Supported agents are one list, `harness/cli/lib/hosts.json`, read by `ga doctor`, review sessions and model hosts. The plugin manifests and the host tables in the docs are generated from it. The README shows which tools support automated review and model hosts.
 - Fix `ga init` and template builds on Windows, which refused to move the finished game folder into place (`EPERM`).
 - `ga mod` turns a learning request into a mod, world or content pack for a game the player already owns, or adds the challenge to a mod they already use. Packages are deterministic ZIPs with an install guide; `ga mod verify` reports `not_run` until a run in the real game is recorded for those exact bytes. GameHub lists every challenge and offers a download only for verified releases.
 

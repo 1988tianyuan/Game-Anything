@@ -12,21 +12,21 @@ node --version
 npm --version
 printf 'shell=%s\n' "$0"
 workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --codex
+bash scripts/install.sh "$workspace"
 cd "$workspace"
 pwd -P
 ./node_modules/.bin/ga where
 ```
 
 Use the workspace path printed by `pwd -P` when opening the folder in your host.
-`--codex` selects the adapter that links the skill under `.agents/skills/`. Choose the
-flag for your host to install its corresponding entry. [Host flags](../../../../integrations/HOSTS.md#choose-your-coding-agent)
+The installer sets up every supported host at once, including skill copies under `.agents/skills/`.
+[Host setup](../../../../integrations/HOSTS.md#install-into-a-workspace)
 
 For a local release archive, run the installer from the checkout with
-`bash scripts/install.sh "$workspace" --archive "$archive" --codex`, where `archive` is the
+`bash scripts/install.sh "$workspace" --archive "$archive"`, where `archive` is the
 absolute path to the release `.tgz`. With an archive alone, enter the workspace and run
 `npm install --prefix . --ignore-scripts --no-audit --no-fund "$archive"`, then
-`bash node_modules/game-anything/scripts/install.sh . --codex`. `--prefix .` selects this
+`bash node_modules/game-anything/scripts/install.sh .`. `--prefix .` selects this
 workspace even if an enclosing folder already has a package. [Workspace installation](../../../../scripts/install.sh)
 
 ## Confirm which copy the terminal and host use
@@ -47,10 +47,9 @@ const root = process.argv[2];
 const manifest = require(path.join(root, 'package.json'));
 assert.equal(root, fs.realpathSync('node_modules/game-anything'));
 assert.equal(fs.realpathSync('./node_modules/.bin/ga'), path.join(root, manifest.bin.ga));
-assert.equal(fs.realpathSync('.agents/skills/ga-start/SKILL.md'),
-  path.join(root, 'harness/skills/ga-start/SKILL.md'));
-assert.equal(fs.realpathSync('.agents/skills/game-anything/SKILL.md'),
-  path.join(root, 'harness/skills/game-anything/SKILL.md'));
+for (const name of ['ga-start', 'game-anything']) {
+  assert.match(fs.readFileSync(`.agents/skills/${name}/SKILL.md`, 'utf8'), new RegExp(`^---\\nname: ${name}\\n`));
+}
 fs.accessSync(path.join(root, 'harness/kits/genre-templates/room-management/theme.json'), fs.constants.R_OK);
 console.log(`${manifest.name} ${manifest.version}: local CLI, room-management template and skill entries share one package`);
 NODE
@@ -58,8 +57,8 @@ NODE
 
 `command -v ga` can return nothing on a working local install. A printed path identifies a
 shell command you may have obtained elsewhere. Keep using `./node_modules/.bin/ga` for
-this workspace. If the installer says `kept existing skill`, check that entry's real path
-before giving it to your host. Your host can open the installed
+this workspace. If the installer says `kept existing skill`, that folder belongs to the
+workspace and was not replaced. Your host can open the installed
 `node_modules/game-anything/harness/skills/ga-start/SKILL.md` directly.
 
 ## Start the sample and exercise its rules

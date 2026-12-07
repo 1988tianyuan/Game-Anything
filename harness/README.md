@@ -312,9 +312,9 @@ For current-build review and registry steps, see the [submission procedure](../C
 
 ## Host adapters
 
-Run `bash scripts/install.sh <workspace> --codex`, replacing `--codex` with
-`--workbuddy` or `--claude` for the corresponding host. Each host gets `AGENTS.md` plus
-project skill links in the locations shown in the host guide.
+Run `bash scripts/install.sh <workspace>`. One install serves every supported host: it writes
+`AGENTS.md`, the files that import it, and skill copies in the locations shown in the
+[host guide](../integrations/HOSTS.md).
 
 Run `ga session <review|art-review|blind> <game> --host <host> --run --trusted-package` for a fresh
 CLI session. Use the builder identity via `--builder <id>` for requirement and art review.

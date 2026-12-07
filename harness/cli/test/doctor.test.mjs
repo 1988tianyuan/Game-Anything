@@ -5,58 +5,34 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { skillInventory } from '../lib/doctor.mjs';
-import { HOSTS, INSTRUCTIONS_FILE, instructionsText } from '../lib/hosts.mjs';
+import { HOSTS } from '../lib/hosts.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
-const adapters = HOSTS.filter((host) => host.instructions?.required)
-  .map((host) => [host.id, host.skills.dir, host, host.instructions.path]);
-
-for (const [host, skillRoot, entryHost, workspaceFile] of adapters) {
-  test(`doctor detects the ${host} workspace entry and shared skills`, (t) => {
+for (const host of HOSTS) {
+  test(`doctor finds ${host.name}'s skills and instructions file`, (t) => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'ga-doctor-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const cwd = path.join(root, 'workspace');
     const home = path.join(root, 'profile');
-    const before = skillInventory(cwd, home);
-    assert.equal(before.adapters[host].ok, false);
-    assert.ok(before.adapters[host].missing.includes(workspaceFile));
+    const before = skillInventory(cwd, home).skills[host.id];
+    assert.deepEqual(before.instructions, { file: host.instructions, ok: false });
+    assert.equal(before.found, 0);
 
-    const dest = path.join(cwd, skillRoot);
+    const dest = path.join(cwd, host.skills);
     mkdirSync(dest, { recursive: true });
     for (const skill of readdirSync(path.join(repo, 'harness/skills'), { withFileTypes: true })) {
-      if (skill.isDirectory() && skill.name !== 'ga-start') {
-        symlinkSync(path.join(repo, 'harness/skills', skill.name), path.join(dest, skill.name), 'dir');
-      }
+      if (skill.isDirectory()) cpSync(path.join(repo, 'harness/skills', skill.name), path.join(dest, skill.name), { recursive: true });
     }
-    const entry = path.join(cwd, workspaceFile);
-    mkdirSync(path.dirname(entry), { recursive: true });
-    writeFileSync(entry, instructionsText(entryHost));
-    if (host === 'gemini') {
-      const packageRoot = path.join(cwd, 'node_modules', 'game-anything');
-      mkdirSync(packageRoot, { recursive: true });
-      cpSync(path.join(repo, 'gemini-extension.json'), path.join(packageRoot, 'gemini-extension.json'));
-      assert.equal(skillInventory(cwd, home).adapters.gemini.ok, false);
-      const contextFile = INSTRUCTIONS_FILE;
-      const contextDest = path.join(packageRoot, contextFile);
-      mkdirSync(path.dirname(contextDest), { recursive: true });
-      cpSync(path.join(repo, contextFile), contextDest);
-      assert.equal(skillInventory(cwd, home).adapters.gemini.ok, true);
-      writeFileSync(path.join(packageRoot, 'gemini-extension.json'), '{');
-      assert.equal(skillInventory(cwd, home).adapters.gemini.ok, false);
-      cpSync(path.join(repo, 'gemini-extension.json'), path.join(packageRoot, 'gemini-extension.json'));
-    }
+    const withoutInstructions = skillInventory(cwd, home);
+    assert.equal(withoutInstructions.skills[host.id].ok, true);
+    assert.equal(withoutInstructions.skills[host.id].workingEntry, false);
 
-    const withoutEntry = skillInventory(cwd, home);
-    assert.deepEqual(withoutEntry.skills[host].missing, ['ga-start']);
-    assert.equal(withoutEntry.skills[host].workingEntry, false);
-    symlinkSync(path.join(repo, 'harness/skills/ga-start'), path.join(dest, 'ga-start'), 'dir');
+    writeFileSync(path.join(cwd, host.instructions), 'fixture\n');
     const after = skillInventory(cwd, home);
-    assert.equal(after.skills[host].workingEntry, true);
-    assert.deepEqual(after.adapters[host], { ok: true, missing: [] });
-    assert.equal(after.skills[host].found, after.source.count);
-    assert.equal(after.skills[host].ok, true);
-    assert.deepEqual(after.source, before.source);
+    assert.equal(after.skills[host.id].workingEntry, true);
+    assert.equal(after.skills[host.id].found, after.source.count);
+    assert.deepEqual(after.source, withoutInstructions.source);
   });
 }
 
@@ -78,6 +54,7 @@ test('doctor counts nanobot skills only when they are copies inside the skill fo
     rmSync(path.join(dest, name));
     cpSync(path.join(repo, 'harness/skills', name), path.join(dest, name), { recursive: true });
   }
+  writeFileSync(path.join(cwd, 'AGENTS.md'), 'fixture\n');
   const copied = skillInventory(cwd, home);
   assert.equal(copied.skills.nanobot.ok, true);
   assert.equal(copied.skills.nanobot.workingEntry, true);

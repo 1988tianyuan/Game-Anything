@@ -219,30 +219,30 @@ node harness/cli/ga.mjs --help
 
 ### 装进你的工作区
 
-在仓库根目录运行安装脚本，参数换成你用的工具。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
+在仓库根目录运行安装脚本。装一次，Codex、Claude Code、WorkBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot 和 nanobot 都能用。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
 
 ```sh
 workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --codex
+bash scripts/install.sh "$workspace"
 cd "$workspace"
 ```
 
 <!-- hosts:readme -->
-| 工具 | 参数 | 自动评审 | 模型裁判 |
-| --- | --- | --- | --- |
-| Codex | `--codex` | ✓ | ✓ |
-| Claude Code | `--claude` | ✓ | ✓ |
-| WorkBuddy | `--workbuddy` | ✓ | — |
-| Gemini CLI | `--gemini` | — | — |
-| Cursor | `--cursor` | — | — |
-| OpenCode | `--opencode` | — | — |
-| GitHub Copilot | `--copilot` | — | — |
-| nanobot | `--nanobot` | — | — |
+| 工具 | 自动评审 | 模型裁判 |
+| --- | --- | --- |
+| Codex | ✓ | ✓ |
+| Claude Code | ✓ | ✓ |
+| WorkBuddy | ✓ | — |
+| Gemini CLI | — | — |
+| Cursor | — | — |
+| OpenCode | — | — |
+| GitHub Copilot | — | — |
+| nanobot | — | — |
 <!-- /hosts:readme -->
 
-要装给多个工具，就同时写多个参数。Windows 上请在 Git Bash 或 WSL 里运行。每个工具都能做游戏；有「自动评审」的，`ga session --run` 会直接在里面启动独立评审；「模型裁判」可以担任首看测试和视觉评审。
+Windows 上请在 Git Bash 或 WSL 里运行。每个工具都能做游戏；有「自动评审」的，`ga session --run` 会直接在里面启动独立评审；「模型裁判」可以担任首看测试和视觉评审。
 
-回到编程工具，打开工作区，说「用 `ga-start` 做一款关于……的游戏」。用 `OpenCode` 时，在句首加 `/game-anything`。安装脚本会把 `ga` 和技能装进工作区。下文里的 `ga` 是在该工作区运行 `npx --no-install ga` 的简写。[各工具的安装说明](integrations/HOSTS.md)
+回到编程工具，打开工作区，说「用 `ga-start` 做一款关于……的游戏」。安装脚本会把 `ga` 和技能装进工作区。下文里的 `ga` 是在该工作区运行 `npx --no-install ga` 的简写。[各工具的安装说明](integrations/HOSTS.md)
 
 要跑自动化浏览器检查，在工作区运行 `npx --no-install playwright install chromium`。
 
@@ -377,7 +377,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 | [`harness/`](harness/README.md) | 制作与验证游戏所需的手册、命令行、素材套件和智能体接口。 |
 | [`gamehub/`](gamehub/README.md) | 可在浏览器中游玩的游戏目录，以及构建和投稿集成。 |
 | [`games/`](games/) | 首发游戏。 |
-| [`integrations/`](integrations/HOSTS.md) | 各编程助手的工作区适配文件和插件清单源文件。 |
+| [`integrations/`](integrations/HOSTS.md) | 各编程工具的安装说明和共用的工作区说明。 |
 | [`eval/`](eval/README.md) | 评估研究和基准测试。 |
 | [`assets/readme/`](assets/readme/) | 仓库自述文件所用的图片。 |
 | [`scripts/`](scripts/) | 安装与发布命令。 |

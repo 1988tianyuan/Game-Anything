@@ -24,8 +24,8 @@ test('generated host files match hosts.json and the package version', () => {
 test('check detects a hand edit without replacing it, and generation repairs it', (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'ga-host-drift-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const item of [script, 'package.json', 'integrations', '.claude-plugin', '.codebuddy-plugin', '.codex-plugin',
-    'gemini-extension.json', '.github/copilot-instructions.md', 'README.md', 'README_zh.md']) {
+  for (const item of [script, 'package.json', 'harness/cli/lib/hosts.json', 'integrations', '.claude-plugin', '.codebuddy-plugin',
+    '.codex-plugin', 'gemini-extension.json', 'README.md', 'README_zh.md']) {
     cpSync(path.join(root, item), path.join(dir, item), { recursive: true });
   }
   const manifest = path.join(dir, '.codebuddy-plugin/plugin.json');
@@ -47,12 +47,12 @@ test('check detects a hand edit without replacing it, and generation repairs it'
 test('a hand edit to a generated host table is drift', (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'ga-host-drift-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const item of [script, 'package.json', 'integrations', '.claude-plugin', '.codebuddy-plugin', '.codex-plugin',
-    'gemini-extension.json', '.github/copilot-instructions.md', 'README.md', 'README_zh.md']) {
+  for (const item of [script, 'package.json', 'harness/cli/lib/hosts.json', 'integrations', '.claude-plugin', '.codebuddy-plugin',
+    '.codex-plugin', 'gemini-extension.json', 'README.md', 'README_zh.md']) {
     cpSync(path.join(root, item), path.join(dir, item), { recursive: true });
   }
   const readme = path.join(dir, 'README_zh.md');
-  writeFileSync(readme, readFileSync(readme, 'utf8').replace('| nanobot | `--nanobot` |', '| nanobot | `--nano` |'));
+  writeFileSync(readme, readFileSync(readme, 'utf8').replace('| nanobot | — | — |', '| nanobot | ✓ | — |'));
   const check = sync(dir, '--check');
   assert.equal(check.status, 1);
   assert.match(check.stderr, /Host file drift: README_zh\.md/u);

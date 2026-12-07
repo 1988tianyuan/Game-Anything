@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -10,9 +11,6 @@ import { HOSTS } from '../lib/hosts.mjs';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const entry = 'harness/skills/ga-start/SKILL.md';
 const notes = 'integrations/HOSTS.md';
-// Hosts that link skills; hosts that copy them have their own test below.
-const layouts = HOSTS.filter((host) => !host.skills.copy)
-  .map((host) => [host.id, host.skills.dir.split('/')[0], host.instructions?.path ?? 'AGENTS.md']);
 
 const read = (dir, file) => readFile(path.join(dir, file), 'utf8');
 const readJSON = async (dir, file) => JSON.parse(await read(dir, file));
@@ -33,58 +31,88 @@ test('source installation guides agree with the verified Node.js minimum', async
   }
 });
 
-function install(workspace, ...hosts) {
-  return execFileSync('bash', ['scripts/install.sh', workspace, ...hosts], {
+function install(workspace, ...args) {
+  return execFileSync('bash', ['scripts/install.sh', workspace, ...args], {
     cwd: root, encoding: 'utf8', timeout: 120_000,
   });
 }
 
-for (const [host, hostDir, instructions] of layouts) {
-  test(`installs and resolves the ${host} layout from the packed package`, async (t) => {
-    const workspace = await temp(t);
-    assert.match(install(workspace, `--${host}`), /entry: ga-start/);
-    const pkg = path.join(workspace, 'node_modules/game-anything');
-    assert.equal((await lstat(pkg)).isSymbolicLink(), false);
-    for (const [name, target] of [
-      ['ga-start', entry],
-      ['game-anything', 'harness/skills/game-anything/SKILL.md'],
-      ['ga-domain', 'harness/skills/ga-domain/SKILL.md'],
-    ]) {
-      assert.equal(await realpath(path.join(workspace, hostDir, 'skills', name, 'SKILL.md')),
-        await realpath(path.join(pkg, target)));
-    }
-    for (const [, dir] of layouts) {
-      if (dir !== hostDir) await assert.rejects(lstat(path.join(workspace, dir)), { code: 'ENOENT' });
-    }
-    for (const file of new Set(['AGENTS.md', instructions])) {
-      const prompt = await read(workspace, file);
-      assert.ok(prompt.includes(entry), file);
-      assert.ok(prompt.includes(notes), file);
-    }
-    if (host === 'gemini') {
-      const manifest = await readJSON(pkg, 'gemini-extension.json');
-      assert.equal(await read(workspace, 'GEMINI.md'), await read(pkg, manifest.contextFileName));
-    }
-    const guide = await read(pkg, entry);
-    assert.match(guide, /\(\.\.\/game-anything\/SKILL\.md\)/);
-    const workflow = await read(pkg, path.join(path.dirname(entry), '../game-anything/SKILL.md'));
-    assert.match(workflow, /ga checkpoint <dir> style/);
-    assert.match(workflow, /ga checkpoint <dir> greybox/);
-    assert.match(await read(pkg, notes), /--host manual/);
-    const where = execFileSync('npx', ['--no', 'ga', 'where'], { cwd: workspace, encoding: 'utf8' });
-    assert.equal(await realpath(where.trim()), await realpath(pkg));
-
-    if (host === 'codex') {
-      const fixture = path.join(workspace, 'review game');
-      await cp(path.join(root, 'harness/cli/test/fixtures/env-market'), fixture, { recursive: true });
-      const out = execFileSync('npx', ['--no', 'ga', 'session', 'review', fixture,
-        '--host', 'manual', '--builder', 'install-smoke-builder'], { cwd: workspace, encoding: 'utf8' });
-      const ticket = out.match(/^ticket:\s+(.+)$/m)?.[1];
-      assert.ok(ticket, out);
-      assert.equal((await readJSON(path.dirname(ticket), path.basename(ticket))).builder, 'install-smoke-builder');
-    }
-  });
+// Some hosts (nanobot) resolve each SKILL.md and drop it when the real path leaves the skill folder.
+async function insideFolder(folder, file) {
+  const inside = path.relative(await realpath(folder), await realpath(file));
+  return !inside.startsWith('..') && !path.isAbsolute(inside);
 }
+
+test('one install serves every host from the packed package', async (t) => {
+  const workspace = await temp(t);
+  assert.match(install(workspace), /entry: ga-start/);
+  const pkg = path.join(workspace, 'node_modules/game-anything');
+  assert.equal((await lstat(pkg)).isSymbolicLink(), false);
+  const skills = (await readdir(path.join(pkg, 'harness/skills'), { withFileTypes: true })).filter((dir) => dir.isDirectory());
+  for (const host of HOSTS) {
+    const folder = path.join(workspace, host.skills);
+    for (const { name } of skills) {
+      assert.equal((await lstat(path.join(folder, name))).isSymbolicLink(), false, `${host.id} ${name}`);
+      const file = path.join(folder, name, 'SKILL.md');
+      if (await lstat(file).catch(() => null)) {
+        assert.ok(await insideFolder(folder, file), `${host.id} ${name}`);
+        assert.match(await read(folder, `${name}/SKILL.md`), new RegExp(`^---\\nname: ${name}\\n`), name);
+      }
+    }
+    const instructions = await read(workspace, host.instructions);
+    if (host.importLine) assert.equal(instructions, `${host.importLine}\n`, host.id);
+    else assert.equal(instructions, await read(pkg, 'integrations/instructions.md'), host.id);
+  }
+  const prompt = await read(workspace, 'AGENTS.md');
+  assert.ok(prompt.includes(entry));
+  assert.ok(prompt.includes(notes));
+  const manifest = await readJSON(pkg, 'gemini-extension.json');
+  assert.equal(prompt, await read(pkg, manifest.contextFileName));
+
+  const start = await read(workspace, '.agents/skills/ga-start/SKILL.md');
+  assert.match(start, /\]\(\.\.\/game-anything\/SKILL\.md\)/, 'links between skills stay relative');
+  const moved = [...start.matchAll(/\]\(([^)#\s]+)/g)].map((m) => m[1]).filter((href) => href.includes('node_modules/game-anything/'));
+  assert.ok(moved.length, 'package links are rewritten');
+  for (const href of moved) await lstat(path.join(workspace, '.agents/skills/ga-start', href));
+
+  const workflow = await read(pkg, 'harness/skills/game-anything/SKILL.md');
+  assert.match(workflow, /ga checkpoint <dir> style/);
+  assert.match(workflow, /ga checkpoint <dir> greybox/);
+  assert.match(await read(pkg, notes), /--host manual/);
+  const where = execFileSync('npx', ['--no', 'ga', 'where'], { cwd: workspace, encoding: 'utf8' });
+  assert.equal(await realpath(where.trim()), await realpath(pkg));
+
+  const fixture = path.join(workspace, 'review game');
+  await cp(path.join(root, 'harness/cli/test/fixtures/env-market'), fixture, { recursive: true });
+  const out = execFileSync('npx', ['--no', 'ga', 'session', 'review', fixture,
+    '--host', 'manual', '--builder', 'install-smoke-builder'], { cwd: workspace, encoding: 'utf8' });
+  const ticket = out.match(/^ticket:\s+(.+)$/m)?.[1];
+  assert.ok(ticket, out);
+  assert.equal((await readJSON(path.dirname(ticket), path.basename(ticket))).builder, 'install-smoke-builder');
+
+  const copy = '.claude/skills/ga-start/SKILL.md';
+  const fresh = await read(workspace, copy);
+  await writeFile(path.join(workspace, copy), 'stale copy\n');
+  install(workspace);
+  assert.equal(await read(workspace, copy), fresh, 'reinstall refreshes its own copies');
+});
+
+test('the installer replaces its own earlier links with copies', async (t) => {
+  const workspace = await temp(t);
+  const folder = path.join(workspace, '.agents/skills');
+  install(workspace);
+  const pkgSkill = path.join(workspace, 'node_modules/game-anything/harness/skills/ga-start');
+  await rm(path.join(folder, 'ga-start'), { recursive: true });
+  await symlink(path.relative(folder, pkgSkill), path.join(folder, 'ga-start'), 'dir');
+  install(workspace);
+  assert.equal((await lstat(path.join(folder, 'ga-start'))).isSymbolicLink(), false);
+});
+
+test('the installer takes no host flag', () => {
+  const run = spawnSync('bash', ['scripts/install.sh', path.join(os.tmpdir(), 'ga-unused'), '--codex'], { cwd: root, encoding: 'utf8' });
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /installs for every supported coding agent/);
+});
 
 test('native plugin manifests and the nested context point to the shared entry', async () => {
   for (const host of ['codex', 'claude', 'codebuddy']) {
@@ -107,63 +135,14 @@ test('preserves instructions and skill paths owned by the workspace', async (t) 
   await writeFile(path.join(workspace, 'AGENTS.md'), instructions);
   await writeFile(path.join(workspace, 'CLAUDE.md'), instructions);
   const external = await temp(t);
-  await symlink(external, path.join(workspace, '.cursor'));
+  await mkdir(path.join(workspace, '.codebuddy'));
+  await symlink(external, path.join(workspace, '.codebuddy/skills'));
 
-  const result = install(workspace, '--claude', '--cursor');
+  const result = install(workspace);
   assert.match(result, /kept existing skill: .*ga-start/);
-  assert.match(result, /kept existing adapter directory: .*\.cursor/);
+  assert.match(result, /kept existing skill directory: .*\.codebuddy/);
   assert.equal(await read(workspace, 'AGENTS.md'), instructions);
   assert.equal(await read(workspace, 'CLAUDE.md'), instructions);
   assert.equal(await read(localSkill, 'SKILL.md'), instructions);
   assert.deepEqual(await readdir(external), []);
-});
-
-// nanobot resolves each SKILL.md and drops it when the real path leaves its skill folder.
-async function insideFolder(folder, file) {
-  const inside = path.relative(await realpath(folder), await realpath(file));
-  return !inside.startsWith('..') && !path.isAbsolute(inside);
-}
-
-test('installs copied skills that nanobot keeps, with package links that still resolve', async (t) => {
-  const workspace = await temp(t);
-  assert.match(install(workspace, '--codex'), /linked .*ga-start/);
-  const output = install(workspace, '--nanobot');
-  assert.match(output, /copied .*ga-start/);
-  assert.match(output, /entry: ga-start/);
-  const folder = path.join(workspace, '.agents/skills');
-  const pkg = path.join(workspace, 'node_modules/game-anything');
-  const skills = (await readdir(path.join(pkg, 'harness/skills'), { withFileTypes: true })).filter((entry) => entry.isDirectory());
-  for (const { name } of skills) {
-    assert.equal((await lstat(path.join(folder, name))).isSymbolicLink(), false, name);
-    const file = path.join(folder, name, 'SKILL.md');
-    if (await lstat(file).catch(() => null)) {
-      assert.ok(await insideFolder(folder, file), name);
-      assert.match(await read(folder, `${name}/SKILL.md`), new RegExp(`^---\\nname: ${name}\\n`), name);
-    }
-  }
-  assert.ok((await read(workspace, 'AGENTS.md')).includes(entry));
-
-  const start = await read(folder, 'ga-start/SKILL.md');
-  assert.match(start, /\]\(\.\.\/game-anything\/SKILL\.md\)/, 'links between skills stay relative');
-  const moved = [...start.matchAll(/\]\(([^)#\s]+)/g)].map((m) => m[1]).filter((href) => href.includes('node_modules/game-anything/'));
-  assert.ok(moved.length, 'package links are rewritten');
-  for (const href of moved) await lstat(path.join(folder, 'ga-start', href));
-
-  await writeFile(path.join(folder, 'ga-start/SKILL.md'), 'stale copy\n');
-  install(workspace, '--nanobot');
-  assert.equal(await read(folder, 'ga-start/SKILL.md'), start, 'reinstall refreshes its own copies');
-
-  const owned = path.join(folder, 'ga-domain');
-  await rm(owned, { recursive: true });
-  await mkdir(owned);
-  await writeFile(path.join(owned, 'SKILL.md'), 'mine\n');
-  assert.match(install(workspace, '--nanobot'), /kept existing skill: .*ga-domain/);
-  assert.equal(await read(owned, 'SKILL.md'), 'mine\n');
-});
-
-test('--codex with --nanobot installs one set of copies both hosts read', async (t) => {
-  const workspace = await temp(t);
-  const output = install(workspace, '--codex', '--nanobot');
-  assert.doesNotMatch(output, /linked /);
-  assert.equal((await lstat(path.join(workspace, '.agents/skills/ga-start'))).isSymbolicLink(), false);
 });

@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Install Game-Anything into a workspace for one or more coding agents.
-#   scripts/install.sh <workspace> [--archive <tarball>] [--<host> ...]
-# Hosts are listed in integrations/hosts.json (for example --codex, --claude, --nanobot).
-# Every host uses the same release package; scripts/install-hosts.mjs adds its skills and instructions.
+# Install Game-Anything into a workspace for every supported coding agent.
+#   scripts/install.sh <workspace> [--archive <tarball>]
+# npm installs the release package; scripts/install-skills.mjs then adds AGENTS.md and the skills.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-WS="${1:?usage: install.sh <workspace> [--archive <tarball>] [--<host> ...]}"; shift
+USAGE="usage: install.sh <workspace> [--archive <tarball>] (installs for every supported coding agent)"
+WS="${1:?$USAGE}"; shift
 
 source_archive=""
 if [ "${1:-}" = --archive ]; then
   source_archive="${2:?--archive needs a local package tarball}"
   shift 2
 fi
-node "$REPO/scripts/install-hosts.mjs" --check "$@"
+if [ "$#" -gt 0 ]; then
+  echo "$USAGE" >&2
+  exit 2
+fi
 
 mkdir -p -- "$WS"
 WS="$(cd -- "$WS" && pwd -P)"
@@ -48,5 +51,5 @@ if [ -n "$source_archive" ] || [ "$REPO" != "$PACKAGE" ] ||
   npm install --prefix "$WS" --ignore-scripts --no-audit --no-fund "$archive"
 fi
 
-node "$PACKAGE/scripts/install-hosts.mjs" "$WS" "$@"
+node "$PACKAGE/scripts/install-skills.mjs" "$WS"
 echo "ready: open $WS in your agent and describe the game in one sentence (entry: ga-start)"

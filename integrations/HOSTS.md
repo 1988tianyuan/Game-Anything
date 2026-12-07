@@ -1,90 +1,67 @@
 # Host entries and independent review
 
-## Choose your coding agent
+## Install into a workspace
 
-Use Node.js 20.10 or later. For a packaged install, get the release archive and run these commands
-with the flag for your tool.
+Use Node.js 20.10 or later. For a packaged install, get the release archive and run:
 
 ```sh
 mkdir -p "$HOME/my-games"
 cd "$HOME/my-games"
 npm i --prefix . --ignore-scripts /path/to/game-anything.tgz
-bash node_modules/game-anything/scripts/install.sh . --codex
+bash node_modules/game-anything/scripts/install.sh .
 npx playwright install chromium
 npx ga where
 npx ga doctor
 ```
 
-`npm i` installs the CLI and skill files. The installer adds workspace instructions and host
-skill links. You can also point your agent directly to
-`node_modules/game-anything/harness/skills/game-anything/SKILL.md`.
+From a source checkout, run `bash scripts/install.sh "$HOME/my-games"` instead of the first four lines.
+On Windows, run the installer from Git Bash or WSL.
 
-From a source checkout, run the installer with the same host flag.
+One install works in every supported tool. The installer writes `AGENTS.md`, a one-line `CLAUDE.md`
+and `GEMINI.md` that import it, and copies of the skills in `.agents/skills`, `.claude/skills` and
+`.codebuddy/skills`. It keeps files and folders the workspace already has and refreshes its own copies
+when you run it again after an upgrade. Your agent can also open
+`node_modules/game-anything/harness/skills/ga-start/SKILL.md` directly.
 
-```sh
-bash scripts/install.sh "$HOME/my-games" --codex
-cd "$HOME/my-games"
-npx playwright install chromium
-npx ga doctor
-```
-
-Open that folder as a workspace in your agent. The installer preserves existing instructions.
-Pass several flags to install for several tools. On Windows, run the installer from Git Bash or WSL.
-Describe your game in one sentence. If you set `PLAYWRIGHT_BROWSERS_PATH`, use the same setting
-for installation and checks.
+Open the folder in your tool and describe your game in one sentence. If you set
+`PLAYWRIGHT_BROWSERS_PATH`, use the same setting for installation and checks.
 
 Every tool can build games. **Automated review** means `ga session --run` starts the independent
 reviewer in that tool; the others use the manual review below. **Model host** means first-look,
 visual judge, arena and evolution can call that tool as a model.
 
 <!-- hosts:support -->
-| Tool | Flag | Skills folder | Instructions file | Plugin manifest | Automated review | Model host |
-| --- | --- | --- | --- | --- | --- | --- |
-| Codex | `--codex` | `.agents/skills` | `AGENTS.md` | `.codex-plugin/plugin.json` | ✓ | ✓ |
-| Claude Code | `--claude` | `.claude/skills` | `AGENTS.md`, `CLAUDE.md` | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | ✓ | ✓ |
-| WorkBuddy | `--workbuddy` | `.codebuddy/skills` | `AGENTS.md`, `CODEBUDDY.md` | `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json` | ✓ | — |
-| Gemini CLI | `--gemini` | `.gemini/skills` | `AGENTS.md`, `GEMINI.md` | `gemini-extension.json` | — | — |
-| Cursor | `--cursor` | `.cursor/skills` | `AGENTS.md`, `.cursor/rules/game-anything.mdc` | — | — | — |
-| OpenCode | `--opencode` | `.opencode/skills` | `AGENTS.md`, `.opencode/commands/game-anything.md` | — | — | — |
-| GitHub Copilot | `--copilot` | `.github/skills` | `AGENTS.md`, `.github/copilot-instructions.md` | — | — | — |
-| nanobot | `--nanobot` | `.agents/skills` (copies) | `AGENTS.md` | — | — | — |
+| Tool | Reads skills from | Reads instructions from | Automated review | Model host |
+| --- | --- | --- | --- | --- |
+| Codex | `.agents/skills` | `AGENTS.md` | ✓ | ✓ |
+| Claude Code | `.claude/skills` | `CLAUDE.md` | ✓ | ✓ |
+| WorkBuddy | `.codebuddy/skills` | `AGENTS.md` | ✓ | — |
+| Gemini CLI | `.agents/skills` | `GEMINI.md` | — | — |
+| Cursor | `.agents/skills` | `AGENTS.md` | — | — |
+| OpenCode | `.agents/skills` | `AGENTS.md` | — | — |
+| GitHub Copilot | `.agents/skills` | `AGENTS.md` | — | — |
+| nanobot | `.agents/skills` | `AGENTS.md` | — | — |
 <!-- /hosts:support -->
 
-<!-- hosts:start -->
-| Tool | How to start |
-| --- | --- |
-| Codex | Open the folder in the app or run `codex` there. |
-| Claude Code | Run `claude` in the folder. |
-| WorkBuddy | Open the local folder in the WorkBuddy desktop app. Check sign-in there. |
-| Gemini CLI | Run `gemini` and trust the workspace. |
-| Cursor | Open the folder and start an Agent session. |
-| OpenCode | Run `opencode` and describe the game in chat. `/game-anything` also opens the workflow. |
-| GitHub Copilot | Open the workspace as a Git repo in a Copilot client that reads project skills. |
-| nanobot | Open the folder as the nanobot project. nanobot skips linked skills, so this flag copies them into `.agents/skills`; Codex reads the same copies. Rerun it after an upgrade to refresh them. |
-<!-- /hosts:start -->
+`ga doctor` lists every tool with its skills, instructions file, CLI and login. Code-drawn art works
+locally. Open assets need a usable license. Generated media is optional and depends on the tools
+available to your agent.
 
-The setup check lists all supported tools. Focus on the CLI runtime, the local browser and the host you selected. Code-drawn art works locally. Open assets need a usable license. Generated media is optional and depends on the tools available to your agent.
-
-If your host cannot find the skill, open `node_modules/game-anything/harness/skills/game-anything/SKILL.md` directly.
-
-The `--workbuddy` install option writes the CodeBuddy-compatible workspace entry.
-The automated `workbuddy` session uses the bundled CLI. Standalone `CodeBuddy`
-can use the manual review flow when it can read the workspace entry.
+The automated `workbuddy` session uses the bundled WorkBuddy CLI. Standalone CodeBuddy reads the
+same `.codebuddy/skills` and `AGENTS.md` and can use the manual review flow.
 
 ## Add or change a host
 
-Every host is one entry in [hosts.json](hosts.json): its flag, skill folder and search folders,
-instructions file, CLI commands, plugin manifests, review and model support, and the text of the
-tables on this page. All instructions files share [instructions.md](instructions.md); a host entry
-adds only its front matter or suffix. The installer, `ga doctor`, review sessions and the plugin
-manifests read the same list.
-
-After an edit, run `node scripts/sync-hosts.mjs` from the source checkout. It regenerates the plugin
-manifests at the repository root, `.github/copilot-instructions.md`, and the host tables on this page
-and in both READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.
-Claude Code, Codex and CodeBuddy read the repository as a plugin through their manifests. Gemini loads
-`gemini-extension.json` and its context file. A new review or model host also needs an adapter in
+Each host is one entry in [hosts.json](../harness/cli/lib/hosts.json): the skill folder it reads, the
+folders `ga doctor` searches, its instructions file, its CLI commands, and whether it supports
+automated review and model calls. Every instructions file imports the shared
+[instructions.md](instructions.md), which the installer writes as `AGENTS.md`. A new skill folder in
+`hosts.json` is installed automatically. A new review or model host also needs an adapter in
 `harness/cli/lib/session.mjs` or `harness/cli/lib/review-host.mjs`.
+
+After an edit, run `node scripts/sync-hosts.mjs`. It regenerates the Claude Code, Codex, CodeBuddy
+and Gemini plugin manifests at the repository root and the host tables on this page and in both
+READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.
 
 ## Show and review a Game-Anything build
 
@@ -96,18 +73,16 @@ plays. A loopback URL works on the machine running the server. If the owner is o
 machine, use an existing workspace preview they can reach or give them a local launch
 command and the still. Local evidence stays in the workspace.
 
-<!-- hosts:review -->
-| Tool | Show the owner | Tools to check before planning | Fresh session |
-| --- | --- | --- | --- |
-| Codex | Open the review page in the browser if connected. Show the still in chat where supported. In the CLI, give the URL and absolute PNG path. | Check for an enabled image tool, a connected browser or local Chromium, and the ability to spawn agents in this session. | Run with `--host codex --run --trusted-package`. |
-| Claude Code | Share the review URL and image path in the terminal. Open the page in a local browser and show the still if the client can render it. | Use local Chromium or a configured browser tool. Check for a configured image provider and the Agent tool before assigning work. | Run with `--host claude --run --trusted-package`. |
-| WorkBuddy | Show the page in the desktop preview if it can reach the URL. Use the chat image preview if available, then give the URL and path. | Check which desktop tools the session exposes. Try the image, browser and delegation paths the build would use. The bundled CLI may expose different tools. | Run with `--host workbuddy --run --trusted-package` if the bundled CLI works. Otherwise open a new desktop chat and use manual review. |
-| Gemini CLI | Print the URL, revision and absolute image path. Ask the owner to open the page in their browser. | Use local Chromium or a configured browser extension. Check for an image provider and enabled subagents before assigning work. | Start a new `gemini` process in the printed folder and use manual review. |
-| Cursor | Open the review URL in Agent's browser if available. Share the link and show or open the still in the editor. | Check for browser, image generation and subagents in the current Cursor client. Use local Chromium when the harness needs it. | Open a new Agent chat in the printed folder and use manual review. |
-| OpenCode | Give the URL and image path in the terminal. Open the page in a local browser. | Try local Chromium or a configured browser tool. Check for a working image provider and whether the task tool can start a subagent. | Start a new `opencode` session in the printed folder and use manual review. |
-| GitHub Copilot | Give the review URL and PNG path. Open the page and still in the editor or browser where available. | Try local Chromium or a connected browser. Image and delegation tools depend on the Copilot client and workspace. | Open a new Copilot chat or CLI session in the printed folder and use manual review. |
-| nanobot | Give the review URL and absolute image path. Open the page in a local browser. | Use local Chromium or a configured browser tool. Check which image and subagent tools the nanobot session exposes before assigning work. | Start a new nanobot topic with the printed folder as its project and use manual review. |
-<!-- /hosts:review -->
+| Tool | How to start | Show the owner | Tools to check before planning | Fresh session |
+| --- | --- | --- | --- | --- |
+| Codex | Open the folder in the app or run `codex` there. | Open the review page in the browser if connected. Show the still in chat where supported. In the CLI, give the URL and absolute PNG path. | Check for an enabled image tool, a connected browser or local Chromium, and the ability to spawn agents in this session. | Run with `--host codex --run --trusted-package`. |
+| Claude Code | Run `claude` in the folder. | Share the review URL and image path in the terminal. Open the page in a local browser and show the still if the client can render it. | Use local Chromium or a configured browser tool. Check for a configured image provider and the Agent tool before assigning work. | Run with `--host claude --run --trusted-package`. |
+| WorkBuddy | Open the local folder in the WorkBuddy desktop app. Check sign-in there. | Show the page in the desktop preview if it can reach the URL. Use the chat image preview if available, then give the URL and path. | Check which desktop tools the session exposes. Try the image, browser and delegation paths the build would use. The bundled CLI may expose different tools. | Run with `--host workbuddy --run --trusted-package` if the bundled CLI works. Otherwise open a new desktop chat and use manual review. |
+| Gemini CLI | Run `gemini` and trust the workspace. | Print the URL, revision and absolute image path. Ask the owner to open the page in their browser. | Use local Chromium or a configured browser extension. Check for an image provider and enabled subagents before assigning work. | Start a new `gemini` process in the printed folder and use manual review. |
+| Cursor | Open the folder and start an Agent session. | Open the review URL in Agent's browser if available. Share the link and show or open the still in the editor. | Check for browser, image generation and subagents in the current Cursor client. Use local Chromium when the harness needs it. | Open a new Agent chat in the printed folder and use manual review. |
+| OpenCode | Run `opencode` and describe the game in chat. | Give the URL and image path in the terminal. Open the page in a local browser. | Try local Chromium or a configured browser tool. Check for a working image provider and whether the task tool can start a subagent. | Start a new `opencode` session in the printed folder and use manual review. |
+| GitHub Copilot | Open the workspace as a Git repo in a Copilot client that reads project skills. | Give the review URL and PNG path. Open the page and still in the editor or browser where available. | Try local Chromium or a connected browser. Image and delegation tools depend on the Copilot client and workspace. | Open a new Copilot chat or CLI session in the printed folder and use manual review. |
+| nanobot | Open the folder as the nanobot project. | Give the review URL and absolute image path. Open the page in a local browser. | Use local Chromium or a configured browser tool. Check which image and subagent tools the nanobot session exposes before assigning work. | Start a new nanobot topic with the printed folder as its project and use manual review. |
 
 Feed the studio planner capabilities actually measured in this workspace. Only attest image,
 video or mesh generation after a working provider has been confirmed. Check that the owner

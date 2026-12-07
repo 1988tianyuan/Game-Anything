@@ -219,30 +219,30 @@ From this checkout, substitute `node harness/cli/ga.mjs` for `ga` to use the CLI
 
 ### Install into Your Coding Workspace
 
-From the checkout root, run the installer with the flag for your tool. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
+From the checkout root, run the installer. One install works in Codex, Claude Code, WorkBuddy, Gemini CLI, Cursor, OpenCode, GitHub Copilot and nanobot. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
 
 ```sh
 workspace=$(mktemp -d)
-bash scripts/install.sh "$workspace" --codex
+bash scripts/install.sh "$workspace"
 cd "$workspace"
 ```
 
 <!-- hosts:readme -->
-| Tool | Flag | Automated review | Model host |
-| --- | --- | --- | --- |
-| Codex | `--codex` | ✓ | ✓ |
-| Claude Code | `--claude` | ✓ | ✓ |
-| WorkBuddy | `--workbuddy` | ✓ | — |
-| Gemini CLI | `--gemini` | — | — |
-| Cursor | `--cursor` | — | — |
-| OpenCode | `--opencode` | — | — |
-| GitHub Copilot | `--copilot` | — | — |
-| nanobot | `--nanobot` | — | — |
+| Tool | Automated review | Model host |
+| --- | --- | --- |
+| Codex | ✓ | ✓ |
+| Claude Code | ✓ | ✓ |
+| WorkBuddy | ✓ | — |
+| Gemini CLI | — | — |
+| Cursor | — | — |
+| OpenCode | — | — |
+| GitHub Copilot | — | — |
+| nanobot | — | — |
 <!-- /hosts:readme -->
 
-Pass several flags to install for several tools. On Windows, run it from Git Bash or WSL. Every tool can build games; with automated review, `ga session --run` starts the independent reviewer there, and a model host can serve as the first-look and visual judge.
+On Windows, run it from Git Bash or WSL. Every tool can build games; with automated review, `ga session --run` starts the independent reviewer there, and a model host can serve as the first-look and visual judge.
 
-Open the workspace in your tool and say “Use `ga-start` to make a game about …”. In `OpenCode`, start the prompt with `/game-anything`. The installer puts `ga` and the skills in the workspace. The rest of this README uses `ga` as shorthand for `npx --no-install ga` there. [Host setup](integrations/HOSTS.md)
+Open the workspace in your tool and say “Use `ga-start` to make a game about …”. The installer puts `ga` and the skills in the workspace. The rest of this README uses `ga` as shorthand for `npx --no-install ga` there. [Host setup](integrations/HOSTS.md)
 
 For automated browser checks, run `npx --no-install playwright install chromium` in the workspace.
 
@@ -377,7 +377,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 | [`harness/`](harness/README.md) | The handbook, CLI, game-making kits and agent API. |
 | [`gamehub/`](gamehub/README.md) | The browser catalogue, build tools and submission integration. |
 | [`games/`](games/) | The launch games. |
-| [`integrations/`](integrations/HOSTS.md) | Workspace adapters and the shared source for plugin manifests. |
+| [`integrations/`](integrations/HOSTS.md) | Host setup guide and the shared workspace instructions. |
 | [`eval/`](eval/README.md) | Evaluation studies and benchmarks. |
 | [`assets/readme/`](assets/readme/) | Images used in the repository READMEs. |
 | [`scripts/`](scripts/) | Installation and release commands. |

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { accessSync, constants, readdirSync, realpathSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,6 @@ import { HOSTS, skillRoots, hostCommands } from './hosts.mjs';
 import { hostLogin } from './session.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
-const GEMINI_MANIFEST = 'gemini-extension.json';
 
 function readableFile(file) {
   try {
@@ -39,17 +38,6 @@ function checkSkills(names, roots, { contained = false } = {}) {
   };
   const missing = names.filter((name) => !roots.some((root) => usable(root, name)));
   return { ok: names.length > 0 && !missing.length, found: names.length - missing.length, missing, roots, contained };
-}
-
-function checkGeminiManifest(root) {
-  try {
-    const manifest = JSON.parse(readFileSync(path.join(root, GEMINI_MANIFEST), 'utf8'));
-    return manifest.name === 'game-anything' && typeof manifest.version === 'string'
-      && typeof manifest.contextFileName === 'string'
-      && readableFile(path.join(root, manifest.contextFileName));
-  } catch {
-    return false;
-  }
 }
 
 function probe(bin, args, cwd, env) {
@@ -80,36 +68,27 @@ async function checkBrowser(manifest) {
   }
 }
 
-/** Inspect skill locations and adapter files for a workspace. */
+/** Inspect, for each host, the skills it can load and its instructions file in a workspace. */
 export function skillInventory(cwd, home = os.homedir()) {
   const source = path.join(REPO, 'harness/skills');
   const names = readdirSync(source).filter((name) => readableFile(path.join(source, name, 'SKILL.md'))).sort();
   const skills = {};
-  const adapters = {};
   for (const entry of HOSTS) {
     const roots = skillRoots(entry, { cwd, home });
-    const skill = skills[entry.id] = checkSkills(names, roots, { contained: Boolean(entry.skills.copy) });
-    // A host that needs its instructions file only finds ga-start in its own two skill folders.
-    const required = entry.instructions?.required;
-    if (required) {
-      const missing = readableFile(path.join(cwd, entry.instructions.path)) ? [] : [entry.instructions.path];
-      if (entry.id === 'gemini' && ![path.join(cwd, 'node_modules', 'game-anything'), cwd].some(checkGeminiManifest)) {
-        missing.push(`node_modules/game-anything/${GEMINI_MANIFEST} (with context file)`);
-      }
-      adapters[entry.id] = { ok: !missing.length, missing };
-    }
-    skill.entry = (required ? roots.slice(0, 2) : roots).map((root) => path.join(root, 'ga-start/SKILL.md'))
+    const skill = skills[entry.id] = checkSkills(names, roots, { contained: Boolean(entry.ignoresLinks) });
+    skill.instructions = { file: entry.instructions, ok: readableFile(path.join(cwd, entry.instructions)) };
+    skill.entry = roots.map((root) => path.join(root, 'ga-start/SKILL.md'))
       .find((file) => readableFile(file) && (!skill.contained || insideRoot(path.dirname(path.dirname(file)), file))) ?? null;
-    skill.workingEntry = Boolean(skill.entry && adapters[entry.id]?.ok !== false);
+    skill.workingEntry = Boolean(skill.entry && skill.instructions.ok);
   }
-  return { source: { path: source, count: names.length }, skills, adapters };
+  return { source: { path: source, count: names.length }, skills };
 }
 
 export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = false, log = console.log } = {}) {
   const version = process.versions.node;
   const [major, minor] = version.split('.').map(Number);
   const node = { ok: major > 20 || (major === 20 && minor >= 10), version };
-  const { source, skills, adapters } = skillInventory(cwd);
+  const { source, skills } = skillInventory(cwd);
   if (host && !Object.hasOwn(skills, host)) throw new UsageError(`Unknown --host ${host}`);
   const manifest = pkg ? loadPackage(pkg).manifest : null;
   const setupChecks = Promise.all([checkBrowser(manifest), artLines()]);
@@ -154,9 +133,8 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
       if (discovery.contained) log(`  ${entry.name} ignores linked skills; it needs copies inside the skill folder.`);
     }
     log(`  ga-start: ${discovery.workingEntry ? discovery.entry : 'entry unavailable'}`);
-    const adapter = adapters[host];
-    if (adapter) log(`  Workspace adapter: ${adapter.ok ? 'present' : `missing ${adapter.missing.join(', ')}`}`);
-    if (!discovery.ok || adapter?.ok === false) log(`  Fix: run bash node_modules/game-anything/scripts/install.sh . --${host}.`);
+    log(`  Instructions: ${discovery.instructions.file} ${discovery.instructions.ok ? 'present' : 'missing'}`);
+    if (!discovery.ok || !discovery.instructions.ok) log('  Fix: run bash node_modules/game-anything/scripts/install.sh .');
   }
 
   for (const line of ['code', 'open']) {
@@ -170,5 +148,5 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
   const engines = engineInventory({ cwd });
   reportEngines(engines, log);
   const ok = node.ok && (!requireBrowser || browser.ok) && (!host || skills[host].workingEntry);
-  return { ok, headless: { ok: node.ok }, browser, node, ...(browser.engine === 'chromium' && { chromium: browser }), source, skills, hosts, modelHosts, adapters, art, engines };
+  return { ok, headless: { ok: node.ok }, browser, node, ...(browser.engine === 'chromium' && { chromium: browser }), source, skills, hosts, modelHosts, art, engines };
 }

@@ -50,7 +50,7 @@
     ".codex-plugin",
     "gemini-extension.json",
     ".github/ISSUE_TEMPLATE",
-    ".github/{copilot-instructions.md,pull_request_template.md,gitleaks-games.toml,verify-games.mjs}"
+    ".github/{pull_request_template.md,gitleaks-games.toml,verify-games.mjs}"
   ],
   "scripts": {
     "pack:archive": "node scripts/pack-npm.mjs",
