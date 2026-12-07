@@ -599,3 +599,11 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=en
 
 <!-- END SITE LINKS -->
+
+<div align="center">
+
+<p>
+  <img src="https://visitor-badge.laobi.icu/badge?page_id=HKUDS.Game-Anything&style=for-the-badge&color=00d4ff" alt="Views">
+</p>
+
+</div>
