@@ -1,0 +1,162 @@
+// Meshy mesh adapter for `ga assets gen --provider meshy`: one prompt or one image becomes one
+// textured GLB. It calls Meshy API v2 with the person's own MESHY_API_KEY and never stores the key.
+// API reference: https://docs.meshy.ai/en/api/v2/text-to-3d, /v2/image-to-3d and /v2/tasks.
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+export const MESHY_API_BASE = 'https://api.meshy.ai';
+export const MESHY_TERMS_URL = 'https://www.meshy.ai/terms-of-use';
+export const MESHY_PROMPT_LIMIT = 800;
+// Remeshed models accept 100 to 300,000 faces. 30,000 is Meshy's remesh default and keeps a
+// generated prop within a browser game's budget; pass --polycount to change it.
+export const MESHY_DEFAULT_POLYCOUNT = 30000;
+const IMAGE_LIMIT = 20 * 1024 * 1024;
+// A game package allows 64 MiB per file (CONTRIBUTING.md).
+const MODEL_LIMIT = 64 * 1024 * 1024;
+const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+const FINAL = new Set(['SUCCEEDED', 'FAILED', 'CANCELED']);
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Read a local JPG, PNG or WebP reference as the data URI that image-to-3d accepts. */
+export function meshyImageDataUri(file) {
+  const type = IMAGE_TYPES[path.extname(file).toLowerCase()];
+  if (!type) throw new Error(`Meshy image-to-3d takes a PNG, JPG or WebP image: ${file}`);
+  const info = statSync(file, { throwIfNoEntry: false });
+  if (!info?.isFile() || !info.size) throw new Error(`expected a nonempty image file: ${file}`);
+  if (info.size > IMAGE_LIMIT) throw new Error(`Meshy accepts reference images up to 20 MB: ${file}`);
+  return `data:${type};base64,${readFileSync(file).toString('base64')}`;
+}
+
+/** The create request for one textured GLB. Exported for tests. */
+export function meshyTaskRequest({ prompt, image, texturePrompt, model = 'latest', textureModel = 'meshy-7',
+  polycount = MESHY_DEFAULT_POLYCOUNT }) {
+  const faces = Number(polycount);
+  if (!Number.isInteger(faces) || faces < 100 || faces > 300000) {
+    throw new Error('--polycount must be a whole number from 100 to 300000');
+  }
+  const text = image ? texturePrompt : prompt;
+  if (typeof text === 'string' && text.length > MESHY_PROMPT_LIMIT) {
+    throw new Error(`Meshy takes ${image ? 'a texture prompt' : 'a prompt'} of up to ${MESHY_PROMPT_LIMIT} characters; ` +
+      `this one has ${text.length}, including any style text copied from --derived-from`);
+  }
+  const common = {
+    ai_model: model,
+    should_texture: true,
+    texture_model: textureModel,
+    should_remesh: true,
+    target_polycount: faces,
+    target_formats: ['glb'],
+  };
+  if (image) {
+    return { path: '/openapi/v2/image-to-3d',
+      body: { image_url: image, ...common, ...(texturePrompt ? { texture_prompt: texturePrompt } : {}) } };
+  }
+  if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('Meshy text-to-3d needs --prompt');
+  return { path: '/openapi/v2/text-to-3d', body: { prompt, ...common } };
+}
+
+// v2 request errors are { type, code, message, doc_url }.
+export function meshyErrorMessage(status, data = {}) {
+  const code = typeof data?.code === 'string' ? data.code : '';
+  const message = typeof data?.message === 'string' ? data.message.slice(0, 300) : '';
+  const what = `Meshy returned HTTP ${status}${code ? ` ${code}` : ''}${message ? `: ${message}` : ''}`;
+  if (status === 401) return `${what}. Check MESHY_API_KEY.`;
+  if (status === 402) return `${what}. Check the Meshy account's credits and plan.`;
+  if (status === 429) return `${what}. Wait for a running Meshy task to finish, then retry.`;
+  return what;
+}
+
+async function meshyJson(fetchImpl, key, route, init = {}) {
+  const res = await fetchImpl(`${MESHY_API_BASE}${route}`, {
+    ...init,
+    headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...init.headers },
+  });
+  const raw = await res.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 300) }; }
+  if (!res.ok) throw Object.assign(new Error(meshyErrorMessage(res.status, data)), { status: res.status });
+  return { data, retryAfter: res.headers.get('retry-after') };
+}
+
+// Retry-After is a hint in seconds; Meshy says to wait 5 seconds when it is missing.
+function pollDelay(header) {
+  const seconds = header === null || header === undefined || header === '' ? 5 : Number(header);
+  return Number.isFinite(seconds) ? Math.min(Math.max(seconds, 0), 30) * 1000 : 5000;
+}
+
+/** Check the GLB container and count triangles, so the manifest can record the model budget. */
+export function glbSummary(body) {
+  if (body.length < 20 || body.toString('ascii', 0, 4) !== 'glTF' || body.readUInt32LE(4) !== 2 ||
+      body.readUInt32LE(8) !== body.length) {
+    throw new Error('the download is not a complete glTF 2.0 binary (GLB)');
+  }
+  const jsonLength = body.readUInt32LE(12);
+  if (body.toString('ascii', 16, 20) !== 'JSON' || 20 + jsonLength > body.length) {
+    throw new Error('the GLB has no JSON chunk');
+  }
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + jsonLength));
+  const accessors = gltf.accessors ?? [];
+  const meshTriangles = (gltf.meshes ?? []).map((mesh) => (mesh.primitives ?? []).reduce((sum, primitive) => {
+    const count = accessors[primitive.indices ?? primitive.attributes?.POSITION]?.count ?? 0;
+    const mode = primitive.mode ?? 4;
+    return sum + (mode === 4 ? Math.floor(count / 3) : [5, 6].includes(mode) ? Math.max(0, count - 2) : 0);
+  }, 0));
+  const used = (gltf.nodes ?? []).filter((node) => Number.isInteger(node.mesh)).map((node) => node.mesh);
+  const triangles = (used.length ? used : meshTriangles.map((_, index) => index))
+    .reduce((sum, index) => sum + (meshTriangles[index] ?? 0), 0);
+  return { triangles, meshes: meshTriangles.length };
+}
+
+/**
+ * Create one Meshy task, follow it on the Tasks route until it ends, then download its GLB.
+ * Returns the GLB bytes and the task details worth keeping in provenance.
+ */
+export async function meshyGenerate(request, {
+  key = process.env.MESHY_API_KEY, fetchImpl = globalThis.fetch, sleep = wait, timeoutMs = 20 * 60 * 1000,
+  now = Date.now, log = () => {},
+} = {}) {
+  if (!key?.trim()) throw new Error('MESHY_API_KEY is not set: generation needs the person\'s own key');
+  const { path: route, body } = meshyTaskRequest(request);
+  const created = await meshyJson(fetchImpl, key, route, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const id = typeof created.data.id === 'string' ? created.data.id : created.data.result;
+  if (typeof id !== 'string' || !id) throw new Error('Meshy did not return a task id');
+  log(`Meshy task ${id} created`);
+  const deadline = now() + timeoutMs;
+  let task = created.data;
+  let delay = pollDelay(created.retryAfter);
+  let networkErrors = 0;
+  while (!FINAL.has(task.status)) {
+    if (now() + delay > deadline) {
+      throw new Error(`Meshy task ${id} did not finish within ${Math.round(timeoutMs / 60000)} min; ` +
+        `it keeps running, so read it later at ${MESHY_API_BASE}/openapi/v2/tasks/${id}`);
+    }
+    await sleep(delay);
+    try {
+      const read = await meshyJson(fetchImpl, key, `/openapi/v2/tasks/${encodeURIComponent(id)}`);
+      task = read.data;
+      delay = pollDelay(read.retryAfter);
+      networkErrors = 0;
+      if (!FINAL.has(task.status)) log(`Meshy task ${id} ${task.status} ${task.progress ?? 0}%`);
+    } catch (error) {
+      // A dropped connection or a server error while waiting does not end the task.
+      if ((error.status && error.status < 500) || ++networkErrors > 3) throw error;
+      delay = 5000;
+    }
+  }
+  if (task.status !== 'SUCCEEDED') {
+    throw new Error(`Meshy task ${id} ${task.status.toLowerCase()}: ${task.task_error?.message || 'no reason given'}`);
+  }
+  const url = task.output?.model_urls?.glb;
+  if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error(`Meshy task ${id} returned no GLB link`);
+  // The signed download link carries its own authorization; the API key stays on api.meshy.ai.
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`Meshy GLB download returned HTTP ${res.status}`);
+  if (Number(res.headers.get('content-length')) > MODEL_LIMIT) throw new Error('the Meshy GLB is larger than 64 MiB');
+  const glb = Buffer.from(await res.arrayBuffer());
+  if (glb.length > MODEL_LIMIT) throw new Error('the Meshy GLB is larger than 64 MiB');
+  return { body: glb, summary: glbSummary(glb), taskId: id, model: body.ai_model, textureModel: body.texture_model,
+    polycount: body.target_polycount, credits: task.consumed_credits };
+}

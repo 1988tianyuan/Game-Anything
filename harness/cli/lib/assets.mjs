@@ -2,6 +2,7 @@
 // accounted for: where it came from, under which licence, at what size, derived from what.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { MESHY_TERMS_URL, meshyGenerate, meshyImageDataUri } from './meshy.mjs';
 
 // Source policy. Three art lines reach the same bar (harness/skills/ga-art-direction/references/art-lines.md):
 // - code line: drawn by the game's own code (canvas / SVG / WebGL / procedural). Every host.
@@ -226,6 +227,7 @@ export async function checkPixels(pkg, browser) {
 const PROVIDERS = {
   openai: {
     env: 'OPENAI_API_KEY',
+    media: 'image',
     async generate({ prompt, size = '1024x1024', transparent = false, model = 'gpt-image-1' }) {
       const res = await fetch('https://api.openai.com/v1/images/generations', {
         method: 'POST',
@@ -237,17 +239,62 @@ const PROVIDERS = {
       return Buffer.from(j.data[0].b64_json, 'base64');
     },
   },
+  meshy: {
+    env: 'MESHY_API_KEY',
+    media: 'mesh',
+    termsUrl: MESHY_TERMS_URL,
+    generate: (request) => meshyGenerate(request, { log: (line) => console.error(line) }),
+  },
 };
 
-export async function generateAsset(pkg, { provider = 'openai', prompt, out, kind = 'sprite', derivedFrom, size, yes }) {
+// An image-to-3d reference: a file listed under game/assets/, or any local path.
+function referenceImage(pkg, manifest, image) {
+  const inAssets = pkg.path('game', 'assets', image);
+  const listedPath = existsSync(inAssets) ? ledgerPath(pkg.path('game', 'assets'), inAssets) : null;
+  const file = listedPath ? inAssets : path.resolve(image);
+  return { file, label: listedPath ?? path.basename(file), entry: listedPath ? manifest.assets.find((a) => a.path === listedPath) : undefined };
+}
+
+export async function generateAsset(pkg, { provider = 'openai', prompt, out, kind, derivedFrom, size, image, model, polycount, yes }) {
   const P = PROVIDERS[provider];
   if (!P) throw new Error(`unknown provider ${provider}; known: ${Object.keys(PROVIDERS).join(', ')}`);
+  const mesh = P.media === 'mesh';
+  kind ??= mesh ? 'model' : 'sprite';
+  if (typeof out !== 'string' || !out.trim()) throw new Error('--out names the file to write under game/assets/');
+  if (mesh && (kind !== 'model' || !/\.glb$/i.test(out))) {
+    throw new Error(`${provider} makes one GLB model: use --kind model and an --out path ending in .glb`);
+  }
+  if (!mesh && (image || polycount)) throw new Error(`--image and --polycount are for mesh providers, not ${provider}`);
   if (!process.env[P.env]) throw new Error(`${P.env} is not set: generation needs the person's own key`);
-  if (!yes) throw new Error('image generation is a paid call on the person\'s key: rerun with --yes');
+  if (!yes) throw new Error(`${P.media} generation is a paid call on the person's key: rerun with --yes`);
   const m = loadManifest(pkg) || { version: 1, assets: [] };
+  m.assets ||= [];
+  const reference = image ? referenceImage(pkg, m, image) : null;
+  // A model made from a generated image keeps that image's hero link.
+  if (reference?.entry?.source?.kind === 'generated' && !derivedFrom) {
+    derivedFrom = reference.entry.anchor ? reference.entry.path : reference.entry.derivedFrom;
+  }
   const anchor = derivedFrom && m.assets.find((a) => a.path === derivedFrom);
   // Derive the style from the anchor's own prompt so every asset shares one look.
   const style = anchor?.source?.prompt ? `Match this established style exactly: ${anchor.source.prompt}. ` : '';
+  if (mesh) {
+    const styled = prompt ? `${style}${prompt}` : undefined;
+    // Image to 3D builds the shape from the image; a prompt, if any, guides only the texture.
+    const r = await P.generate(reference
+      ? { image: meshyImageDataUri(reference.file), texturePrompt: styled, model, polycount }
+      : { prompt: styled, model, polycount });
+    const effective = reference ? `Image to 3D from ${reference.label}${styled ? `. Texture: ${styled}` : ''}` : styled;
+    const file = pkg.path('game', 'assets', out);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, r.body);
+    m.assets = m.assets.filter((a) => a.path !== out);
+    m.assets.push({ path: out, kind, bytes: r.body.length, triangles: r.summary.triangles,
+      derivedFrom: derivedFrom || undefined, anchor: derivedFrom ? undefined : true,
+      source: { kind: 'generated', provider, prompt: effective, license: `${provider} terms`, termsUrl: P.termsUrl,
+        at: new Date().toISOString(), model: r.model, textureModel: r.textureModel, taskId: r.taskId } });
+    writeFileSync(manifestPath(pkg), JSON.stringify(m, null, 2));
+    return { file, bytes: r.body.length, triangles: r.summary.triangles, credits: r.credits, taskId: r.taskId };
+  }
   const full = `${style}${prompt}`;
   const buf = await P.generate({ prompt: full, size, transparent: kind === 'sprite' || kind === 'icon' });
   const file = pkg.path('game', 'assets', out);
@@ -273,8 +320,8 @@ export async function artLines() {
 }
 
 export function generationReadiness(env) {
-  const providers = Object.entries(PROVIDERS).map(([provider, { env: key }]) =>
-    ({ provider, key, configured: Boolean(env[key]?.trim()) }));
+  const providers = Object.entries(PROVIDERS).map(([provider, { env: key, media }]) =>
+    ({ provider, media, key, configured: Boolean(env[key]?.trim()) }));
   const configured = providers.filter((provider) => provider.configured);
   return {
     cli: { ok: !!configured.length, providers,
