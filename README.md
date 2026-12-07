@@ -18,7 +18,7 @@ English · [简体中文](README_zh.md)
 
 <!-- END SITE BADGES -->
 
-[![Play on GameHub](https://img.shields.io/badge/Play-on%20GameHub-D97706?style=flat&logo=googlechrome&logoColor=white)][gamehub] [![Make your own](https://img.shields.io/badge/Make-your%20own-57534E?style=flat&logo=gnubash&logoColor=white)](#make-your-own-game)
+[![Play on GameHub](https://img.shields.io/badge/Play-on%20GameHub-D97706?style=flat&logo=googlechrome&logoColor=white)][gamehub] [![Make your own](https://img.shields.io/badge/Make-your%20own-57534E?style=flat&logo=gnubash&logoColor=white)](#make-your-own-game) [![WeChat Group](https://img.shields.io/badge/WeChat-Join%20Group-07C160?style=flat&logo=wechat&logoColor=white)](#wechat-group)
 
 [Learn by Playing](#learn-by-playing) · [Build Your Own Game](#make-your-own-game) · [Explore GameHub](#gamehub-build-a-game-submit-a-pr-share-it-with-everyone) · [Quick Start](#quick-start) · [AI Practice](#ai-practice)
 
@@ -120,8 +120,6 @@ Explore **16 launch games on GameHub across ten fields**.
 ## News
 
 - **2026-12-06** · Initial release: the `ga` harness, agent API and 16 launch games on GameHub.
-
-<!-- Star history goes here once the public repository is selected. -->
 
 ## Make Your Own Game
 
@@ -532,6 +530,16 @@ AGX · Cloudflare · OpenAI · GPT Image · ImageGen · VideoGen · ElevenLabs �
 
 </details>
 
+## WeChat Group
+
+Join **AGX 平台交流群 4** to discuss game creation, share your experience and suggest improvements. Scan the QR code with WeChat, or click the image to view it at full size.
+
+<p align="center">
+<a href="assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="WeChat QR code for AGX community group 4"></a>
+</p>
+
+QR code valid **before December 14, 2026**.
+
 ## Contributing
 
 [Contributing](CONTRIBUTING.md) covers changes to the harness and contributions to the game catalogue. [Security reporting](SECURITY.md) covers private vulnerability reports.
@@ -569,3 +577,7 @@ The project uses the [`MIT` License](LICENSE). Bundled components carry their ow
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=en
 
 <!-- END SITE LINKS -->
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=HKUDS/Game-Anything&type=Date)](https://star-history.com/#HKUDS/Game-Anything&Date)

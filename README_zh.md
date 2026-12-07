@@ -18,7 +18,7 @@
 
 <!-- END SITE BADGES -->
 
-[![在 GameHub 直接玩](https://img.shields.io/badge/%E5%9C%A8%20GameHub-%E7%9B%B4%E6%8E%A5%E7%8E%A9-D97706?style=flat&logo=googlechrome&logoColor=white)][gamehub] [![做一款自己的](https://img.shields.io/badge/%E5%81%9A%E4%B8%80%E6%AC%BE-%E8%87%AA%E5%B7%B1%E7%9A%84-57534E?style=flat&logo=gnubash&logoColor=white)](#做一款自己的游戏)
+[![在 GameHub 直接玩](https://img.shields.io/badge/%E5%9C%A8%20GameHub-%E7%9B%B4%E6%8E%A5%E7%8E%A9-D97706?style=flat&logo=googlechrome&logoColor=white)][gamehub] [![做一款自己的](https://img.shields.io/badge/%E5%81%9A%E4%B8%80%E6%AC%BE-%E8%87%AA%E5%B7%B1%E7%9A%84-57534E?style=flat&logo=gnubash&logoColor=white)](#做一款自己的游戏) [![微信群](https://img.shields.io/badge/WeChat-%E5%BE%AE%E4%BF%A1%E7%BE%A4-07C160?style=flat&logo=wechat&logoColor=white)](#微信群)
 
 [玩着学](#玩着学) · [自己做游戏](#做一款自己的游戏) · [逛逛 GameHub](#gamehub做一款游戏提一个-pr分享给所有人) · [快速上手](#快速上手) · [AI 练习场](#ai-练习场)
 
@@ -120,8 +120,6 @@ Game-Anything 是一个简单的学习循环：
 ## 近况
 
 - **2026-12-06** · 首次发布：`ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
-
-<!-- 确定公开仓库地址后，在这里放收藏趋势图。 -->
 
 ## 做一款自己的游戏
 
@@ -532,6 +530,16 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 
 </details>
 
+## 微信群
+
+欢迎加入 **AGX 平台交流群 4**，交流游戏创作、使用体验和建议。用微信扫描下方二维码，或点击图片查看原图。
+
+<p align="center">
+<a href="assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="AGX 平台交流群 4 微信群二维码"></a>
+</p>
+
+二维码有效期：**2026 年 12 月 14 日前**。
+
 ## 参与贡献
 
 [贡献指南](CONTRIBUTING.md)说明如何改进框架或提交游戏。安全问题可以按[安全报告流程](SECURITY.md)私下提交。
@@ -569,3 +577,7 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 [play-weather]: https://weather.gameanything.cc/game/index.html?lang=zh-CN
 
 <!-- END SITE LINKS -->
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=HKUDS/Game-Anything&type=Date)](https://star-history.com/#HKUDS/Game-Anything&Date)
