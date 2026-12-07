@@ -7,7 +7,8 @@ import { openGame, tighten } from './runtime.mjs';
 import { gamePlatforms, isCanvasOnly, platformViewport, PORTFOLIO_LOCALES, readingUnits, VIEWPORTS as DEFAULT_VIEWS } from './presentation.mjs';
 import { packageBytes, packageJSON, playableIdentity } from './blind.mjs';
 import { sha256 } from './encoding.mjs';
-import sharp from 'sharp';
+// Loaded on first use: the pull-request verifier imports this module on a host without dependencies installed.
+const sharp = async (...args) => (await import('sharp')).default(...args);
 import { projectStyle } from './styles.mjs';
 import { verifyVisualJudge } from './judge.mjs';
 import { describeTextOcclusion, textOcclusions } from './art-text.mjs';
@@ -396,7 +397,7 @@ export async function visualEvidenceProblems(root, evidence, locales, manifest =
       const digest = sha256(bytes);
       if (digests.has(digest)) throw new Error('duplicates another review screenshot');
       digests.add(digest);
-      const { width, height, format, pages } = await sharp(bytes, { limitInputPixels: 16_000_000 }).metadata();
+      const { width, height, format, pages } = await (await sharp(bytes, { limitInputPixels: 16_000_000 })).metadata();
       if (!['png', 'jpeg', 'webp'].includes(format) || (pages ?? 1) !== 1) throw new Error('expected a still image');
       if (dimensions && (width !== dimensions[0] || height !== dimensions[1])) {
         throw new Error(`expected ${dimensions.join('×')}`);

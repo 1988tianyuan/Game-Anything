@@ -1,6 +1,7 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
+// Loaded on first use: the pull-request verifier imports this module on a host without dependencies installed.
+const sharp = async (...args) => (await import('sharp')).default(...args);
 import { sha256 as digest } from './encoding.mjs';
 import { openPackageFile } from './runtime.mjs';
 import { gamePlatforms, platformViewport, PORTFOLIO_LOCALES } from './presentation.mjs';
@@ -93,7 +94,7 @@ async function pinnedImage(base, evidenceRoot, ref, images) {
   if (!images.has(file)) {
     const relative = path.relative(evidenceRoot, file).split(path.sep);
     const bytes = await readEvidence(evidenceRoot, relative);
-    const info = await sharp(bytes, { limitInputPixels: 16_000_000 }).metadata();
+    const info = await (await sharp(bytes, { limitInputPixels: 16_000_000 })).metadata();
     assert(['png', 'jpeg', 'webp'].includes(info.format) && (info.pages ?? 1) === 1 &&
       (!info.orientation || info.orientation === 1), `expected a still PNG, JPEG or WebP with upright pixels: ${file}`);
     images.set(file, { file, bytes, width: info.width, height: info.height, format: info.format, sha256: digest(bytes) });
@@ -222,7 +223,7 @@ function prompt(pair) {
 async function modelBallot(pair, a, b, reviewer, builder, timeout) {
   const images = [];
   for (const [index, image] of [a, b].entries()) {
-    const bytes = await sharp(image.bytes).resize({ width: 1568, height: 1568, fit: 'inside', withoutEnlargement: true })
+    const bytes = await (await sharp(image.bytes)).resize({ width: 1568, height: 1568, fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#000' }).jpeg({ quality: 94 }).toBuffer();
     images.push({ name: index === 0 ? 'screenshot-a.jpg' : 'screenshot-b.jpg', bytes, mediaType: 'image/jpeg' });
   }
@@ -266,7 +267,7 @@ async function crop(file, image, rect) {
   const left = Math.floor(rect.x * image.width), top = Math.floor(rect.y * image.height);
   const right = Math.min(image.width, Math.ceil((rect.x + rect.width) * image.width));
   const bottom = Math.min(image.height, Math.ceil((rect.y + rect.height) * image.height));
-  const bytes = await sharp(image.bytes).extract({ left, top, width: right - left, height: bottom - top }).png().toBuffer();
+  const bytes = await (await sharp(image.bytes)).extract({ left, top, width: right - left, height: bottom - top }).png().toBuffer();
   await writeArtifact(file, bytes);
   return digest(bytes);
 }
@@ -413,7 +414,7 @@ export async function runVisualJudge({ planFile, out, game, evidenceRoot, host, 
   const board = path.join(out, 'index.html');
   for (const image of input.images.values()) {
     // Re-encode approved stills so the board never navigates to original files or their metadata.
-    const bytes = await sharp(image.bytes, { limitInputPixels: 16_000_000 }).toFormat(image.format).toBuffer();
+    const bytes = await (await sharp(image.bytes, { limitInputPixels: 16_000_000 })).toFormat(image.format).toBuffer();
     await writeArtifact(path.join(out, boardImageName(image)), bytes);
   }
   await writeArtifact(board, boardHTML(input));
