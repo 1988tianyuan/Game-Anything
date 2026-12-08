@@ -5,13 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { toolCommand } from '../../../scripts/run-tool.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
 const cli = fileURLToPath(new URL('../ga.mjs', import.meta.url));
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 
 test('npm package includes export templates and skill references without local authoring files', () => {
-  const result = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: repo, encoding: 'utf8' });
+  const npm = toolCommand('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']);
+  const result = spawnSync(npm.file, npm.args, { cwd: repo, encoding: 'utf8', shell: npm.shell });
   assert.equal(result.status, 0, result.stderr);
   const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
   for (const required of [

@@ -1,16 +1,16 @@
-import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { runTool } from './run-tool.mjs';
 import { readSite, stageReadmes } from './sync-readme-links.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 function pack(cwd, destination) {
   const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
-  return JSON.parse(execFileSync('npm', args, { cwd, encoding: 'utf8' }));
+  return JSON.parse(runTool('npm', args, { cwd, encoding: 'utf8' }));
 }
 
 export async function packNpm({ destination = '.', release = false, siteConfig } = {}) {
@@ -24,7 +24,7 @@ export async function packNpm({ destination = '.', release = false, siteConfig }
     const [raw] = pack(root, scratch);
     const extraction = join(scratch, 'extracted');
     await mkdir(extraction);
-    execFileSync('tar', ['-xzf', join(scratch, raw.filename), '-C', extraction]);
+    runTool('tar', ['-xzf', join(scratch, raw.filename), '-C', extraction]);
     const stage = join(extraction, 'package');
     await stageReadmes(stage, {
       source: stage,

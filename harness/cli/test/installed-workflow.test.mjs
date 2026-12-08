@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
+import { runTool } from '../../../scripts/run-tool.mjs';
 import { commands } from '../lib/command-meta.mjs';
 import { checkManifest, ledgerPath } from '../lib/assets.mjs';
 import { browserLaunchFailure, browserSettings, loadPackage, openGame, serve } from '../lib/runtime.mjs';
@@ -154,9 +155,9 @@ test('a packed newcomer can verify, pack, preview and play a fresh game; a bad e
   const root = scratch(t);
   const npmRoot = path.join(root, 'node_modules', 'game-anything');
   mkdirSync(npmRoot, { recursive: true });
-  const archive = execFileSync('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', root],
+  const archive = runTool('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', root],
     { cwd: repo, encoding: 'utf8' }).trim();
-  execFileSync('tar', ['-xzf', path.join(root, archive), '-C', npmRoot, '--strip-components=1']);
+  runTool('tar', ['-xzf', path.join(root, archive), '-C', npmRoot, '--strip-components=1']);
   for (const name of ['playwright', 'playwright-core', 'sharp', 'es-module-lexer', 'parse5']) {
     symlinkSync(path.join(repo, 'node_modules', name), path.join(root, 'node_modules', name), 'dir');
   }

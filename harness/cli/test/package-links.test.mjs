@@ -6,6 +6,7 @@ import { join, posix as path } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { packNpm } from '../../../scripts/pack-npm.mjs';
+import { runTool } from '../../../scripts/run-tool.mjs';
 import { readSite } from '../../../scripts/sync-readme-links.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -102,10 +103,10 @@ async function openArchive(t, options) {
   const destination = mkdtempSync(join(tmpdir(), 'ga-package-links-'));
   t.after(() => rmSync(destination, { recursive: true, force: true }));
   const archive = options?.release ? await packNpm({ destination, ...options })
-    : JSON.parse(execFileSync('npm', ['run', '--silent', 'pack:archive', '--', '--json',
+    : JSON.parse(runTool('npm', ['run', '--silent', 'pack:archive', '--', '--json',
       '--pack-destination', destination], { cwd: root, encoding: 'utf8' }));
   const [{ filename, files }] = archive;
-  execFileSync('tar', ['-xzf', join(destination, filename), '-C', destination]);
+  runTool('tar', ['-xzf', join(destination, filename), '-C', destination]);
   const read = (file) => readFileSync(join(destination, 'package', file), 'utf8');
   const paths = files.map(({ path: file }) => file);
   const docs = paths.filter((file) => markdown.test(file));

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runTool } from '../../../scripts/run-tool.mjs';
 import { HOSTS } from '../lib/hosts.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -77,12 +78,12 @@ test('one install serves every host from the packed package', async (t) => {
   assert.match(workflow, /ga checkpoint <dir> style/);
   assert.match(workflow, /ga checkpoint <dir> greybox/);
   assert.match(await read(pkg, notes), /--host manual/);
-  const where = execFileSync('npx', ['--no', 'ga', 'where'], { cwd: workspace, encoding: 'utf8' });
+  const where = runTool('npx', ['--no', 'ga', 'where'], { cwd: workspace, encoding: 'utf8' });
   assert.equal(await realpath(where.trim()), await realpath(pkg));
 
   const fixture = path.join(workspace, 'review game');
   await cp(path.join(root, 'harness/cli/test/fixtures/env-market'), fixture, { recursive: true });
-  const out = execFileSync('npx', ['--no', 'ga', 'session', 'review', fixture,
+  const out = runTool('npx', ['--no', 'ga', 'session', 'review', fixture,
     '--host', 'manual', '--builder', 'install-smoke-builder'], { cwd: workspace, encoding: 'utf8' });
   const ticket = out.match(/^ticket:\s+(.+)$/m)?.[1];
   assert.ok(ticket, out);
