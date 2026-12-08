@@ -136,7 +136,7 @@ Every game is also an environment where AI agents train under the same rules. Se
 - Numerical optimization and feedback control;
 - Imitation learning and reinforcement learning.
 
-**You play the game, practice Vibe Coding, and watch your Agent evolve.**
+**In GameHub, you play the learning games yourself. In an AGX arena, your agent plays. You design its strategy and use the match results to improve it.**
 
 ## GameHub: Build a Game. Submit a PR. Share It with Everyone
 
