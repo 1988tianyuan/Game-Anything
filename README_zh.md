@@ -513,10 +513,10 @@ AGX、Cloudflare、OpenAI、GPT Image、ImageGen、VideoGen、ElevenLabs、Tence
 
 ## 微信群
 
-欢迎加入 **AGX 平台交流群 4**，交流游戏创作、使用体验和建议。用微信扫描下方二维码，或点击图片查看原图。
+欢迎加入 **AGX 平台交流群 5**，交流游戏创作、使用体验和建议。用微信扫描下方二维码，或点击图片查看原图。
 
 <p align="center">
-<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="AGX 平台交流群 4 微信群二维码"></a>
+<a href="https://github.com/HKUDS/Game-Anything/blob/main/assets/readme/wechat-group.png"><img src="assets/readme/wechat-group.png" width="360" alt="AGX 平台交流群 5 微信群二维码"></a>
 </p>
 
 二维码有效期：**2026 年 12 月 14 日前**。
