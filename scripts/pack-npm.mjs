@@ -24,7 +24,12 @@ export async function packNpm({ destination = '.', release = false, siteConfig }
     const [raw] = pack(root, scratch);
     const extraction = join(scratch, 'extracted');
     await mkdir(extraction);
-    execFileSync('tar', ['-xzf', join(scratch, raw.filename), '-C', extraction]);
+    // Use System32's bsdtar on Windows: install.sh runs under Git Bash, whose
+    // GNU tar reads a C:\... archive path as a remote host path and fails.
+    const tarBin = process.platform === 'win32'
+      ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      : 'tar';
+    execFileSync(tarBin, ['-xzf', join(scratch, raw.filename), '-C', extraction]);
     const stage = join(extraction, 'package');
     await stageReadmes(stage, {
       source: stage,
