@@ -249,7 +249,7 @@ On Windows, run it from Git Bash or WSL. Every tool can build games; with automa
 
 Open the workspace in your tool and say “Use `ga-start` to make a game about …”. The installer puts `ga` and the skills in the workspace. The rest of this README uses `ga` as shorthand for `npx --no-install ga` there. [Host setup](integrations/HOSTS.md)
 
-For automated browser checks, run `npx --no-install playwright install chromium` in the workspace.
+The installer also downloads Chromium so the agent can screenshot and check what it builds. If that download fails, run `npx --no-install playwright install chromium` in the workspace.
 
 ### Play Your First Build
 

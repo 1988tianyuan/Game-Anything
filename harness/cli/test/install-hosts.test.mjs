@@ -34,7 +34,7 @@ test('source installation guides agree with the verified Node.js minimum', async
 
 function install(workspace, ...args) {
   return execFileSync('bash', ['scripts/install.sh', workspace, ...args], {
-    cwd: root, encoding: 'utf8', timeout: 120_000,
+    cwd: root, encoding: 'utf8', timeout: 120_000, env: { ...process.env, GA_SKIP_BROWSER: '1' },
   });
 }
 

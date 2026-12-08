@@ -249,7 +249,7 @@ Windows 上请在 Git Bash 或 WSL 里运行。每个工具都能做游戏；有
 
 回到编程工具，打开工作区，说「用 `ga-start` 做一款关于……的游戏」。安装脚本会把 `ga` 和技能装进工作区。下文里的 `ga` 是在该工作区运行 `npx --no-install ga` 的简写。[各工具的安装说明](integrations/HOSTS.md)
 
-要跑自动化浏览器检查，在工作区运行 `npx --no-install playwright install chromium`。
+安装脚本会一并下载 Chromium，智能体才能截图、检查自己做出的画面。如果下载失败，在工作区运行 `npx --no-install playwright install chromium`。
 
 ### 先玩第一局
 

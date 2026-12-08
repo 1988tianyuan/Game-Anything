@@ -41,6 +41,12 @@ Use the announced defaults for an explicitly authorized provisional build and le
 For a new directory, start with the runnable [style review scaffold](../../README.md#style-review-scaffold).
 Use the platforms, locales and evidence requirements agreed in the brief.
 
+**Look at every change.** Before building, run `npx ga doctor`. If it reports no browser, run
+`npx --no-install playwright install chromium` first; without it you cannot see the game. After
+each change a player can see, run `npx ga shots <dir>` and open the opening, mid-play and result
+images before the next change. Fix covered or clipped text, empty backdrops and unclear first moves
+you see there. A change you have not looked at is not done.
+
 1. **Approve the style.** Mock up the title, world, main action and interface in the game's art style
    at each supported platform and shipped locale. Record the stills
    in `production/evidence/target-set.json`. Open `npx ga checkpoint <dir> style` and record the

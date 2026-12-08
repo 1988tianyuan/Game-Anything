@@ -106,6 +106,7 @@ export async function doctor({ cwd = process.cwd(), pkg, host, requireBrowser = 
   log(`Headless runtime: ${node.ok ? 'PASS' : 'FAIL'}`);
   if (manifest) log(`Package browser probe: ${manifest.id} (${manifest.engine ?? 'plain'})`);
   log(`Playwright ${browserName}${channel ? ` (${channel})` : ''}: ${browser.ok ? browser.version : browser.error}`);
+  if (!browser.ok) log('  Without a browser, screenshots and every screen, layout and art check are skipped: you cannot see the game you build.');
   log(`Repository skills: ${source.count} (${source.path})`);
   const modelHosts = Object.fromEntries(Object.entries(hosts).filter(([host]) => isModelHost(host))
     .map(([host, status]) => [host, { configured: status.installed, available: status.installed && status.login !== 'logged-out' }]));

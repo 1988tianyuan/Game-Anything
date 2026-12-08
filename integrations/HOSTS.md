@@ -9,7 +9,6 @@ mkdir -p "$HOME/my-games"
 cd "$HOME/my-games"
 npm i --prefix . --ignore-scripts /path/to/game-anything.tgz
 bash node_modules/game-anything/scripts/install.sh .
-npx playwright install chromium
 npx ga where
 npx ga doctor
 ```

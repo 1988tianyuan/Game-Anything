@@ -828,7 +828,9 @@ async function main() {
   });
   if (cmd === 'verify') {
     if (suites.launch) {
-      const processPaths = packageLayoutProblems(pkg.root, pkg.manifest);
+      // Leave out the screenshots and report verify writes itself; `ga publish` still refuses them in a release.
+      const ownOutput = (file) => /^qa\/(?:shots|subsets)\//.test(file) || file === 'qa/verification.json';
+      const processPaths = packageLayoutProblems(pkg.root, pkg.manifest).filter((file) => !ownOutput(file));
       if (processPaths.length) {
         const fix = 'Move these files outside the game package. Use --evidence-dir for verification evidence.';
         suites.launch.details = { ...suites.launch.details, packageLayout: { status: 'WARNING', processPaths, fix } };
