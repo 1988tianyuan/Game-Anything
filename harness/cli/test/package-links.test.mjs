@@ -6,6 +6,7 @@ import { join, posix as path } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { packNpm } from '../../../scripts/pack-npm.mjs';
+import { runTool } from '../../../scripts/run-tool.mjs';
 import { readSite } from '../../../scripts/sync-readme-links.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -102,14 +103,10 @@ async function openArchive(t, options) {
   const destination = mkdtempSync(join(tmpdir(), 'ga-package-links-'));
   t.after(() => rmSync(destination, { recursive: true, force: true }));
   const archive = options?.release ? await packNpm({ destination, ...options })
-    : JSON.parse(execFileSync('npm', ['run', '--silent', 'pack:archive', '--', '--json',
-      '--pack-destination', destination], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' }));
+    : JSON.parse(runTool('npm', ['run', '--silent', 'pack:archive', '--', '--json',
+      '--pack-destination', destination], { cwd: root, encoding: 'utf8' }));
   const [{ filename, files }] = archive;
-  // Use System32's bsdtar on Windows: Git Bash's GNU tar reads C:\... as a remote host path.
-  const tarBin = process.platform === 'win32'
-    ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-    : 'tar';
-  execFileSync(tarBin, ['-xzf', join(destination, filename), '-C', destination]);
+  runTool('tar', ['-xzf', join(destination, filename), '-C', destination]);
   const read = (file) => readFileSync(join(destination, 'package', file), 'utf8');
   const paths = files.map(({ path: file }) => file);
   const docs = paths.filter((file) => markdown.test(file));
