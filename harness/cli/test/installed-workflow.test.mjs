@@ -156,7 +156,11 @@ test('a packed newcomer can verify, pack, preview and play a fresh game; a bad e
   mkdirSync(npmRoot, { recursive: true });
   const archive = execFileSync('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', root],
     { cwd: repo, encoding: 'utf8', shell: process.platform === 'win32' }).trim();
-  execFileSync('tar', ['-xzf', path.join(root, archive), '-C', npmRoot, '--strip-components=1']);
+  // Use System32's bsdtar on Windows: Git Bash's GNU tar reads C:\... as a remote host path.
+  const tarBin = process.platform === 'win32'
+    ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+    : 'tar';
+  execFileSync(tarBin, ['-xzf', path.join(root, archive), '-C', npmRoot, '--strip-components=1']);
   for (const name of ['playwright', 'playwright-core', 'sharp', 'es-module-lexer', 'parse5']) {
     symlinkSync(path.join(repo, 'node_modules', name), path.join(root, 'node_modules', name), 'dir');
   }

@@ -105,7 +105,11 @@ async function openArchive(t, options) {
     : JSON.parse(execFileSync('npm', ['run', '--silent', 'pack:archive', '--', '--json',
       '--pack-destination', destination], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' }));
   const [{ filename, files }] = archive;
-  execFileSync('tar', ['-xzf', join(destination, filename), '-C', destination]);
+  // Use System32's bsdtar on Windows: Git Bash's GNU tar reads C:\... as a remote host path.
+  const tarBin = process.platform === 'win32'
+    ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+    : 'tar';
+  execFileSync(tarBin, ['-xzf', join(destination, filename), '-C', destination]);
   const read = (file) => readFileSync(join(destination, 'package', file), 'utf8');
   const paths = files.map(({ path: file }) => file);
   const docs = paths.filter((file) => markdown.test(file));
