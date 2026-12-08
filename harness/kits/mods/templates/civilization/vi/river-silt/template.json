@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "river-silt",
+  "gameId": "civilization",
+  "edition": "vi",
+  "stage": "candidate",
+  "objectiveTags": { "en": ["river silt", "sediment", "dam", "delta erosion"], "zh-CN": ["河流泥沙", "沉积物", "大坝", "河口侵蚀"] },
+  "aliases": { "en": ["Aswan", "floodplains", "soil fertility"], "zh-CN": ["阿斯旺", "泛滥平原", "土壤肥力"] },
+  "actions": { "en": ["Place a Dam and restore downstream floodplains through city production."], "zh-CN": ["选址修坝，用城市产能恢复下游泛滥平原。"] },
+  "card": {
+    "en": {
+      "title": "River Silt",
+      "objective": "Dams trap silt, reducing downstream Food and leaving exposed river mouths prone to erosion.",
+      "role": "Players who build Dams and work floodplains in Civilization VI.",
+      "firstAction": "Turn on tile yields and watch the fields below a completed Dam.",
+      "success": "Choose a Dam site that protects the river and keeps more farmland productive.",
+      "replay": "Keep downstream farms productive by repeating Soil Recovery as it wears off.",
+      "feedback": "Tile yields, Soil Recovery in city production, and a map notification when land erodes.",
+      "minutes": 5
+    },
+    "zh-CN": {
+      "title": "河流泥沙",
+      "objective": "大坝拦住泥沙，下游地块逐渐减产，裸露的河口也会被侵蚀。",
+      "role": "在《文明 VI》中修建大坝、耕种泛滥平原的玩家。",
+      "firstAction": "打开地块产出显示，观察已完工大坝下游的农田。",
+      "success": "选好坝址，防住洪灾，同时保住更多高产农田。",
+      "replay": "修复效果消退后，再投入产能维持下游农田的产出。",
+      "feedback": "地块产出、城市生产中的土壤修复，以及河口侵蚀时的地图通知。",
+      "minutes": 5
+    }
+  },
+  "parameters": {
+    "turnsPerLossStep": { "type": "integer", "min": 1, "max": 4 },
+    "recoveryTurns": { "type": "integer", "min": 4, "max": 12 },
+    "turnsPerErosionStep": { "type": "integer", "min": 4, "max": 16 },
+    "deltaErosion": { "type": "enum", "values": [true, false] }
+  },
+  "defaults": { "turnsPerLossStep": 2, "recoveryTurns": 6, "turnsPerErosionStep": 8, "deltaErosion": true },
+  "hostCheck": {
+    "en": {
+      "install": "Load a standard Gathering Storm game with River Silt and check for errors.",
+      "start": "After two turns with a completed Dam, an eligible downstream plot shows 1 less Food.",
+      "decision": "Complete Soil Recovery and see each affected tile in that city regain 1 Food for the configured duration.",
+      "counterexample": "With the Dam still active, wait for Soil Recovery to wear off and see the Food loss return.",
+      "replay": "Save mid-recovery and reload. Check that the Food loss returns on the same turn.",
+      "transfer": "With erosion enabled, watch eligible mouth banks on another river turn to Coast one at a time at the configured interval."
+    },
+    "zh-CN": {
+      "install": "启用河流泥沙后载入一局标准风云变幻游戏，检查是否报错。",
+      "start": "大坝完工两回合后，检查下游符合条件的地块是否少了 1 点食物。",
+      "decision": "完成土壤修复，确认该城受影响的地块各恢复 1 点食物，持续设定的回合数。",
+      "counterexample": "保持大坝运作，等修复效果消退，确认地块再次减产。",
+      "replay": "在修复期间保存并读档，确认地块仍在原定回合减产。",
+      "transfer": "启用侵蚀后，观察另一条河上符合条件的河口地块按设定间隔逐块变为海岸。"
+    }
+  },
+  "automation": [],
+  "automationReason": "The advertised checks need the Civilization VI desktop map, yield engine and production UI.",
+  "bindings": [
+    {
+      "ruleId": "K1",
+      "action": "Complete a Dam on a river beside worked floodplains.",
+      "stateChange": "Food declines in steps on eligible plots below the Dam.",
+      "feedback": "The ordinary Food yield on those plot tooltips falls.",
+      "counterexample": "A farm above the Dam keeps its Food."
+    },
+    {
+      "ruleId": "K2",
+      "action": "Complete Soil Recovery in a downstream city.",
+      "stateChange": "Each affected plot belonging to that city regains one lost Food for a fixed number of turns.",
+      "feedback": "The native plot yields and city food balance reflect the recovery.",
+      "counterexample": "If the Dam is still active when the recovery expires, the Food loss returns."
+    },
+    {
+      "ruleId": "K3",
+      "action": "Build a Dam above a river mouth with an exposed bank.",
+      "stateChange": "At each erosion interval, one eligible bare river-mouth tile becomes Coast.",
+      "feedback": "The native notice points to the affected hex.",
+      "counterexample": "An inland river or a mouth with no eligible empty plot stays intact."
+    }
+  ]
+}

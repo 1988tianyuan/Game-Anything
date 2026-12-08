@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "id": "real-soil",
+  "gameId": "stardew-valley",
+  "edition": "desktop",
+  "stage": "candidate",
+  "objectiveTags": {
+    "en": [
+      "soil fertility",
+      "crop rotation",
+      "nitrogen",
+      "NPK"
+    ],
+    "zh-CN": [
+      "土壤肥力",
+      "轮作",
+      "固氮",
+      "氮磷钾"
+    ]
+  },
+  "aliases": {
+    "en": [
+      "soil nutrients",
+      "nutrient depletion",
+      "legumes",
+      "cover crops",
+      "fertilizer"
+    ],
+    "zh-CN": [
+      "土壤养分",
+      "连作",
+      "豆科",
+      "覆盖作物",
+      "肥料"
+    ]
+  },
+  "actions": {
+    "en": [
+      "read the soil, rotate crops, and amend depleted beds"
+    ],
+    "zh-CN": [
+      "查看土壤养分、轮作和补肥"
+    ]
+  },
+  "card": {
+    "en": {
+      "title": "Real Soil",
+      "objective": "Nitrogen, phosphorus and potassium in each tilled tile affect growth, harvest size and crop quality.",
+      "role": "Farmers who plan where to plant in a single-player save.",
+      "firstAction": "Hold the hoe and point at a tilled tile. Press F7 to show nutrient bars on your beds.",
+      "success": "Rotate hungry crops with beans and lighter feeders, and replenish deficient soil before planting.",
+      "replay": "Try a different spring rotation or hoe mature Fiber into the soil in winter for nitrogen.",
+      "feedback": "The hoe names shortages. Growth stages, item counts and stars show their effects.",
+      "minutes": 1
+    },
+    "zh-CN": {
+      "title": "土壤肥力",
+      "objective": "每块耕地的氮、磷、钾分别影响生长速度、额外收成和星级。",
+      "role": "想在单人存档里规划种植的农夫。",
+      "firstAction": "手持锄头指向已翻耕的地块，或按 F7 查看田里的养分条。",
+      "success": "在耗肥作物之间轮种豆类和低耗肥作物，种植前给缺肥的地块补肥。",
+      "replay": "来年春天换种作物，或在冬天把成熟的纤维翻进土里补氮。",
+      "feedback": "锄头提示缺哪种养分，长势、收获数量和星级各有变化。",
+      "minutes": 1
+    }
+  },
+  "parameters": {
+    "strength": {
+      "type": "integer",
+      "min": 50,
+      "max": 150
+    },
+    "overlayKey": {
+      "type": "enum",
+      "values": [
+        "F6",
+        "F7",
+        "F8",
+        "F9"
+      ]
+    }
+  },
+  "defaults": {
+    "strength": 100,
+    "overlayKey": "F7"
+  },
+  "bindings": [
+    {
+      "ruleId": "K1",
+      "action": "Harvest corn several times on one tile, then choose a low-N rotation or a fresh bed.",
+      "stateChange": "Crop-specific nutrient draw persists on each tile across tillage and seasons.",
+      "feedback": "The tile's N drops 11 points per corn harvest at default strength.",
+      "counterexample": "After five corn picks at default strength, 5 N is below the 11-point draw. New growth and regrowth skip every third day."
+    },
+    {
+      "ruleId": "K2",
+      "action": "Harvest the first pods from a green bean plant.",
+      "stateChange": "A one-time nitrogen credit stays in that soil while each picking removes phosphorus and potassium.",
+      "feedback": "N rises by 4 points on the first pick, while P and K fall by 4 and 7.",
+      "counterexample": "Picking the same plant again still draws P and K without another nitrogen credit."
+    },
+    {
+      "ruleId": "K3",
+      "action": "Rest an old bed in winter, then hoe mature Fiber into the soil if you planted cover.",
+      "stateChange": "Bare and mature covered beds slowly regain N. Hoeing in the cover returns its biomass and adds N once.",
+      "feedback": "Winter rest adds up to 7 N. Hoeing mature Fiber into the bed adds up to 9 more.",
+      "counterexample": "Scything the same Fiber gives a normal harvest and removes nutrients from the tile."
+    },
+    {
+      "ruleId": "K4",
+      "action": "Apply a native grade of quality fertilizer to a depleted bed.",
+      "stateChange": "A successful application supplies all three nutrients once.",
+      "feedback": "Basic Fertilizer adds up to 11 N, 6 P and 14 K.",
+      "counterexample": "Speed-Gro speeds growth while leaving the soil's N, P and K pools unchanged."
+    },
+    {
+      "ruleId": "K5",
+      "action": "Compare three depleted blueberry rows with a healthy row under the same watering and fertilizer.",
+      "stateChange": "Only N slows growth. Only P trims extra produce. Only K lowers the native grade.",
+      "feedback": "The hoe names the short nutrient. Severe P can turn a three-berry pick into one.",
+      "counterexample": "A low-K crop can ripen and produce its usual number of fruit, yet give fewer stars."
+    }
+  ],
+  "hostCheck": {
+    "en": {
+      "install": "Extract the compiled Real Soil ZIP into Mods, start through SMAPI and load a single-player farm. Record the game and loader builds and check the log for patch errors.",
+      "start": "Hover with the hoe over fresh tilled soil to see 60/60/60. Toggle the three bars with F7.",
+      "decision": "Apply Deluxe Fertilizer to a depleted mature blueberry row. Check that the shortage clears and compare it to an unamended row.",
+      "counterexample": "Compare rows short of just N, P or K. Low N ripens later, low P drops one berry and low K drops the usual count at regular quality.",
+      "replay": "Save, quit and reload. The same plot keeps its N/P/K. Re-tilling a used tile keeps that plot's values.",
+      "transfer": "On the home farm in winter, hoe mature Fiber into one bed for +9 N. Scythe a second bed for Fiber and check the normal nutrient draw."
+    },
+    "zh-CN": {
+      "install": "将带 DLL 的成品包解压到 Mods，经 SMAPI 进入单人农场，记录游戏和加载器版本，检查补丁错误。",
+      "start": "手持锄头指向新翻耕的土壤，看到 60/60/60；按 F7 切换三条养分条。",
+      "decision": "给一排缺肥的成熟蓝莓施顶级肥料，确认缺肥提示消失，并与未施肥的一排比较。",
+      "counterexample": "比较只缺一种养分的蓝莓：缺氮成熟较晚，缺磷只摘到一颗，缺钾数量正常但为普通品质。",
+      "replay": "保存退出并读档，确认同一地块保留氮、磷、钾；重新翻耕已用的地块也保留。",
+      "transfer": "冬天在自家农场把一块成熟的纤维翻进土里，查看氮是否增加 9 点。用镰刀收割另一块，查看正常收获和养分消耗。"
+    }
+  },
+  "automation": [],
+  "automationReason": "All six checks need a running Stardew Valley and a save. ZIP and model tests are independent of host acceptance."
+}

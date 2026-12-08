@@ -81,7 +81,7 @@ Game-Anything turns knowledge learning into interactive game challenges across:
   A game's own Play or Retry button keeps working, every engine starter places Pause in its own control bar, and `ga verify <dir> --only controls` checks the flow. The 16 launch games are unchanged.
 
 - **2026-12-07** 🌠 **First community contribution, one install for every coding agent, and `ga mod`** — Space games built on the Bold Comic style pack get a ready-made CC0 meteor sprite, pinned by checksum with an offline copy, contributed by [@Yasas-Sri](https://github.com/Yasas-Sri) in [#2](https://github.com/HKUDS/Game-Anything/pull/2). `install.sh <workspace>` no longer takes a host flag: one run gives every supported coding agent its own copy of the skills, `ga doctor` checks the folders each agent reads, and `ga init` and template builds now work on Windows too ([#1](https://github.com/HKUDS/Game-Anything/issues/1)).
-  `ga mod` turns what you want to learn into a mod or world for a game you already own; six games are supported, listed on GameHub. Checks on pull requests now run against the current main, so a fix on main reaches open pull requests without a rebase.
+  `ga mod` builds always-on enhancements for six games you already play. Install one in your own save or world to see how real rules change everyday play. Checks on pull requests now run against the current main, so a fix on main reaches open pull requests without a rebase.
 
 - **2026-12-06** 🚀 **Initial release** — the `ga` harness, agent API and 16 launch games on GameHub.
 
@@ -301,7 +301,7 @@ Game-Anything is a harness for AI coding tools. It has five layers.
 | `ga pack <dir>` | Store covers and, with `--gif`, a gameplay clip. |
 | `ga publish <dir>` | A registry entry when the game's release checks pass. |
 | `ga hub --root .` | A local GameHub catalogue. |
-| `ga mod init\|remix <dir>` | A mod or world for a game you already own, or a challenge added to a mod you use. Check it with `ga mod verify`. |
+| `ga mod init\|remix` | Build an always-on enhancement for your save or add one alongside an existing mod. [Supported games and install guide](harness/skills/ga-mod/SKILL.md) |
 
 <details>
 <summary>Agent, review and maintenance commands</summary>

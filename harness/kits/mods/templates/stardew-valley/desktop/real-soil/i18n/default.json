@@ -1,0 +1,7 @@
+{
+  "soil": "Soil: N {{n}}   P {{p}}   K {{k}}",
+  "winter-cover": "Hoe into soil for up to +{{n}} N",
+  "low-n": "Low N: slower growth",
+  "low-p": "Low P: fewer extras",
+  "low-k": "Low K: lower quality"
+}

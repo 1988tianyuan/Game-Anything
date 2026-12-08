@@ -81,7 +81,7 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
   游戏自带的开始、重试按钮照常可用，每个引擎模板都把暂停按钮放进自己的控制栏，`ga verify <dir> --only controls` 可以检查这套流程。16 款首发游戏不受影响。
 
 - **2026-12-07** 🌠 **第一个社区贡献、一次安装全部编程 agent、`ga mod`** — 用 Bold Comic 风格包做太空游戏，可以直接用这张 CC0 授权的陨石贴图，它用校验和锁定并附离线副本，由 [@Yasas-Sri](https://github.com/Yasas-Sri) 贡献，见 [#2](https://github.com/HKUDS/Game-Anything/pull/2)。`install.sh <workspace>` 不再需要指定 agent：一次安装就给每个支持的编程 agent 放好各自的技能副本，`ga doctor` 会检查每个 agent 读取的目录，`ga init` 和模板构建现在也能在 Windows 上运行（[#1](https://github.com/HKUDS/Game-Anything/issues/1)）。
-  `ga mod` 把想学的东西做成你已有游戏的 Mod 或存档，目前支持六款游戏，已列在 GameHub 上。PR 的检查现在基于最新的 main 运行，main 上的修复不用 rebase 就能作用到已开的 PR。
+  `ga mod` 为六款游戏生成持续生效的增强 Mod。装进自己的存档或世界，就能在日常游玩中看到现实规则带来的变化。PR 的检查现在基于最新的 main 运行，main 上的修复不用 rebase 就能作用到已开的 PR。
 
 - **2026-12-06** 🚀 **首次发布** — `ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
 
@@ -301,7 +301,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | `ga pack <dir>` | 商店封面。加 `--gif` 可做实机片段。 |
 | `ga publish <dir>` | 游戏满足发布条件时，写入目录登记。 |
 | `ga hub --root .` | 本地游戏大厅。 |
-| `ga mod init\|remix <dir>` | 给你已有的游戏做一个 Mod 或存档，或把挑战加进你在用的 Mod。用 `ga mod verify` 检查。 |
+| `ga mod init\|remix` | 为自己的存档制作持续生效的增强 Mod，也可以搭配已有的 Mod。 [支持的游戏与安装指南](harness/skills/ga-mod/SKILL.md) |
 
 <details>
 <summary>智能体、评审和维护命令</summary>

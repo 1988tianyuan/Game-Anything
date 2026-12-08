@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "goal": "Plan a crop rotation and restore the nutrients that harvests remove.",
+  "player": "A Stardew Valley farmer using the same beds across seasons.",
+  "boundaryNote": "Soil starts at 60 on three 0–100 game scales. One point corresponds approximately to 5 lb/acre of harvested N, phosphate (P₂O₅) or potash (K₂O) for removal-based rows. Values use representative yields, elemental P × 2.291 and K × 1.205 where required, kg/ha × 0.892 where required, and whole-point rounding. Some groups use a stated feeder-class analogue. Stardew compresses a representative removal into each pick, including regrowth, instead of modeling individual plant uptake, tissue mass and field yields. Strength scales draw and shortage thresholds to 50–150%; winter, fixation and fertilizer credits stay fixed.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Harvested crops export different amounts of nitrogen, phosphorus and potassium. Growing a crop with a different demand profile changes which nutrients become limiting.",
+      "kind": "mechanism",
+      "boundary": "CropProfiles.cs contains each seed-to-harvest row and its evidence key. Four Wild Seeds mixes debit at conversion to a forage item and keep native foraging quality. Tea Leaves are classified as a bush crop. The active ledger covers tilled soil on the home farm, the greenhouse and Island West. Giant crops debit each footprint tile when chopped and use native giant drops. Garden pots, naturally spawned forage and non-vanilla harvest IDs have no ledger.",
+      "misconception": "All crops use up the same nutrients, so moving any crop to any used bed gives the same result.",
+      "source": "https://nevegetable.org/cultural-practices/removal-nutrients-soil",
+      "sources": [
+        "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/crops.json"
+      ]
+    },
+    {
+      "id": "K2",
+      "statement": "Legumes can supply nitrogen through symbiotic fixation. Harvest still removes phosphorus and potassium.",
+      "kind": "mechanism",
+      "boundary": "Green Bean is the sole identified legume in the vanilla field roster. Blue Jazz and fictional crops have no basis for a legume classification. Coffee is Rubiaceae. The mod assumes effective nodulation and represents Delaware Extension’s 20 lb N/acre credit for a following crop as 4 points at the first successful pick. This advances the benefit of returning bean residues and uses zero net N draw. The fixed credit does not scale with strength; the P and K debit at every picking does.",
+      "misconception": "Green beans replenish all three nutrients, or every bean picking adds a fresh nitrogen credit.",
+      "source": "https://www.udel.edu/academics/colleges/canr/cooperative-extension/fact-sheets/adjusting-nitrogen-rate-recommendations/",
+      "sources": [
+        "https://extension.oregonstate.edu/catalog/em-9154-snap-bean-western-oregon-nutrient-management-guide",
+        "https://nevegetable.org/cultural-practices/removal-nutrients-soil",
+        "https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=749"
+      ]
+    },
+    {
+      "id": "K3",
+      "statement": "Fallow can release available N through mineralization. An incorporated legume cover can supply additional N to the next crop.",
+      "kind": "mechanism",
+      "boundary": "On the home farm, bare beds and mature standing Fiber gain an illustrative 0.25 available N per winter night, up to 7 over 28 nights. Hoeing mature Fiber in winter incorporates it for a one-time 9 N. Winter Fiber used this way stands in for a nodulated legume green manure. The credit converts 45 lb N/acre from the low end of Delaware Extension’s hairy vetch or Austrian winter pea guidance and falls within Wisconsin Extension’s 40–90 lb/acre range for incorporated vetch with more than 6 inches of growth. Immediate credit compresses residue decay. Scything Fiber still exports it as a cash crop with its ordinary grass-based draw. Incorporation supplies no new P or K.",
+      "misconception": "Harvesting cover for Fiber supplies the same nitrogen as returning the biomass to the soil.",
+      "source": "https://www.udel.edu/academics/colleges/canr/cooperative-extension/fact-sheets/adjusting-nitrogen-rate-recommendations/",
+      "sources": [
+        "https://cropsandsoils.extension.wisc.edu/nutrient-application-guidelines-for-field-vegetable-and-fruit-crops-in-wisconsin-a2809/legume-nutrient-crediting-guidelines-for-wisconsin/",
+        "https://stardewvalleywiki.com/Fiber_Seeds"
+      ]
+    },
+    {
+      "id": "K4",
+      "statement": "An organic amendment can supply all three nutrients, and only some nutrients are available at first.",
+      "kind": "mechanism",
+      "boundary": "The model takes 10/4/8 lb per ton in the UMass dairy manure reference and 55/80/90 percent first-year nutrient availability from UMN for promptly incorporated dairy manure. At an illustrative 10 tons/acre, division by 5 and rounding gives 11/6/14 game points per dose. The three native quality-fertilizer items stand in for one, two and three doses on successful application. The credit is immediate and capped by the soil bar. Native Speed-Gro, Retaining Soil and Tree Fertilizer keep their usual roles.",
+      "misconception": "Boosting growth speed automatically replenishes the fertilizer nutrients drawn down by a crop.",
+      "source": "https://www.mass.gov/doc/dairy-best-management-practices/download#page=68",
+      "sources": [
+        "https://extension.umn.edu/agriculture/animals-and-livestock/livestock-operations/manure-characteristics",
+        "https://stardewvalleywiki.com/Fertilizer"
+      ]
+    },
+    {
+      "id": "K5",
+      "statement": "Low nitrogen slows growth, low phosphorus can reduce fruit set, and low potassium can reduce market quality.",
+      "kind": "mechanism",
+      "boundary": "Published deficiency symptoms overlap. For gameplay, each nutrient is linked to one visible result. At below two scaled picks of its own nutrient a shortage is mild; below one it is severe. N skips one eligible native growth tick on every fifth or third calendar day, respectively, on initial growth and regrowth. P floors the retained extras to half or removes them all; one primary item, sunflower seed drops and other secondary byproducts remain. The quantity edit includes any extra produce from vanilla luck. K downgrades one native quality tier or to regular, respecting a crop-specific minimum. Quantity and quality use the native rolls before those adjustments. These numerical penalties are game tuning choices.",
+      "misconception": "Any shortage changes every crop outcome in the same way.",
+      "source": "https://ongreenhousevegetables.ca/wp-content/uploads/2025/03/OMAFA_PUB-836B_EN_AODA-2.pdf#page=91",
+      "sources": [
+        "https://raw.githubusercontent.com/Dannode36/StardewValleyDecompiled/main/Stardew%20Valley/StardewValley/Crop.cs"
+      ]
+    }
+  ],
+  "cropEvidence": {
+    "roster": {
+      "source": "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/crops.json",
+      "basis": "Extracted 1.6.15 game crop and object records. The 50 seed-to-harvest pairs include the four Wild Seeds datasets. Mixed Seeds and Mixed Flower Seeds resolve to a real row when planted. Tea Leaves are a separate bush row, indexed by its sapling and leaf IDs."
+    },
+    "umass": {
+      "source": "https://nevegetable.org/cultural-practices/removal-nutrients-soil",
+      "basis": "Table 4: sweet corn ears 55/8/30, muskmelon fruit 95/17/120, white potato tubers 90/45/160 and summer squash 32/12/56, in lb/acre at the table yields."
+    },
+    "msu": {
+      "source": "https://www.canr.msu.edu/soilfertility/Files/Bulletins/MSU%20Nutrient%20recommendations%20veg%20crops%20E2934.pdf#page=9",
+      "basis": "Table 2 in lb per US ton of output. Model yields in tons/acre: parsnip, garlic and radish 8; red cabbage 14; cauliflower, carrot and tomato 15; kale (leafy greens), rhubarb, eggplant, beet and yam (sweet potato analogue) 10; hot pepper and bok choy 8; broccoli and artichoke (flower-head analogue from cauliflower) 5; pumpkin 20. Powdermelon is a 10-ton watermelon analogue. Qi Fruit uses 10 tons of winter squash as a fictional-fruit analogue. Spring Seeds use 4 tons of horseradish for the low root/leaf mix. Winter Seeds use 4 tons of turnip for a low root/forage mix."
+    },
+    "bean": {
+      "source": "https://www.udel.edu/academics/colleges/canr/cooperative-extension/fact-sheets/adjusting-nitrogen-rate-recommendations/",
+      "sources": [
+        "https://nevegetable.org/cultural-practices/removal-nutrients-soil",
+        "https://extension.oregonstate.edu/catalog/em-9154-snap-bean-western-oregon-nutrient-management-guide"
+      ],
+      "basis": "Snap bean harvest removes 20 lb phosphate and 35 lb potash per acre in UMass Table 4. Delaware Extension’s 20 lb/acre subsequent-crop N credit becomes 4 game N once per plant."
+    },
+    "strawberry": {
+      "source": "https://extension.oregonstate.edu/catalog/em-9234-strawberry-nutrient-management-guide-oregon-washington",
+      "basis": "Table 4: at 10 US tons/acre the June-bearing fruit removes 19.3/4.5/29.8 lb/acre elemental N/P/K. Sweet Gem Berry uses this small-fruit profile as an analogue."
+    },
+    "blueberry": {
+      "source": "https://agsci.oregonstate.edu/sites/agscid7/files/horticulture/berry/nutrient_management_berry_crops_osu.pdf#page=5",
+      "basis": "Table 4: use 1.8/0.25/2.0 lb elemental N/P/K per ton of blueberries and 8 tons/acre. Summer Seeds use a 4-ton low-output blackberry analogue for the mixed fruit and flower stand."
+    },
+    "cranberry": {
+      "source": "https://wpcdn.web.wsu.edu/wp-wsucahnrs/uploads/sites/2166/2025/11/Cranberries-a-nutrient-management-guide-for-south-coastal-Oregon.pdf#page=7",
+      "basis": "Table 2: harvested fruit removes 13.5/2.1/25.5 lb/acre elemental N/P/K at 250 barrels/acre."
+    },
+    "grape": {
+      "source": "https://wpcdn.web.wsu.edu/cahnrs/uploads/sites/40/2023-VEEN-FALL-Final.pdf#page=4",
+      "basis": "WSU’s three-year fruit average of 2.9/0.7/6.5 lb elemental N/P/K per ton. Grape uses 5 tons/acre; Ancient Fruit uses a 9-ton fruiting-vine analogue."
+    },
+    "flowers": {
+      "source": "https://extension.umd.edu/resource/production-tulips-as-cut-flowers",
+      "basis": "Feeder class rather than physical removal measurements. Compact single-cut flowers draw 2/1/2 game points. Tulip and Fairy Rose use a larger 3/2/2 flower class. The reference describes N feeding and soil-test adjustment for cut tulips."
+    },
+    "montana": {
+      "source": "https://landresources.montana.edu/soilfertility/documents/PDF/pres/MOAsmallGrainsOrganicNov2021.pdf#page=4",
+      "basis": "Wheat grain 37/25/15 lb per 30 bu and sunflower 29/9/7 lb per 27 bu. Amaranth uses the oat-grain small-seed analogue of 24/10/7 lb. Fiber uses the 2-ton non-legume grass profile 50/20/76 lb."
+    },
+    "asean": {
+      "source": "https://asean.org/wp-content/uploads/2021/08/ASEAN-Soil-and-Nutrient-Management-Guidelines.pdf#page=71",
+      "basis": "Rice grain (Laos) at 4 t/ha × 15.0/2.8/3.8 kg elemental N/P/K per ton of grain."
+    },
+    "hops": {
+      "source": "https://www.hopfenforschung.de/wp-content/uploads/2018/11/LfL_Jahresbericht_Hopfen_English_-2024_rev_final_lo_res.pdf#page=35",
+      "basis": "Table 11 cone-only removal at 3.0/1.0/2.6 kg/100 kg, scaled to a 0.6 t/ha picking scenario. Vine residue is excluded."
+    },
+    "tropical": {
+      "source": "https://www.cambridge.org/core/books/properties-and-management-of-soils-in-the-tropics/soil-fertility/F428D9C894CD65D4D0D9185C62EE4F44",
+      "sources": [
+        "https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=749"
+      ],
+      "basis": "Harvest rows in kg/ha elemental N/P/K: coffee dry beans 25/1.7/16, pineapple fruit 9/2.3/29 and tea dry leaves 31/2.3/15. Coffee belongs to Rubiaceae and receives no fixation."
+    },
+    "taro": {
+      "source": "https://mro.massey.ac.nz/server/api/core/bitstreams/0d54068a-36df-4fb7-ae3e-98dd19976205/content#page=116",
+      "basis": "Fiji on-farm taro result: 64.5/23.2/94.7 kg/ha N/P/K exported in corms and suckers. The in-game corm uses this profile as a high-K removal scenario."
+    },
+    "carambola": {
+      "source": "https://ask.ifas.ufl.edu/publication/MG269.pdf#page=8",
+      "basis": "Potassium-rich tropical fruit feeder profile. The fruit profile uses 12 mg P and 133 mg K per 100 g of fruit at a 15 US ton/acre scenario. N uses 5 points as a tropical-fruit feeder-class proxy."
+    },
+    "cactus": {
+      "source": "https://matematicas.reduaz.mx/web/wp-content/uploads/2022/05/ValdezCepedaJSSPN2021CoAutor.pdf#page=1",
+      "basis": "Low-input succulent fruit analogue at 2/1/4 game points, with higher K than P. This is a feeder-class proxy informed by fruiting Opuntia tissue work, not measured fruit removal."
+    },
+    "forage": {
+      "source": "https://www.nal.usda.gov/exhibits/ipd/localfoods/exhibits/show/farm-to-table/item/8",
+      "basis": "Fall Seeds use a low 2/1/3 mixed-forage class. The reference concerns fungal substrate use, distinct from plant root uptake. The mixed class applies at conversion to a foraged object."
+    }
+  }
+}

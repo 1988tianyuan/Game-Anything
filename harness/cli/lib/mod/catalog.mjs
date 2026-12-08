@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { ADAPTERS } from './adapters/index.mjs';
 export const KIT = fileURLToPath(new URL('../../../kits/mods/', import.meta.url));
 export const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const PUBLIC_TEMPLATE_KEYS = ['id', 'gameId', 'edition', 'stage', 'objectiveTags', 'aliases', 'actions', 'card'];
+const PUBLIC_TEMPLATE_KEYS = ['id', 'gameId', 'edition', 'stage', 'objectiveTags', 'aliases', 'actions', 'card', 'hostCheck', 'automation'];
 
 export const readHosts = () => readJson(path.join(KIT, 'hosts.json')).hosts;
 
@@ -41,6 +42,7 @@ export function readReleases(root = path.join(REPO, 'mod-releases')) {
   if (!existsSync(index)) return { releases: [], problems: [] };
   const problems = [];
   const releases = [];
+  const hosts = readHosts();
   for (const id of readJson(index).releases ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) { problems.push(`${id}: release ID must be a slug`); continue; }
     const dir = path.join(root, id);
@@ -50,7 +52,16 @@ export function readReleases(root = path.join(REPO, 'mod-releases')) {
       const sha256 = createHash('sha256').update(zip).digest('hex');
       if (release.id !== id) throw new Error('release.json id does not match its folder');
       if (release.sha256 !== sha256 || release.bytes !== zip.length) throw new Error('player.zip does not match release.json');
-      const check = hostCheckStatus(readJson(path.join(dir, 'host-check.json')), sha256);
+      const adapter = ADAPTERS[hosts.find((host) => host.gameId === release.gameId && host.edition === release.edition)?.adapter];
+      if (adapter?.compiledDllPath) {
+        const dllPath = adapter.compiledDllPath(release.checkRoot ?? release.root);
+        if (release.compiledDll?.path !== dllPath) throw new Error('release needs a tester-built DLL');
+        const dll = execFileSync('unzip', ['-p', path.join(dir, 'player.zip'), dllPath.replace(/[[\]*?]/g, '\\$&')]);
+        if (createHash('sha256').update(dll).digest('hex') !== release.compiledDll.sha256) {
+          throw new Error('compiled DLL does not match release.json');
+        }
+      }
+      const check = hostCheckStatus(readJson(path.join(dir, 'host-check.json')), sha256, release.compiledDll);
       if (check.status !== 'pass') throw new Error(`host check is ${check.status}: ${check.problems.join('; ')}`);
       if (!existsSync(path.join(dir, 'INSTALL.md'))) throw new Error('INSTALL.md is missing');
       releases.push({ ...release, dir });

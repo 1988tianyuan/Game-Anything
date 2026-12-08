@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "heat-island",
+  "gameId": "cities-skylines",
+  "edition": "i",
+  "stage": "candidate",
+  "objectiveTags": { "en": ["heat island", "urban heat", "city cooling", "land cover"], "zh-CN": ["热岛", "城市降温", "地表温度", "地表覆盖"] },
+  "aliases": { "en": ["heatwave", "heat wave", "urban planning", "tree shade", "air conditioning", "surface temperature"], "zh-CN": ["热浪", "城市规划", "树荫", "空调", "高温"] },
+  "actions": { "en": ["plant trees and make parks near hot blocks"], "zh-CN": ["在高温街区附近种树、建公园"] },
+  "card": {
+    "en": { "title": "Heat Island", "objective": "Asphalt and dense buildings trap heat, trees and parks cool the block, and heat waves send more residents to clinics and drive up electricity use.",
+      "role": "Mayors planning cooler neighborhoods.", "firstAction": "Open Heat Island on your city map.",
+      "success": "Trees and parks cool nearby blocks, easing the strain on clinics and the grid.",
+      "replay": "Hot spells make different neighborhoods vulnerable on different maps.",
+      "feedback": "Surface heat overlay, Electricity and Healthcare views.", "minutes": 1 },
+    "zh-CN": { "title": "城市热岛", "objective": "柏油路和密集楼房让街区变热，树和公园能降温，热浪来时有人中暑，空调用电也会上升。",
+      "role": "想给街区降温的市长。", "firstAction": "在城市地图上打开「城市热岛」。",
+      "success": "树荫和公园给周边街区降温，减轻诊所和电网的负担。",
+      "replay": "热浪来时，各张地图上最热的街区各不相同。",
+      "feedback": "地表温度图层、原版电力与医疗信息视图。", "minutes": 1 }
+  },
+  "parameters": {
+    "parkReachMeters": { "type": "integer", "min": 128, "max": 256 },
+    "heatWaves": { "type": "enum", "values": ["on", "off"] },
+    "heatSickness": { "type": "enum", "values": ["on", "off"] },
+    "airConditioning": { "type": "enum", "values": ["on", "off"] }
+  },
+  "defaults": { "parkReachMeters": 192, "heatWaves": "on", "heatSickness": "on", "airConditioning": "on" },
+  "bindings": [
+    { "ruleId": "K1", "action": "Build roads or zone dense development", "stateChange": "Pavement, building mass and industrial activity raise surface heat, with local shade relief", "feedback": "Previously cooler ground warms on the surface heat overlay", "counterexample": "Compare the block with a nearby low-density street in the same weather" },
+    { "ruleId": "K2", "action": "Plant trees or build a neighborhood park", "stateChange": "The local surface cools, with the park benefit fading over distance", "feedback": "Cooler colors extend to adjoining cells", "counterexample": "An otherwise similar unshaded block remains hotter" },
+    { "ruleId": "K3", "action": "Cool residential blocks before a hot spell", "stateChange": "Lower exposure reduces new sickness on locally hot days, with seniors affected first", "feedback": "Native medical care responds to new sick residents", "counterexample": "Leaving senior households in hot blocks raises sickness risk" },
+    { "ruleId": "K4", "action": "Cool built-up blocks where power is scarce", "stateChange": "Buildings ask the grid for less air-conditioning electricity", "feedback": "There is more power available to other buildings", "counterexample": "An equally dense unshaded block adds demand during hot weather" }
+  ],
+  "hostCheck": {
+    "en": {
+      "install": "Enable Heat Island in Content Manager and load an existing city without a compiler error.",
+      "start": "Open Heat Island; compare a paved block with a wooded block and a waterfront.",
+      "decision": "Plant trees beside a hot block and watch it cool relative to the surrounding air.",
+      "counterexample": "After ten observed dates, compare sickness and power draw on a heat day with a cooler day.",
+      "replay": "Reload the same city and check that its heat-day threshold survives the save.",
+      "transfer": "On a cooler map, check that the overlay still shows warmer blocks and that unusually warm days still raise sickness and power use."
+    },
+    "zh-CN": {
+      "install": "在内容管理器启用「城市热岛」，读取现有城市，确认无编译错误。",
+      "start": "打开「城市热岛」，比较硬铺装街区、林荫街区和滨水地带。",
+      "decision": "在高温街区旁种树，观察地表与空气的温差如何变化。",
+      "counterexample": "记录满十天后，对比本地高温日和较凉日的新增病患与用电。",
+      "replay": "重读同一城市，确认存档保留了这张地图的高温日阈值。",
+      "transfer": "换一张凉爽地图，确认图层仍能看出偏暖街区，遇到当地少见的热天仍会多出病患和空调用电。"
+    }
+  },
+  "automation": [],
+  "automationReason": { "en": "The desktop game must render the overlay and run citizen and grid simulation.", "zh-CN": "需要桌面游戏渲染图层并模拟市民和电网。" }
+}

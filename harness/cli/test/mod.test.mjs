@@ -5,13 +5,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildCatalog, loadTemplate, readReleases } from '../lib/mod/catalog.mjs';
+import { buildCatalog, loadTemplate, readHosts } from '../lib/mod/catalog.mjs';
 import { match, requestProblems } from '../lib/mod/match.mjs';
 import { hostCheckStatus, HOST_STEPS } from '../lib/mod/verify.mjs';
-import { decodeNbt, encodeNbt, lintFunctions, nbt, readLevelDat, TARGET } from '../lib/mod/adapters/minecraft-java.mjs';
-import { paramProblems } from '../lib/mod/commands.mjs';
+import { decodeNbt, encodeNbt, lintFunctions, nbt } from '../lib/mod/adapters/minecraft-java.mjs';
+import { modBuild } from '../lib/mod/commands.mjs';
 import { ADAPTERS } from '../lib/mod/adapters/index.mjs';
-import { readHosts } from '../lib/mod/catalog.mjs';
 
 const ga = fileURLToPath(new URL('../ga.mjs', import.meta.url));
 const run = (args, cwd) => spawnSync(process.execPath, [ga, ...args], { cwd, encoding: 'utf8' });
@@ -23,37 +22,6 @@ function workspace(request) {
   writeFileSync(path.join(dir, 'request.json'), JSON.stringify(request));
   return dir;
 }
-
-test('the catalogue lists exactly the seven agreed hosts', () => {
-  assert.deepEqual(catalog.hosts.map((host) => host.gameId),
-    ['minecraft', 'civilization', 'cities-skylines', 'gta-v', 'stardew-valley', 'terraria', 'skyrim']);
-  // Skyrim needs the Creation Kit (Windows) to compile scripts and save the plugin; the other six build here.
-  assert.deepEqual(catalog.hosts.filter((host) => !host.adapter).map((host) => host.gameId), ['skyrim']);
-  for (const host of catalog.hosts.filter((row) => row.adapter)) assert.ok(catalog.templates.some((t) => t.gameId === host.gameId), `${host.gameId} has a template`);
-  for (const template of catalog.templates) {
-    for (const locale of ['en', 'zh-CN']) assert.ok(template.card[locale].title && template.card[locale].firstAction, `${template.id} ${locale}`);
-  }
-});
-
-test('topic entry ranks by every matching term: the named confusion picks the mine', () => {
-  const result = match(req({ entry: 'topic', topic: '我想学供应链', notes: '分不清加车还是扩站' }), catalog);
-  // Several challenges share "supply chain"; "add vans or expand the station" is the mine's own question.
-  assert.equal(result.candidates[0].templateId, 'mine-dispatch');
-  assert.ok(result.candidates[0].score > result.candidates[1].score);
-  assert.equal(result.nextAction, 'generate');
-  assert.ok(result.candidates.length <= 3);
-  assert.equal(new Set(result.candidates.map((row) => row.templateId)).size, result.candidates.length);
-  assert.equal(match(req({ entry: 'topic', locale: 'en', topic: 'supply chain throughput' }), catalog).candidates[0].templateId, 'mine-dispatch');
-});
-
-test('game entry keeps the chosen game and puts the matching challenge first', () => {
-  const result = match(req({ entry: 'game', gameId: 'minecraft', edition: 'java', topic: '数字电路' }), catalog);
-  assert.ok(result.candidates.every((row) => row.gameId === 'minecraft'));
-  assert.equal(result.candidates[0].templateId, 'redstone-gate');
-  const bare = match(req({ entry: 'game', gameId: 'minecraft' }), catalog);
-  assert.equal(bare.reason, null);
-  assert.equal(bare.candidates.length, 2);
-});
 
 test('no match, roadmap hosts, wrong edition, not owned and untested versions each say so', () => {
   assert.deepEqual(match(req({ entry: 'topic', topic: '量子场论重整化' }), catalog), { candidates: [], reason: 'no-match', nextAction: 'ask-agent' });
@@ -73,45 +41,6 @@ test('request checks reject bad shapes and path-like template IDs', () => {
   assert.ok(requestProblems({ entry: 'topic', topic: 'x', locale: 'fr' }, catalog).length >= 2);
 });
 
-test('mine dispatch on Create: real queues, every reachable motor speed, rounds that move the limit', async () => {
-  const { module, template } = await loadTemplate('mine-dispatch');
-  assert.deepEqual(module.checkParams(template.defaults), []);
-  const f = module.content(template.defaults, 'zh-CN');
-  // The dock is a one-slot barrel: 26 sealed slots, one unloaded per bay each second.
-  assert.equal(f.lock_dock.length, 26);
-  const step = f.step.flat().join('\n');
-  assert.match(step, /operation #take ga < #stock ga/);
-  assert.match(step, /if block -12 -60 \d+ minecraft:air run setblock -12 -60 \d+ minecraft:iron_ore/);
-  // Every speed the budget can reach places a motor at that speed.
-  for (const round of template.defaults.rounds) {
-    for (let k = 0; k <= round.budget; k++) assert.ok(f.place_motor.some((line) => line.includes(`ScrollValue:${round.rpm * 2 ** k}}`)), `rpm ${round.rpm * 2 ** k}`);
-  }
-  assert.ok(f.kit.some((line) => line.includes('create:belt_connector')));
-  const [r1] = template.defaults.rounds;
-  assert.ok(module.checkParams({ rounds: [r1, { ...r1, budget: 1 }], shiftSteps: 60 }).some((p) => p.includes('must change')));
-  assert.ok(module.checkParams({ rounds: [{ ...r1, rpm: 128, budget: 2 }], shiftSteps: 60 }).some((p) => p.includes('256')));
-});
-
-test('redstone briefs fix the truth table and reject trivial rules', async () => {
-  const { module, template } = await loadTemplate('redstone-gate');
-  assert.deepEqual(module.checkParams(template.defaults), []);
-  assert.ok(module.checkParams({ rounds: [{ brief: 'door-and', truth: '0111' }] }).length);
-  assert.ok(module.checkParams({ rounds: [{ brief: 'custom', inputs: 2, truth: '1111', output: 'lamp' }] }).length);
-  const functions = module.content(template.defaults, 'en');
-  // The tester flips all four combinations of the first lab and checks the real block state.
-  assert.equal(Object.keys(functions).filter((name) => /^r1_check_\d$/.test(name)).length, 4);
-  assert.ok(functions.r1_check_3.some((line) => line.includes('iron_door[half=lower,open=true]')));
-  assert.ok(functions.r2_check_0.some((line) => line.includes('redstone_lamp[lit=true]')));
-});
-
-test('parameter specs reject unknown keys and out-of-range values', async () => {
-  const { template } = await loadTemplate('mine-dispatch');
-  assert.deepEqual(paramProblems(template.parameters, template.defaults), []);
-  const bad = { ...template.defaults, shiftSteps: 500, extra: 1, rounds: [{ ...template.defaults.rounds[0], rpm: 20 }] };
-  const problems = paramProblems(template.parameters, bad);
-  assert.ok(problems.some((p) => p.includes('shiftSteps')) && problems.some((p) => p.includes('extra')) && problems.some((p) => p.includes('rpm')));
-});
-
 test('NBT round-trips, including empty and compound lists', () => {
   const value = nbt.compound({ a: nbt.list('string', []), b: nbt.list('compound', [nbt.compound({ h: nbt.int(3) })]), c: nbt.long(5), s: nbt.string('矿场') });
   assert.deepEqual(decodeNbt(encodeNbt(value)), { a: [], b: [{ h: 3 }], c: 5n, s: '矿场' });
@@ -123,168 +52,6 @@ test('the function linter catches unknown commands, missing functions and broken
   assert.equal(problems.length, 3);
 });
 
-test('both MC templates go from request to a reproducible, content-checked package', () => {
-  for (const [request, template, folder] of [
-    [req({ entry: 'game', gameId: 'minecraft', topic: '供应链' }), 'mine-dispatch', 'GameAnything-MineDispatch'],
-    [req({ entry: 'game', gameId: 'minecraft', edition: 'java', topic: '数字电路', locale: 'en' }), 'redstone-gate', 'GameAnything-RedstoneGate'],
-  ]) {
-    const dir = workspace(request);
-    try {
-      const init = run(['mod', 'init', 'request.json', 'ws'], dir);
-      assert.equal(init.status, 0, init.stderr);
-      assert.match(init.stdout, new RegExp(template));
-      assert.equal(run(['mod', 'plan', 'ws'], dir).status, 0);
-      const first = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-      const again = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-      assert.equal(first.sha256, again.sha256, 'same plan, same bytes');
-      const verify = run(['mod', 'verify', 'ws', '--json'], dir);
-      const report = JSON.parse(verify.stdout);
-      assert.equal(verify.status, 1);
-      assert.equal(report.status, 'not_run');
-      assert.deepEqual(report.checks.map((row) => row.status), ['pass', 'pass', 'not_run']);
-      const out = path.join(dir, 'x');
-      execFileSync('unzip', ['-q', first.zip, '-d', out]);
-      const level = readLevelDat(readFileSync(path.join(out, folder, 'level.dat'))).Data;
-      assert.equal(level.DataVersion, TARGET.dataVersion);
-      assert.ok(level.DataPacks.Enabled.includes(`file/ga-${template}`));
-      assert.match(readFileSync(path.join(out, 'INSTALL.md'), 'utf8'), /1\.21\.1/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
-});
-
-test('plan rejects unknown rules, bad parameters and a changed target; verify catches a swapped ZIP', () => {
-  const dir = workspace(req({ entry: 'topic', topic: '供应链' }));
-  try {
-    assert.equal(run(['mod', 'init', 'request.json', 'ws', '--template', 'mine-dispatch'], dir).status, 0);
-    const ws = path.join(dir, 'ws');
-    const plan = JSON.parse(readFileSync(path.join(ws, 'plan.json'), 'utf8'));
-    writeFileSync(path.join(ws, 'plan.json'), JSON.stringify({ ...plan, bindings: [{ ...plan.bindings[0], ruleId: 'K9' }], target: { ...plan.target, gameVersion: '1.20.4' } }));
-    writeFileSync(path.join(ws, 'parameters.json'), JSON.stringify({ rounds: [], shiftSteps: 60 }));
-    const result = JSON.parse(run(['mod', 'plan', 'ws', '--json'], dir).stdout);
-    assert.ok(result.problems.some((p) => p.includes('K9')));
-    assert.ok(result.problems.some((p) => p.includes('target')));
-    assert.ok(result.problems.some((p) => p.includes('rounds')));
-    writeFileSync(path.join(ws, 'plan.json'), JSON.stringify(plan));
-    writeFileSync(path.join(ws, 'parameters.json'), JSON.stringify((JSON.parse(readFileSync(path.join(fileURLToPath(new URL('../../kits/mods/templates/minecraft/java/mine-dispatch/template.json', import.meta.url))), 'utf8'))).defaults));
-    const built = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-    writeFileSync(built.zip, 'not a zip');
-    const report = JSON.parse(run(['mod', 'verify', 'ws', '--json'], dir).stdout);
-    assert.equal(report.status, 'fail');
-    assert.ok(report.checks.find((row) => row.id === 'package').problems.some((p) => p.includes('digest')));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('the in-game record must cover every step for the exact ZIP', () => {
-  const sha = 'a'.repeat(64);
-  const steps = HOST_STEPS.map((id) => ({ id, status: 'pass', observed: 'seen', evidence: `qa/${id}.png` }));
-  const record = { schemaVersion: 1, sha256: sha, runs: [{ target: { gameVersion: '1.21.1' }, testedAt: '2026-12-07', steps }] };
-  assert.equal(hostCheckStatus(record, sha).status, 'pass');
-  assert.equal(hostCheckStatus(record, 'b'.repeat(64)).status, 'not_run');
-  assert.equal(hostCheckStatus(null, sha).status, 'not_run');
-  const partial = structuredClone(record);
-  partial.runs[0].steps.pop();
-  assert.equal(hostCheckStatus(partial, sha).status, 'not_run');
-  const failed = structuredClone(record);
-  failed.runs[0].steps[2].status = 'fail';
-  assert.equal(hostCheckStatus(failed, sha).status, 'fail');
-  const noEvidence = structuredClone(record);
-  noEvidence.runs[0].steps[0].evidence = null;
-  assert.equal(hostCheckStatus(noEvidence, sha).status, 'fail');
-});
-
-test('only releases whose bytes and in-game record line up reach the public catalogue', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'ga-mod-releases-'));
-  try {
-    const dir = workspace(req({ entry: 'topic', topic: '供应链' }));
-    run(['mod', 'init', 'request.json', 'ws'], dir);
-    const built = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-    const release = JSON.parse(readFileSync(path.join(path.dirname(built.zip), 'release.json'), 'utf8'));
-    const target = path.join(root, release.id);
-    mkdirSync(target, { recursive: true });
-    cpSync(built.zip, path.join(target, 'player.zip'));
-    writeFileSync(path.join(target, 'release.json'), JSON.stringify(release));
-    writeFileSync(path.join(target, 'INSTALL.md'), '# install');
-    writeFileSync(path.join(root, 'index.json'), JSON.stringify({ releases: [release.id] }));
-    writeFileSync(path.join(target, 'host-check.json'), readFileSync(built.hostCheck));
-    assert.equal(readReleases(root).releases.length, 0, 'an unplayed build is not listed');
-    const steps = HOST_STEPS.map((id) => ({ id, status: 'pass', observed: 'seen', evidence: `evidence/${id}.png` }));
-    writeFileSync(path.join(target, 'host-check.json'), JSON.stringify({ schemaVersion: 1, sha256: built.sha256,
-      runs: [{ target: release.target, testedAt: '2026-12-07', steps }] }));
-    const listed = buildCatalog({ releasesRoot: root }).catalog;
-    assert.equal(listed.releases.length, 1);
-    const result = match(req({ entry: 'topic', topic: '供应链' }), listed);
-    assert.equal(result.nextAction, 'download');
-    assert.equal(result.candidates[0].releaseId, release.id);
-    rmSync(dir, { recursive: true, force: true });
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-// One request per non-Minecraft host; Minecraft is covered above.
-const OTHER = [
-  ['stardew-valley', 'market-day'], ['gta-v', 'depot-dispatch'], ['civilization', 'granary-or-trade-route'],
-  ['cities-skylines', 'port-congestion'], ['terraria', 'material-survey'],
-];
-
-test('every other host goes from request to a reproducible, content-checked package', () => {
-  for (const [gameId, template] of OTHER) {
-    const dir = workspace(req({ entry: 'game', gameId, locale: 'en' }));
-    try {
-      const init = run(['mod', 'init', 'request.json', 'ws', '--template', template], dir);
-      assert.equal(init.status, 0, init.stderr);
-      assert.equal(run(['mod', 'plan', 'ws'], dir).status, 0, gameId);
-      const first = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-      assert.equal(first.status, 'pass', `${gameId}: ${first.problems}`);
-      const again = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-      assert.equal(first.sha256, again.sha256, `${gameId}: same plan, same bytes`);
-      const report = JSON.parse(run(['mod', 'verify', 'ws', '--json'], dir).stdout);
-      assert.deepEqual(report.checks.map((row) => row.status), ['pass', 'pass', 'not_run'], gameId);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
-});
-
-async function generated(templateId) {
-  const loaded = await loadTemplate(templateId);
-  const host = readHosts().find((row) => row.gameId === loaded.template.gameId && row.edition === loaded.template.edition);
-  const plan = { id: templateId, templateId, gameId: host.gameId, edition: host.edition, locale: 'en', title: 'T', target: host.target };
-  const adapter = ADAPTERS[host.adapter];
-  const out = adapter.files({ plan, params: loaded.template.defaults, content: loaded.module.content(loaded.template.defaults, 'en'), title: 'T' });
-  return { ...out, plan, adapter, loaded };
-}
-
-test('each adapter check fails on a broken package (mutation tests)', async () => {
-  const breakIt = async (templateId, mutate, expected) => {
-    const { files, root, plan, adapter } = await generated(templateId);
-    assert.deepEqual(adapter.check(files, plan, root), [], `${templateId} is clean before the mutation`);
-    mutate(files, root);
-    const problems = adapter.check(files, plan, root);
-    assert.ok(problems.some((p) => expected.test(p)), `${templateId}: ${problems.join(' | ') || 'no problem found'}`);
-  };
-  const edit = (files, name, fn) => { const key = [...files.keys()].find((k) => k.endsWith(name)); files.set(key, fn(String(files.get(key)))); };
-  await breakIt('depot-dispatch', (f) => edit(f, 'server.lua', (s) => s.replace(/\bend\b(?![\s\S]*\bend\b)/, '')), /block/i);
-  await breakIt('depot-dispatch', (f) => edit(f, 'fxmanifest.lua', (s) => s + "server_script 'missing.lua'\n"), /missing\.lua/);
-  await breakIt('granary-or-trade-route', (f) => edit(f, '.modinfo', (s) => s.replace('</Files>', '<File>Nope.lua</File></Files>')), /Nope\.lua/);
-  await breakIt('port-congestion', (f) => edit(f, '.cs', (s) => s.replace(/}\s*$/, '')), /brace|\}/i);
-  await breakIt('port-congestion', (f) => edit(f, '.cs', (s) => s.replace(/class \w+ : IUserMod/, 'class Plain')), /IUserMod/);
-  await breakIt('material-survey', (f) => edit(f, 'en-US.hjson', (s) => s.replace('AssayKit: {', 'Other: {')), /AssayKit/);
-  const lastQuestPointsNowhere = (s) => {
-    const pack = JSON.parse(s);
-    const quests = pack.Changes.find((c) => c.Target === 'Data/Quests').Entries;
-    const last = Object.keys(quests).at(-1);
-    quests[last] = quests[last].split('/').map((field, i) => (i === 5 ? 'GameAnything.Nope' : field)).join('/');
-    return JSON.stringify(pack);
-  };
-  await breakIt('market-day', (f) => edit(f, 'content.json', lastQuestPointsNowhere), /missing quest GameAnything\.Nope/);
-});
-
-// unzip treats [ ] as wildcards; Content Patcher folders start with [CP].
 const unzipText = (zip, name) => execFileSync('unzip', ['-p', zip, name.replace(/[[\]*?]/g, '\\$&')], { encoding: 'utf8' });
 
 function fixture(root, files) {
@@ -306,37 +73,6 @@ const BASES = {
   terraria: ['OreBits', { 'build.txt': 'displayName = Ore Bits\nversion = 0.1\n', 'OreBits.csproj': '<Project Sdk="Microsoft.NET.Sdk"><Import Project="..\\tModLoader.targets" /></Project>\n', 'OreBits.cs': 'using Terraria.ModLoader;\nnamespace OreBits { public class OreBits : Mod { } }\n' }],
 };
 
-test('remix: each of the six hosts adds the challenge to a mod the player already has', () => {
-  for (const [gameId, [folder, files]] of Object.entries(BASES)) {
-    const dir = workspace(req({ entry: 'game', gameId, locale: 'en' }));
-    try {
-      // A ZIP of the mod folder works the same as the folder.
-      fixture(path.join(dir, 'mods', folder), files);
-      execFileSync('zip', ['-qr', 'mod.zip', folder], { cwd: path.join(dir, 'mods') });
-      const remix = run(['mod', 'remix', 'request.json', 'mods/mod.zip', 'ws', '--json'], dir);
-      assert.equal(remix.status, 0, `${gameId}: ${remix.stderr}`);
-      assert.equal(JSON.parse(remix.stdout).base.files, Object.keys(files).length);
-      const build = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-      assert.equal(build.status, 'pass', `${gameId}: ${build.problems}`);
-      const report = JSON.parse(run(['mod', 'verify', 'ws', '--json'], dir).stdout);
-      assert.deepEqual(report.checks.map((row) => row.status), ['pass', 'pass', 'not_run'], gameId);
-      const names = execFileSync('unzip', ['-Z1', build.zip], { encoding: 'utf8' }).trim().split('\n');
-      for (const [name, body] of Object.entries(files)) {
-        if (gameId === 'stardew-valley' && ['manifest.json', 'content.json'].includes(name)) continue;
-        // These are the files the remix has to edit: Civ gets a new mod ID, FiveM lists the extra scripts.
-        if (gameId === 'civilization' && name.endsWith('.modinfo')) continue;
-        if (gameId === 'gta-v' && name === 'fxmanifest.lua') continue;
-        const inside = names.find((entry) => entry.endsWith(`/${name}`));
-        assert.ok(inside, `${gameId}: ${name} is carried over`);
-        assert.equal(unzipText(build.zip, inside), body, `${gameId}: ${name} is unchanged`);
-      }
-      assert.match(unzipText(build.zip, 'INSTALL.md'), /remix/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
-});
-
 test('remix refuses the wrong game, unknown mods and a base changed after the fact', () => {
   const dir = workspace(req({ entry: 'game', gameId: 'cities-skylines', locale: 'en' }));
   try {
@@ -357,22 +93,235 @@ test('remix refuses the wrong game, unknown mods and a base changed after the fa
   }
 });
 
-test('remix of an older Content Patcher pack leaves it untouched and ships a companion that depends on it', () => {
-  const dir = workspace(req({ entry: 'game', gameId: 'stardew-valley', locale: 'en' }));
-  try {
-    const [folder, files] = BASES['stardew-valley'];
-    fixture(path.join(dir, 'old', folder), { ...files, 'content.json': files['content.json'].replace('2.0.0', '1.29.0') });
-    assert.equal(run(['mod', 'remix', 'request.json', `old/${folder}`, 'ws'], dir).status, 0);
-    const build = JSON.parse(run(['mod', 'build', 'ws', '--json'], dir).stdout);
-    assert.equal(build.status, 'pass', String(build.problems));
-    const names = execFileSync('unzip', ['-Z1', build.zip], { encoding: 'utf8' }).trim().split('\n');
-    const original = names.find((name) => name.endsWith(`${folder}/content.json`));
-    assert.match(unzipText(build.zip, original), /1\.29\.0/);
-    const companion = names.find((name) => /GameAnything MarketDay\/manifest\.json$/.test(name));
-    assert.ok(companion, names.join(', '));
-    const manifest = JSON.parse(unzipText(build.zip, companion));
-    assert.deepEqual(manifest.Dependencies.at(-1), { UniqueID: 'a.NewShops', IsRequired: true });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+const MODS = [
+  ['minecraft', 'real-ore-deposits', 'ore', '找矿', '/pack.mcmeta', /missing .*pack\.mcmeta/],
+  ['civilization', 'river-silt', 'dam', '泥沙', '/RiverSilt.lua', /RiverSilt\.lua/],
+  ['cities-skylines', 'heat-island', 'heat island', '热岛', '/HeatIsland.cs', /no C# source/],
+  ['gta-v', 'real-grip', 'friction', '刹车', '/grip_model.lua', /grip_model\.lua/],
+  ['stardew-valley', 'real-soil', 'crop rotation', '轮作', '/SoilModel.cs', /SoilModel\.cs/],
+  ['terraria', 'tides', 'tides', '潮汐', '/OceanTides.cs', /OceanTides\.cs/],
+];
+
+const jsonFile = (file) => JSON.parse(readFileSync(file, 'utf8'));
+function cli(dir, args, status = 0) {
+  const result = run(['mod', ...args, '--json'], dir);
+  assert.equal(result.status, status, result.stderr || result.stdout);
+  return JSON.parse(result.stdout);
+}
+
+test('the catalogue lists six enhancement mods and Skyrim as planned', () => {
+  assert.deepEqual(catalog.hosts.map(({ gameId }) => gameId), [...MODS.map(([gameId]) => gameId), 'skyrim']);
+  assert.deepEqual(catalog.hosts.filter(({ adapter }) => !adapter).map(({ gameId }) => gameId), ['skyrim']);
+  assert.deepEqual(catalog.templates.filter(({ stage }) => stage !== 'planned').map(({ id }) => id).sort(),
+    MODS.map(([, id]) => id).sort());
+  assert.deepEqual(catalog.templates.filter(({ stage }) => stage === 'planned').map(({ gameId }) => gameId), ['skyrim']);
+  for (const template of catalog.templates) {
+    for (const locale of ['en', 'zh-CN']) assert.ok(template.card[locale].title && template.card[locale].firstAction, template.id);
+    if (template.stage !== 'planned') assert.ok(Array.isArray(template.automation), template.id);
   }
+  const minecraft = catalog.hosts[0].target;
+  assert.equal(minecraft.gameVersion, '1.21.1');
+  assert.equal(minecraft.loader, null);
+  assert.deepEqual(minecraft.requiredContent, []);
+  assert.equal(readHosts().find(({ gameId }) => gameId === 'stardew-valley').adapter, 'stardew-smapi');
+});
+
+test('plan rejects invalid parameters and rules, and verify detects a swapped ZIP', (t) => {
+  const dir = workspace(req({ entry: 'topic', locale: 'en', topic: 'ore' }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cli(dir, ['init', 'request.json', 'ore']);
+  const root = path.join(dir, 'ore');
+  const planPath = path.join(root, 'plan.json');
+  const paramsPath = path.join(root, 'parameters.json');
+  const plan = readFileSync(planPath);
+  const params = readFileSync(paramsPath);
+  const invalid = JSON.parse(plan);
+  invalid.bindings[0].ruleId = 'K9';
+  invalid.target.gameVersion = '1.20.4';
+  writeFileSync(planPath, JSON.stringify(invalid));
+  writeFileSync(paramsPath, '{"density":"none","extra":1}');
+  const { problems } = cli(dir, ['plan', 'ore'], 1);
+  for (const field of ['K9', 'target', 'density', 'extra']) {
+    assert.ok(problems.some((problem) => problem.includes(field)), problems.join('\n'));
+  }
+  writeFileSync(planPath, plan);
+  writeFileSync(paramsPath, params);
+  const built = cli(dir, ['build', 'ore']);
+  writeFileSync(built.zip, 'not a zip');
+  assert.match(cli(dir, ['verify', 'ore'], 1).checks[1].problems[0], /build digest/);
+});
+
+function confirmHostRun(record) {
+  // Synthetic records exercise the verification gate in temporary release fixtures.
+  const run = record.runs[0];
+  run.testedAt = '2026-12-09';
+  for (const step of run.steps) {
+    Object.assign(step, { status: 'pass', observed: 'fixture observation', evidence: `fixture/${step.id}.png` });
+  }
+  return record;
+}
+
+function stageRelease(dir, built) {
+  const root = path.join(dir, 'releases');
+  const manifest = jsonFile(path.join(path.dirname(built.zip), 'release.json'));
+  const destination = path.join(root, manifest.id);
+  mkdirSync(destination, { recursive: true });
+  cpSync(built.zip, path.join(destination, 'player.zip'));
+  writeFileSync(path.join(destination, 'release.json'), JSON.stringify(manifest));
+  writeFileSync(path.join(destination, 'INSTALL.md'), unzipText(built.zip, 'INSTALL.md'));
+  writeFileSync(path.join(root, 'index.json'), JSON.stringify({ releases: [manifest.id] }));
+  const recordPath = path.join(destination, 'host-check.json');
+  cpSync(built.hostCheck, recordPath);
+  return { root, manifest, recordPath };
+}
+
+for (const [gameId, templateId, en, zh, removed, diagnosis] of MODS) {
+  test(`${templateId} matches in both locales and builds reproducibly`, async (t) => {
+    const { template } = await loadTemplate(templateId);
+    for (const [locale, topic] of [['en', en], ['zh-CN', zh]]) {
+      const request = req({ entry: 'topic', locale, topic });
+      const result = match(request, catalog);
+      assert.equal(result.candidates[0]?.templateId, templateId);
+      assert.equal(result.nextAction, 'generate');
+      assert.ok(result.candidates.length <= 3);
+      const game = match({ ...request, entry: 'game', gameId }, catalog);
+      assert.deepEqual(game.candidates.map((candidate) => candidate.templateId), [templateId]);
+      assert.equal(game.nextAction, 'generate');
+
+      const dir = workspace(request);
+      t.after(() => rmSync(dir, { recursive: true, force: true }));
+      assert.equal(cli(dir, ['init', 'request.json', 'first']).templateId, templateId);
+      cli(dir, ['plan', 'first']);
+      const first = cli(dir, ['build', 'first']);
+      const record = jsonFile(first.hostCheck);
+      assert.deepEqual(Object.fromEntries(record.runs[0].steps.map(({ id, expected }) => [id, expected])), template.hostCheck[locale]);
+      assert.deepEqual(cli(dir, ['verify', 'first'], 1).checks.map(({ status }) => status), ['pass', 'pass', 'not_run']);
+
+      if (locale === 'en') {
+        cli(dir, ['init', 'request.json', 'second']);
+        const second = cli(dir, ['build', 'second']);
+        assert.equal(second.sha256, first.sha256);
+        assert.deepEqual(readFileSync(second.zip), readFileSync(first.zip));
+
+        const { root, manifest, recordPath } = stageRelease(dir, first);
+        const published = () => buildCatalog({ releasesRoot: root }).catalog;
+        assert.equal(published().releases.length, 0);
+        const finished = confirmHostRun(record);
+        writeFileSync(recordPath, JSON.stringify(finished));
+        if (gameId === 'stardew-valley') {
+          assert.equal(published().releases.length, 0, 'tester source cannot be released');
+        } else {
+          assert.equal(match(request, published()).candidates[0].releaseId, manifest.id);
+          assert.equal(match(request, published()).nextAction, 'download');
+        }
+      }
+    }
+  });
+
+  test(`${templateId} rejects a package with an essential file removed`, async () => {
+    const { template, module } = await loadTemplate(templateId);
+    const host = readHosts().find((row) => row.gameId === gameId);
+    const adapter = ADAPTERS[host.adapter];
+    const plan = { id: templateId, templateId, locale: 'en', title: template.card.en.title, target: host.target };
+    const { defaults } = template;
+    const { files, root } = adapter.files({ plan, params: defaults, content: module.content(defaults, 'en'), title: plan.title });
+    assert.deepEqual(adapter.check(files, plan, root), []);
+    assert.ok(files.delete([...files.keys()].find((file) => file.endsWith(removed))));
+    assert.match(adapter.check(files, plan, root).join('\n'), diagnosis);
+  });
+
+  test(`${templateId} remixes an existing mod ZIP`, (t) => {
+    const dir = workspace(req({ entry: 'game', gameId, locale: 'en' }));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const [folder, files] = BASES[gameId];
+    const mods = path.join(dir, 'mods');
+    fixture(path.join(mods, folder), files);
+    execFileSync('zip', ['-qr', 'base.zip', folder], { cwd: mods });
+    const remix = cli(dir, ['remix', 'request.json', 'mods/base.zip', 'mixed']);
+    assert.equal(remix.templateId, templateId);
+    assert.equal(remix.base.files, Object.keys(files).length);
+    const { zip } = cli(dir, ['build', 'mixed']);
+    assert.deepEqual(cli(dir, ['verify', 'mixed'], 1).checks.map(({ status }) => status), ['pass', 'pass', 'not_run']);
+    const { root } = jsonFile(path.join(path.dirname(zip), 'release.json'));
+    const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n');
+    for (const [name, body] of Object.entries(files)) {
+      const basePrefix = gameId === 'stardew-valley' ? `${root}/Base Mod/` : '';
+      const outputName = name.endsWith('.modinfo') ? `${root}.modinfo` : name;
+      const entry = names.find((item) => item.startsWith(basePrefix) && item.endsWith(`/${outputName}`));
+      assert.ok(entry, `${name} is carried over`);
+      const actual = unzipText(zip, entry);
+      if (name === 'fxmanifest.lua') assert.match(actual, /client_script 'ga_real_grip\.lua'/);
+      else if (name.endsWith('.modinfo')) assert.match(actual, /RiverSilt\.lua/);
+      else assert.equal(actual, body, `${name} is unchanged`);
+    }
+    assert.match(unzipText(zip, 'INSTALL.md'), /remix/);
+  });
+}
+
+test('Stardew releases require host evidence for the exact packaged DLL', async (t) => {
+  const dir = workspace(req({ entry: 'topic', topic: 'crop rotation', locale: 'en' }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cli(dir, ['init', 'request.json', 'soil']);
+  const source = cli(dir, ['build', 'soil']);
+  assert.match(unzipText(source.zip, 'INSTALL.md'), /Testers only/);
+
+  const workspaceDir = path.join(dir, 'soil');
+  const dllPath = path.join(dir, 'RealSoil.dll');
+  const rejected = await modBuild(workspaceDir, dllPath);
+  assert.match(rejected.problems.join('\n'), /could not read --compiled-dll/);
+  writeFileSync(dllPath, 'bad DLL');
+  assert.match((await modBuild(workspaceDir, dllPath)).problems.join('\n'), /managed PE CLI header/);
+
+  // Structurally managed PE fixture for ZIP and digest checks.
+  const dll = Buffer.alloc(512);
+  dll.writeUInt16LE(0x5a4d);
+  dll.writeUInt32LE(64, 0x3c);
+  dll.writeUInt32LE(0x4550, 64);
+  dll.writeUInt16LE(224, 84);
+  dll.writeUInt16LE(0x10b, 88);
+  dll.writeUInt32LE(16, 180);
+  dll.writeUInt32LE(0x2000, 296);
+  dll.writeUInt32LE(72, 300);
+  writeFileSync(dllPath, dll);
+  const built = await modBuild(workspaceDir, dllPath);
+  assert.equal(built.status, 'pass', built.problems.join('\n'));
+  assert.notEqual(built.sha256, source.sha256);
+  assert.doesNotMatch(unzipText(built.zip, 'INSTALL.md'), /SDK|dotnet/);
+  assert.deepEqual(readFileSync((await modBuild(workspaceDir, dllPath)).zip), readFileSync(built.zip));
+  const { root, manifest, recordPath } = stageRelease(dir, built);
+  const record = confirmHostRun(jsonFile(built.hostCheck));
+  assert.deepEqual(record.compiledDll, manifest.compiledDll);
+  assert.deepEqual(execFileSync('unzip', ['-p', built.zip, manifest.compiledDll.path]), dll);
+  assert.equal(buildCatalog({ releasesRoot: root }).catalog.releases.length, 0);
+  writeFileSync(recordPath, JSON.stringify(record));
+  writeFileSync(built.hostCheck, JSON.stringify(record));
+  assert.equal(cli(dir, ['verify', 'soil']).status, 'pass');
+  assert.equal(buildCatalog({ releasesRoot: root }).catalog.releases.length, 1);
+  record.compiledDll.sha256 = '0'.repeat(64);
+  writeFileSync(recordPath, JSON.stringify(record));
+  writeFileSync(built.hostCheck, JSON.stringify(record));
+  assert.match(cli(dir, ['verify', 'soil'], 1).checks[2].problems[0], /does not describe the compiled DLL/);
+  assert.equal(buildCatalog({ releasesRoot: root }).catalog.releases.length, 0);
+
+  dll[dll.length - 1] = 1;
+  writeFileSync(dllPath, dll);
+  assert.notEqual((await modBuild(workspaceDir, dllPath)).sha256, built.sha256);
+  assert.equal(cli(dir, ['verify', 'soil'], 1).status, 'not_run');
+});
+test('the in-game record must cover every step for the exact ZIP', () => {
+  const sha = 'a'.repeat(64);
+  const steps = HOST_STEPS.map((id) => ({ id, status: 'pass', observed: 'seen', evidence: `qa/${id}.png` }));
+  const record = { schemaVersion: 1, sha256: sha, runs: [{ target: { gameVersion: '1.21.1' }, testedAt: '2026-12-07', steps }] };
+  assert.equal(hostCheckStatus(record, sha).status, 'pass');
+  assert.equal(hostCheckStatus(record, 'b'.repeat(64)).status, 'not_run');
+  assert.equal(hostCheckStatus(null, sha).status, 'not_run');
+  const partial = structuredClone(record);
+  partial.runs[0].steps.pop();
+  assert.equal(hostCheckStatus(partial, sha).status, 'not_run');
+  const failed = structuredClone(record);
+  failed.runs[0].steps[2].status = 'fail';
+  assert.equal(hostCheckStatus(failed, sha).status, 'fail');
+  const noEvidence = structuredClone(record);
+  noEvidence.runs[0].steps[0].evidence = null;
+  assert.equal(hostCheckStatus(noEvidence, sha).status, 'fail');
 });

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "goal": "Cool a neighborhood by changing what covers the ground.",
+  "player": "A mayor balancing dense development, green space, healthcare and the power grid.",
+  "rules": [
+    {
+      "id": "K1", "statement": "Sunlit hard surfaces and built-up areas store heat; hotter surfaces can also warm the surrounding air.",
+      "kind": "fact", "boundary": "simplified",
+      "boundaryNote": "Each 128 m cell averages cover. A fully paved cell gains 10 °C relative to the background air on a bright day, using the order of the asphalt-to-vegetation contrast in the industrial-district study as a gameplay scale. Footprints share that pavement cap. Up to 3.6 °C of extra heat from height and industry uses the park study's mean surface contrast as a gameplay scale. Building mass and industry stand in for heat storage and waste heat. A fixed sun direction approximates building shade. A sine curve peaks at noon with 35% retained overnight. Full rain reduces contrast by 60%. The overlay shows the surface anomaly relative to background air, with the same scale in each climate.",
+      "misconception": "The weather on the map sets the same surface temperature on every block.",
+      "source": "Croce et al., Sustainability 13 (2021), Fig. 5, https://doi.org/10.3390/su13116322; EPA, Urban Heat Island Basics, pp. 10–13, https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100RPJ6.TXT",
+      "dependsOn": []
+    },
+    {
+      "id": "K2", "statement": "Tree shade, green parks and nearby water can cool urban surfaces; the park effect attenuates with distance.",
+      "kind": "fact", "boundary": "simplified",
+      "boundaryNote": "Canopy removes the covered share of hard-surface heating. Parks add up to 3.6 °C cooling, the mean for 32 parks in the cited Landsat study. The default 192 m linear taper is a neighborhood-scale simplification of the study's variable multi-buffer response. Tree crown area comes from prefab dimensions and park lot area stands in for planted area. Water and shade use the same 3.6 °C upper scale as parks. Two metres of sampled depth marks a full water cell and 35% of that signal reaches immediate neighbors. Those two values bound a coarse shoreline proxy for the observed decline with distance. The largest cooling signal is used where sources overlap.",
+      "misconception": "A park cools equally at all distances.",
+      "source": "Zhu et al., Remote Sensing 13 (2021), §§3–4, https://doi.org/10.3390/rs13163154; EPA, https://www.epa.gov/heatislands/using-trees-and-vegetation-reduce-heat-islands; Forests 11 (2020), https://doi.org/10.3390/f11111141; Sustainability 11 (2019), https://doi.org/10.3390/su11030787",
+      "dependsOn": ["K1"]
+    },
+    {
+      "id": "K3", "statement": "Extreme heat increases demand for healthcare; older residents are a vulnerable group.",
+      "kind": "fact", "boundary": "simplified",
+      "boundaryNote": "EuroHEAT uses local temperature percentiles and a multi-day criterion. The game simplifies this to a heat day when the current game's date peak exceeds the nearest-rank 90th percentile of up to 30 prior observed date peaks, after collecting at least 10. It uses the host air temperature in place of apparent maxima and nighttime minima. The city save keeps that baseline and the current date peak. Two consecutive heat days mark a heat wave when enabled, amplifying the current air excess by up to 4 °C as a gameplay proxy for accumulated stress. The outdoor-air exposure at home adds 35% of the surface anomaly to current air, bounded at ±3.9 °C for the surface contribution, reflecting the EPA daytime urban-air upper range of 7 °F. On a heat day the local percentile is the senior threshold and 2 °C above it is the threshold for other residents. The offsets and 0.001 daily roll per degree, capped at 3.9 °C of excess, are gameplay tuning.",
+      "misconception": "Heat matters only to the temperature display.",
+      "source": "WHO/Europe, EuroHEAT key findings (2009), p. 3, https://iris.who.int/bitstream/handle/10665/107934/WHO-EURO-2009-8607-48379-71825-eng.pdf?sequence=3#page=3; EPA, What Are Heat Islands?, https://www.epa.gov/heatislands/what-are-heat-islands; Santodomingo et al., Medicina 60 (2024), §§2–4, https://doi.org/10.3390/medicina60101593",
+      "dependsOn": ["K1", "K2"]
+    },
+    {
+      "id": "K4", "statement": "Air-conditioning raises electrical demand as outdoor heat increases.",
+      "kind": "fact", "boundary": "simplified",
+      "boundaryNote": "The EPA compendium reports a 1.5–2% peak-demand rise per °F of summer air warming, or 2.7–3.6% per °C. On heat days, the game applies the low end, 2.7% per °C of local air exposure above the heat-day threshold, capped at 10% of a building's native base load. The local threshold and building-scale application are gameplay proxies for a citywide relationship. Insulation, access to AC and seasonal tariffs are outside the model.",
+      "misconception": "A hot block with the same number of buildings places the same demand on the grid.",
+      "source": "EPA, Urban Heat Island Basics, §3.1, https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100RPJ6.TXT",
+      "dependsOn": ["K3"]
+    }
+  ]
+}

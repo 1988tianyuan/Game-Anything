@@ -4,17 +4,17 @@
     {
       "gameId": "minecraft", "edition": "java",
       "name": { "en": "Minecraft", "zh-CN": "我的世界" },
-      "editionName": { "en": "Java 1.21.1 · NeoForge + Create", "zh-CN": "Java 版 1.21.1 · NeoForge + Create" },
-      "platform": "desktop", "delivery": { "en": "World save with a data pack", "zh-CN": "带数据包的世界存档" },
-      "target": { "gameVersion": "1.21.1", "platform": "desktop", "loader": "neoforge", "loaderVersion": "21.1",
-        "requiredContent": [{ "id": "create", "name": "Create", "version": "6.0", "url": "https://modrinth.com/mod/create" }], "installRole": "player" },
+      "editionName": { "en": "Java 1.21.1", "zh-CN": "Java 版 1.21.1" },
+      "platform": "desktop", "delivery": { "en": "World generation data pack", "zh-CN": "世界生成数据包" },
+      "target": { "gameVersion": "1.21.1", "platform": "desktop", "loader": null, "loaderVersion": null,
+        "requiredContent": [], "installRole": "player" },
       "adapter": "minecraft-java"
     },
     {
       "gameId": "civilization", "edition": "vi",
       "name": { "en": "Civilization", "zh-CN": "文明" },
       "editionName": { "en": "Civilization VI · Gathering Storm", "zh-CN": "文明 VI · 风云变幻" },
-      "platform": "desktop", "delivery": { "en": "Gameplay mod", "zh-CN": "玩法 Mod" },
+      "platform": "desktop", "delivery": { "en": "Gameplay mod for Gathering Storm", "zh-CN": "适用于《风云变幻》的玩法 Mod" },
       "target": { "gameVersion": "1.0.12", "platform": "desktop", "loader": null, "loaderVersion": null,
         "requiredContent": [{ "id": "expansion2", "name": "Gathering Storm", "version": "1.0.12", "url": "https://store.steampowered.com/app/947510/" }], "installRole": "player" },
       "adapter": "civilization-vi"
@@ -31,7 +31,7 @@
       "gameId": "gta-v", "edition": "fivem",
       "name": { "en": "GTA V", "zh-CN": "GTA V" },
       "editionName": { "en": "GTA V on a FiveM server", "zh-CN": "GTA V · FiveM 私服" },
-      "platform": "desktop", "delivery": { "en": "Server resource for the host", "zh-CN": "房主安装的服务器资源" },
+      "platform": "desktop", "delivery": { "en": "FiveM resource installed by the server host", "zh-CN": "由服主安装的 FiveM 资源包" },
       "target": { "gameVersion": "fxserver", "platform": "desktop", "loader": "fivem", "loaderVersion": "cerulean",
         "requiredContent": [], "installRole": "server-host" },
       "adapter": "fivem"
@@ -39,11 +39,11 @@
     {
       "gameId": "stardew-valley", "edition": "desktop",
       "name": { "en": "Stardew Valley", "zh-CN": "星露谷物语" },
-      "editionName": { "en": "1.6 · SMAPI + Content Patcher", "zh-CN": "1.6 · SMAPI + Content Patcher" },
-      "platform": "desktop", "delivery": { "en": "Content Patcher content pack", "zh-CN": "Content Patcher 内容包" },
+      "editionName": { "en": "1.6 · SMAPI", "zh-CN": "1.6 · SMAPI" },
+      "platform": "desktop", "delivery": { "en": "SMAPI mod ZIP with a tester-built DLL", "zh-CN": "含测试者构建的 DLL 的 SMAPI 模组 ZIP" },
       "target": { "gameVersion": "1.6", "platform": "desktop", "loader": "smapi", "loaderVersion": "4.0",
-        "requiredContent": [{ "id": "Pathoschild.ContentPatcher", "name": "Content Patcher", "version": "2.0.0", "url": "https://www.nexusmods.com/stardewvalley/mods/1915" }], "installRole": "player" },
-      "adapter": "stardew-content-patcher"
+        "requiredContent": [], "installRole": "player" },
+      "adapter": "stardew-smapi"
     },
     {
       "gameId": "terraria", "edition": "tmodloader",

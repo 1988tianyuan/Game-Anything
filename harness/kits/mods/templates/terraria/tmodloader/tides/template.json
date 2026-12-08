@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "tides",
+  "gameId": "terraria",
+  "edition": "tmodloader",
+  "stage": "candidate",
+  "objectiveTags": { "en": ["tides", "semidiurnal", "ocean", "moon phases", "coastal flooding"], "zh-CN": ["潮汐", "半日潮", "海洋", "月相", "大潮"] },
+  "aliases": { "en": ["spring tide", "neap tide", "low tide", "high tide", "beachcombing"], "zh-CN": ["小潮", "涨潮", "退潮", "潮间带", "赶海"] },
+  "actions": { "en": ["read the tide forecast and walk the shallows at low tide"], "zh-CN": ["看潮汐预报，趁退潮走进浅滩"] },
+  "card": {
+    "en": {
+      "title": "Tides", "objective": "Both oceans rise and fall twice a day, with a wider range at full and new moon.",
+      "role": "Beachcombers and coastal builders", "firstAction": "Visit either coast and look for the tide forecast beside the minimap.",
+      "success": "Walk onto the newly exposed sand and gather the finds before it floods again.",
+      "replay": "Come back at a quarter moon to see how far a gentler tide exposes the shore.",
+      "feedback": "The waterline and the time of the next low tide", "minutes": 2
+    },
+    "zh-CN": {
+      "title": "潮汐", "objective": "两侧海岸每天各涨落两次，满月和新月时潮差更大。",
+      "role": "喜欢赶海或在海边建房的玩家", "firstAction": "到任一侧海岸，看看小地图旁的潮汐预报。",
+      "success": "趁浅滩露出水面，赶在涨潮前捡起沙滩上的东西。",
+      "replay": "等到上弦月或下弦月再来，看看小潮能露出多少浅滩。",
+      "feedback": "海岸水线和下次低潮时间", "minutes": 2
+    }
+  },
+  "parameters": {
+    "springRange": { "type": "integer", "min": 4, "max": 6 },
+    "beachFinds": { "type": "enum", "values": ["on", "off"] },
+    "logSteps": { "type": "enum", "values": ["on", "off"] }
+  },
+  "defaults": { "springRange": 4, "beachFinds": "on", "logSteps": "off" },
+  "bindings": [
+    { "ruleId": "K1", "action": "Use the forecast to return for the next low tide", "stateChange": "The falling Ocean uncovers connected shallow sand", "feedback": "Dry footing, shells and coastal critters", "counterexample": "At high water the same approach is submerged" },
+    { "ruleId": "K2", "action": "Compare the same beach at full moon and at first quarter", "stateChange": "Spring tide exposes more sand and floods higher up the beach", "feedback": "The waterline moves farther from a fixed marker", "counterexample": "A quarter moon does not produce the spring range" }
+  ],
+  "hostCheck": {
+    "en": {
+      "install": "Build + Reload and open a backup of a standard Terraria world without loader errors.",
+      "start": "At either coast, read the current tide and the next low time, then record a waterline movement against a fixed tile.",
+      "decision": "At a forecast full-moon low, walk onto the new sand, collect a shell and dig just below it for a starfish.",
+      "counterexample": "At high tide, the same route is underwater and water stays below the raised cottage floor.",
+      "replay": "Save and reload mid-tide. The same reference row and next tide target appear, and a collected find stays collected.",
+      "transfer": "On a dedicated server, compare the high-water times and spring and quarter-moon ranges at the other coast on two clients."
+    },
+    "zh-CN": {
+      "install": "构建并重载模组，进入普通世界的备份，确认没有加载错误。",
+      "start": "到任一侧海岸，查看当前潮汐和下次低潮时间，并以固定地形为参照记录水位变化。",
+      "decision": "按预报在满月低潮时走上露出的浅滩，捡起贝壳，再挖开下方的沙子找海星。",
+      "counterexample": "高潮时同一路线被淹，水位仍低于架高的房屋地板。",
+      "replay": "涨落期间存档重进，确认潮位基准和下一目标一致，已拾取的物品不会重复出现。",
+      "transfer": "在专用服务器上去另一侧海岸，用两个客户端对比高潮时间，以及大潮和小潮的潮差。"
+    }
+  },
+  "automation": [
+    { "steps": ["install", "start", "replay"], "method": "With Log tide steps enabled on a v2024.11.3.0 dedicated server, retain its successful world-load log and Tide step rows with changed > 0 for both coasts. Save/reload the world and compare each coast's mean and the target at the same moon phase and time sample." }
+  ]
+}

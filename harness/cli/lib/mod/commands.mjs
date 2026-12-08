@@ -6,7 +6,7 @@ import path from 'node:path';
 import { UsageError } from '../runtime.mjs';
 import { buildCatalog, loadTemplate, readHosts } from './catalog.mjs';
 import { match, requestProblems } from './match.mjs';
-import { hostCheckStatus, hostCheckTemplate } from './verify.mjs';
+import { HOST_STEPS, hostCheckStatus, hostCheckTemplate } from './verify.mjs';
 import { ADAPTERS } from './adapters/index.mjs';
 import { installGuide } from './install.mjs';
 import { detect, openBase, readTree, treeDigest } from './remix.mjs';
@@ -40,17 +40,8 @@ export function paramProblems(spec, value, where = 'parameters') {
   return problems;
 }
 
-// Item fields a template may leave optional when another field determines them.
-const optionalItemKeys = { 'redstone-gate': ['inputs', 'truth', 'output'] };
 function templateParamProblems(loaded, params) {
-  const spec = structuredClone(loaded.template.parameters);
-  const optional = optionalItemKeys[loaded.template.id] ?? [];
-  const relaxed = structuredClone(params);
-  if (optional.length && Array.isArray(relaxed?.rounds)) {
-    // Fill optional keys with a valid placeholder for the generic check; the template check decides.
-    relaxed.rounds = relaxed.rounds.map((round) => ({ inputs: 2, truth: '0001', output: 'door', ...round }));
-  }
-  const problems = paramProblems(spec, relaxed);
+  const problems = paramProblems(loaded.template.parameters, params);
   return problems.length ? problems : loaded.module.checkParams?.(params) ?? [];
 }
 
@@ -86,6 +77,10 @@ export async function readWorkspace(dir) {
   if (!loaded) problems.push(`plan.json: unknown template "${plan.templateId}"`);
   else {
     if (loaded.template.gameId !== plan.gameId || loaded.template.edition !== plan.edition) problems.push('plan.json: template does not belong to this host');
+    for (const step of HOST_STEPS) {
+      const expected = loaded.template.hostCheck?.[plan.locale]?.[step];
+      if (typeof expected !== 'string' || !expected.trim()) problems.push(`template ${plan.templateId}: missing hostCheck.${plan.locale}.${step}`);
+    }
     problems.push(...templateParamProblems(loaded, params).map((p) => `parameters.json: ${p}`));
   }
   if (host?.target && JSON.stringify(plan.target) !== JSON.stringify(host.target)) problems.push(`plan.json: target must be the tested combination ${JSON.stringify(host.target)}`);
@@ -161,11 +156,12 @@ function zipDeterministic(stage, files, archive) {
   execFileSync('zip', ['-X', '-D', '-9', '-q', archive, ...files], { cwd: stage });
 }
 
-export async function modBuild(dir) {
+export async function modBuild(dir, compiledPath) {
   const ws = await readWorkspace(dir);
   if (ws.problems.length) return { status: 'fail', problems: ws.problems };
   const { plan, params, loaded, host } = ws;
   const adapter = ADAPTERS[host.adapter];
+  if (compiledPath && !adapter.addCompiledDll) return { status: 'fail', problems: ['this adapter does not accept --compiled-dll'] };
   const content = loaded.module.content(params, plan.locale, ws.base ? { baseName: plan.remix.baseName } : {});
   let { files, root: folder } = adapter.files({ plan, params, content, title: plan.title });
   let ignore = new Set();
@@ -177,7 +173,15 @@ export async function modBuild(dir) {
     checkRoot = merged.checkRoot ?? folder;
     ignore = carriedOver(files, ws.base);
   }
-  files.set('INSTALL.md', installGuide({ plan, host, card: loaded.template.card[plan.locale], folder, steps: adapter.installSteps(plan, folder), base: plan.remix?.baseName }));
+  let compiledDll;
+  if (compiledPath) {
+    let bytes;
+    try { bytes = readFileSync(compiledPath); } catch (error) { return { status: 'fail', problems: [`could not read --compiled-dll: ${error.message}`] }; }
+    adapter.addCompiledDll(files, checkRoot, bytes);
+    compiledDll = { path: adapter.compiledDllPath(checkRoot), sha256: sha(bytes) };
+  }
+  const steps = adapter.installSteps(plan, folder, { compiled: Boolean(compiledDll) });
+  files.set('INSTALL.md', installGuide({ plan, host, card: loaded.template.card[plan.locale], steps, base: plan.remix?.baseName }));
   const lint = adapter.check(files, plan, checkRoot, { ignore });
   if (lint.length) return { status: 'fail', problems: lint };
   const stage = mkdtempSync(path.join(tmpdir(), 'ga-mod-'));
@@ -202,14 +206,16 @@ export async function modBuild(dir) {
         id: `${plan.id}-${digest.slice(0, 12)}`, templateId: plan.templateId, gameId: plan.gameId, edition: plan.edition,
         target: plan.target, locales: [plan.locale], title: plan.title, firstAction: plan.firstAction,
         installRole: plan.target.installRole, root: folder, checkRoot, ...(plan.remix ? { remixOf: plan.remix } : {}), bytes: bytes.length, sha256: digest,
+        ...(compiledDll ? { compiledDll } : {}),
       });
       renameSync(temp, out);
     }
     rmSync(archive, { force: true });
     writeJson(path.join(ws.root, 'builds', 'latest.json'), { sha256: digest });
     const check = path.join(ws.root, 'qa', digest, 'host-check.json');
-    if (!existsSync(check)) writeJson(check, hostCheckTemplate(digest, plan.target, plan.locale));
-    return { status: 'pass', problems: [], zip: path.join(out, 'player.zip'), sha256: digest, bytes: bytes.length, hostCheck: check };
+    if (!existsSync(check)) writeJson(check, hostCheckTemplate(digest, plan.target, loaded.template.hostCheck[plan.locale], compiledDll));
+    return { status: 'pass', problems: [], zip: path.join(out, 'player.zip'), sha256: digest, bytes: bytes.length, hostCheck: check,
+      ...(adapter.compiledDllPath && !compiledDll ? { testerSource: true } : {}) };
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
@@ -232,6 +238,9 @@ export async function modVerify(dir) {
   const pkg = [];
   const release = existsSync(path.join(out, 'release.json')) ? readJson(path.join(out, 'release.json')) : null;
   const listed = existsSync(path.join(out, 'files.json')) ? readJson(path.join(out, 'files.json')) : [];
+  const adapter = ADAPTERS[ws.host?.adapter];
+  const checkRoot = release?.checkRoot ?? release?.root;
+  let compiledDll;
   let bytes = null;
   if (!existsSync(zip)) pkg.push('player.zip is missing');
   else {
@@ -252,10 +261,16 @@ export async function modVerify(dir) {
         else if (sha(readFileSync(path.join(stage, row.path))) !== row.sha256) pkg.push(`${row.path} differs from files.json`);
       }
       if (!names.includes('INSTALL.md')) pkg.push('missing INSTALL.md');
-      const adapter = ADAPTERS[ws.host?.adapter];
       if (adapter && !pkg.length) {
         const files = new Map(names.map((name) => [name, readFileSync(path.join(stage, name))]));
-        pkg.push(...adapter.check(files, ws.plan, release?.checkRoot ?? release?.root, { ignore: ws.base ? carriedOver(files, ws.base) : new Set() }));
+        pkg.push(...adapter.check(files, ws.plan, checkRoot, { ignore: ws.base ? carriedOver(files, ws.base) : new Set() }));
+        if (adapter.compiledDllPath) {
+          const dllPath = adapter.compiledDllPath(checkRoot);
+          if (files.has(dllPath)) compiledDll = { path: dllPath, sha256: sha(files.get(dllPath)) };
+          if (compiledDll?.path !== release?.compiledDll?.path || compiledDll?.sha256 !== release?.compiledDll?.sha256) {
+            pkg.push('release.json does not describe the compiled DLL');
+          }
+        }
       }
     }
   } finally {
@@ -263,7 +278,12 @@ export async function modVerify(dir) {
   }
   add('package', pkg, { sha256 });
   const checkFile = path.join(ws.root, 'qa', sha256, 'host-check.json');
-  const host = hostCheckStatus(existsSync(checkFile) ? readJson(checkFile) : null, sha256);
+  const host = hostCheckStatus(existsSync(checkFile) ? readJson(checkFile) : null, sha256, compiledDll);
+  if (adapter?.compiledDllPath && !compiledDll && host.status !== 'fail') {
+    host.status = 'not_run';
+    host.problems = ['build the player ZIP with --compiled-dll before recording host evidence'];
+    host.missing = HOST_STEPS;
+  }
   checks.push({ id: 'in-game', status: host.status, problems: host.problems, missing: host.missing, record: checkFile });
   const status = checks.some((row) => row.status === 'fail') ? 'fail' : host.status;
   return { status, checks, sha256 };
@@ -312,9 +332,10 @@ export async function modCommand(action, positionals, args) {
   }
   if (action === 'build') {
     try { execFileSync('zip', ['-v'], { stdio: 'ignore' }); } catch { throw new UsageError('ga mod build needs the zip command'); }
-    const result = await modBuild(positionals[0]);
+    const result = await modBuild(positionals[0], args['compiled-dll']);
     print(result, args, result.status === 'pass'
-      ? [`Built ${result.zip}`, `sha256 ${result.sha256} (${result.bytes} bytes)`, `Play it, then record the run in ${result.hostCheck}`]
+      ? [`Built ${result.zip}`, `sha256 ${result.sha256} (${result.bytes} bytes)`, result.testerSource
+        ? 'Tester source package. See INSTALL.md for the build and DLL handoff.' : `Play it, then record the run in ${result.hostCheck}`]
       : ['FAIL build', ...result.problems.map((p) => '  ' + p)]);
     return result.status === 'pass' ? 0 : 1;
   }

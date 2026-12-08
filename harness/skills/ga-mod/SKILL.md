@@ -1,103 +1,76 @@
 ---
 name: ga-mod
-description: Turn something a player wants to learn into a challenge that installs into a game they already own (Minecraft, Civilization VI, Cities: Skylines, GTA V on FiveM, Stardew Valley, Terraria, Skyrim), either as a new mod or added onto a mod they already use. Use when the user asks for a mod, world, scenario or content pack for one of those games, or wants knowledge added to an existing mod. Not for browser games; not for quizzes.
+description: Build always-on enhancements for a game the player already owns. Use when a player wants a real principle to change regular play in Minecraft, Civilization VI, Cities Skylines, GTA V on FiveM, Stardew Valley, or Terraria. Generate a standalone mod or combine it with a mod they use. Skyrim is planned. Not for browser games; not for quizzes.
 ---
 
-# Learn inside a game you already play
+# Enhance a game you already play
 
-The player either names a subject ("supply chains") or a game ("I have Minecraft, can it teach
-circuits?"). Both paths end with one challenge that runs inside the real game, where the player
-decides, the game shows the consequence, and a changed situation tests the same idea again.
-Quizzes, narrated lessons and pass buttons never stand in for that feedback.
+The player can name a topic (“crop rotation”) or a game (“I play Stardew Valley”). Pick a real
+rule that changes an existing system. The effect should appear in the player's own save or
+world during regular play. For example, planting the same crop repeatedly can deplete the
+nutrients it needs, so rotating crops changes the harvest. Use the game's controls and feedback.
 
-Run the CLI from the workspace with `npx ga` (or `node harness/cli/ga.mjs` in the source checkout).
+Run the CLI from the workspace with `npx ga` or from source with `node harness/cli/ga.mjs`.
 
-## What each game gets
+| Game | Enhancement | Installation |
+| --- | --- | --- |
+| Minecraft Java 1.21.1 | Real Ore Deposits (`real-ore-deposits`) | Install a world generation data pack. It affects new terrain. NeoForge is optional. |
+| Civilization VI | River Silt (`river-silt`) | Enable the gameplay mod with Gathering Storm. |
+| Cities: Skylines | Heat Island (`heat-island`) | Install the source mod and let the first game compile it. |
+| GTA V | Real Grip (`real-grip`) | The FiveM server host installs the resource. |
+| Stardew Valley 1.6 | Real Soil (`real-soil`) | Install the player ZIP through SMAPI. It includes the tester-built DLL. |
+| Terraria | Tides (`tides`) | Install the source and build it once in tModLoader for Terraria 1.4.4. |
+| Skyrim Special Edition | Planned | |
 
-| Game | Package | Builds on | Challenge |
-| --- | --- | --- | --- |
-| Minecraft Java 1.21.1 | world save + data pack | NeoForge + Create 6.0 (or vanilla) | `mine-dispatch`, `redstone-gate` |
-| Civilization VI | gameplay mod (Lua) | Gathering Storm | `granary-or-trade-route` |
-| Cities: Skylines | source mod the game compiles | the base game | `port-congestion` |
-| GTA V | FiveM server resource (Lua) | a FiveM server | `depot-dispatch` |
-| Stardew Valley 1.6 | content pack | SMAPI + Content Patcher | `market-day` |
-| Terraria | mod source, built once in tModLoader | tModLoader 1.4.4 | `material-survey` |
-| Skyrim SE | quest plugin | — | planned: needs the Creation Kit (Windows) to compile scripts and save the plugin |
+## Match a request
 
-## 1. Read the request
-
-Use the user's own words. Write `request.json`:
+Write `request.json` using the player's words.
 
 ```json
-{ "schemaVersion": 1, "entry": "topic", "locale": "en", "topic": "supply chains", "notes": "can't tell whether to add vans or bays", "ownedGames": ["minecraft"] }
+{ "schemaVersion": 1, "entry": "topic", "locale": "en", "topic": "crop rotation", "ownedGames": ["stardew-valley"] }
 ```
 
-`entry` is `topic` or `game`; a game request adds `gameId` (and `edition` if they said it).
-Run `npx ga mod match request.json`. Every matching term counts, so the user's notes about what
-confuses them help pick the right challenge.
+A game request uses `"entry": "game"` and adds `gameId` and, when supplied, `edition`.
+Run `npx ga mod match request.json`. A result marked `agent-can-generate` has a template.
+For `planned`, keep the request for later. For `no-match` or `topic-not-covered`, explain which
+mechanic would need a template and which existing templates cover related topics.
+Keep the player's choice of game.
 
-- `agent-can-generate`: a generator exists. Continue below.
-- `planned`: the game is on the roadmap. Say so plainly and keep the request.
-- `no-match` / `topic-not-covered`: the subject is outside the current templates. Offer a narrower
-  subject that fits a template, or sketch the mechanic you would need, and say it cannot be built yet.
-
-When the request names a game, never switch games without asking.
-
-## 2. Make the workspace
-
-A new mod:
+## Create or remix
 
 ```sh
-npx ga mod init request.json my-challenge                  # best fit, or --template <id>
+npx ga mod init request.json my-mod
+npx ga mod remix request.json ./Existing-Mod my-mod
 ```
 
-On top of a mod the player already uses (a folder or a ZIP of it):
+Choose one command. `init` accepts `--template <id>`. `remix` accepts a folder or ZIP and
+copies it into `base/` after checking the game matches. Minecraft and Stardew Valley keep the
+base files alongside the enhancement. The other hosts integrate the enhancement with the
+existing mod. Read the generated installation steps for that game. If `base/` changes, run
+`remix` again.
+
+Use `parameters.json` for the supported tuning options. Keep the deciding rules, sources,
+simplifications and counterexamples in `design/knowledge.json`. Keep the link between the
+player's action and its visible effect in `plan.json`. Run `npx ga mod plan my-mod` to check
+the workspace.
+
+## Build and verify
 
 ```sh
-npx ga mod remix request.json ./Their-Mod my-challenge
+npx ga mod build my-mod
+npx ga mod verify my-mod
 ```
 
-`remix` works out the game from the files (`pack.mcmeta`, a Content Patcher manifest,
-`fxmanifest.lua`, a `.modinfo`, `build.txt` with a `.csproj`, or `Source/*.cs` with an `IUserMod`),
-refuses a mod for a different game than the request, and copies it into `base/`. The build keeps
-their files byte for byte and adds the challenge beside them: a second data pack in the world, extra
-Content Patcher changes (or, for a pack on an older `Format`, a companion pack that depends on it),
-`ga_`-prefixed scripts in the FiveM resource, a new mod ID and gameplay script in the `.modinfo`,
-extra C# under `Source/GameAnything/`, or items inside their tModLoader mod. If `base/` changes
-afterwards, `plan` fails until `remix` runs again.
+`build` writes `builds/<sha256>/player.zip` with `INSTALL.md`. Identical inputs produce the same
+ZIP. The first Stardew Valley build supplies source for the tester to compile. The player ZIP
+includes the tester's DLL. Use the player ZIP to collect Stardew Valley host evidence.
 
-Either way the workspace has `request.json`, `design/knowledge.json`, `plan.json` and `parameters.json`.
+`verify` checks the workspace and package, then reads `qa/<sha256>/host-check.json`. Each
+template supplies six observations for the tester to make in a normal save or world. Record
+installation, first visible effect, the outcome of a good decision, its counterexample,
+behavior after reload, and behavior under different conditions. Record what happened and link
+the evidence for each step. The host status stays `not_run` while evidence is pending. A
+changed ZIP needs its own host check.
 
-- **Knowledge.** Keep every rule sourced, with its boundary and the misconception it targets. If
-  the user's subject needs a different rule, edit the rule and its source; do not invent sources.
-- **Parameters.** Change only what the template's `parameters` allow (`template.json`). Shape
-  them so the wrong choice has a visible cost and each round moves the situation.
-- **Plan.** `bindings` tie each rule ID to an action, state change, feedback and counterexample.
-
-Run `npx ga mod plan my-challenge` until it passes.
-
-## 3. Build and hand over
-
-```sh
-npx ga mod build my-challenge
-npx ga mod verify my-challenge
-```
-
-`build` writes `builds/<sha256>/player.zip` with `INSTALL.md` inside (what to install first, where
-the files go, what to pick in the game, the first minute, how to remove it). The same plan always
-gives the same bytes. `verify` runs the content checks for that game (world and data pack format,
-function lint, Lua and C# structure, `.modinfo` file lists, quest chains, localization) and then
-the in-game record. It reports `not_run` until someone has played this exact ZIP. Tell the user
-that plainly, give them the ZIP path and the steps from `INSTALL.md`, and ask them to fill
-`qa/<sha256>/host-check.json` (install, start, decision, counterexample, replay, transfer) with
-what they saw. A changed build has a new digest and needs a new run.
-
-Never mark a step passed without having seen it in the game, and never call a package tested
-because the content checks passed.
-
-## 4. Publishing
-
-Builds stay on the user's computer. GameHub lists every challenge under "Learn inside games you
-already play"; a download appears only through a release folder `mod-releases/<release-id>/`
-(release.json, player.zip, INSTALL.md, host-check.json, listed in `mod-releases/index.json`), and
-only when every in-game step passed for that ZIP.
+GameHub offers a download after a listed release in `mod-releases/index.json` has a matching
+`release.json`, `player.zip`, `INSTALL.md` and passing `host-check.json` in its release folder.

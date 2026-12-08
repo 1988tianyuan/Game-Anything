@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "goal": "Feel how braking and steering spend the same tire grip and how road conditions move the estimated stopping point.",
+  "rules": [
+    {
+      "id": "K1", "kind": "skill", "boundary": "simplified",
+      "statement": "On level ground the ideal tire-force circle becomes sqrt(a_long² + a_lat²) ≤ μg, with g = 9.80665 m/s².",
+      "boundaryNote": "A whole-car circle approximates separate tires and uses filtered planar acceleration as a proxy for demand. The 85% onset, 12% maximum extra traction loss and 0.10 s filtering are game tuning. The cap is relative to dry μ and scales the car's original peak and sliding traction together.",
+      "misconception": "Full braking leaves full cornering grip available.",
+      "source": "Georgia Tech, Real-Time Near-Optimal Feedback Control, eq. 7.10, https://dcsl.gatech.edu/papers/chp_10.1007_978-3-319-05371-4_7.pdf#page=7 ; BIPM standard gravity, https://www.bipm.org/en/committees/cg/cgpm/3-1901/resolution-2"
+    },
+    {
+      "id": "K2", "kind": "fact", "boundary": "simplified",
+      "statement": "Representative tire-road μ is 0.70 on dry asphalt, 0.50 wet, 0.30 puddled and 0.45 on dry loose ground.",
+      "boundaryNote": "Dry and wet use FHWA traveled-asphalt ranges. The lower 0.30 uses the low end of wet excess tar as a pooled-water proxy. Dirt and grass share a gravel proxy, 0.45 dry, 0.35 wet and 0.30 soaked. A rain level of 0.65 is a game cutoff and wheel loads are treated equally. Strength below 100 moves coefficients toward dry and softens slip. During rain, the traction multiplier compensates for estimated native tarmac grip of 0.90 before adding any loss. Actual wetness, puddle and off-road responses depend on GTA V and need host measurement.",
+      "misconception": "Rain or one tire on grass only changes how the road looks.",
+      "source": "USDOT Table 6, https://rosap.ntl.bts.gov/view/dot/64352/dot_64352_DS1.pdf#page=73 ; MSHA Table 2, https://arlweb.msha.gov/readroom/coal%20handbook/PH99-I-4%20Haul%20Road%20Inspection%20Handbook.pdf#page=55 ; FHWA water-film effects, https://highways.fhwa.dot.gov/safety/speed-management/guidelines-use-variable-speed-limit-systems-wet-weather/chapter-2-driver"
+    },
+    {
+      "id": "K3", "kind": "skill", "boundary": "simplified",
+      "statement": "Stopping distance with constant deceleration μg is vt + v²/(2μg). Doubling speed doubles reaction distance and quadruples braking distance.",
+      "boundaryNote": "The F7 projection while coasting uses FHWA's 1.1 s reaction allowance. Foot braking uses t = 0 and shows the remaining distance for full braking on a level, straight road. Each vehicle model and surface coefficient starts at the vehicle's original brake force. Measured full-pedal stops on nearly level straight roads calibrate a scale from 0.5 to 2 times that force for the current client resource session. Gain bounds, brake onset, grade and game physics can leave a gap between the prediction and an actual stop.",
+      "misconception": "Twice the speed needs only twice the braking distance.",
+      "source": "FHWA Speed Concepts Informational Guide, Chapter 4, https://highways.fhwa.dot.gov/safety/speed-management/speed-concepts-informational-guide/chapter-4-engineering-and-technical"
+    },
+    {
+      "id": "K4", "kind": "fact", "boundary": "simplified",
+      "statement": "High acceleration loads occupants and can move loose cargo opposite the vehicle's acceleration.",
+      "boundaryNote": "NPCs react at a gameplay cue of 0.40 g. When loose cargo is enabled, a cardboard box on a wooden pallet uses static μ = 0.50 and sliding μ = 0.75 × 0.50. The bed walls bound its motion. Player characters, other resources' cargo, injury, and vehicle weight transfer are outside this model.",
+      "misconception": "A sharp turn and a steady turn move a loose load the same way.",
+      "source": "Occupant accelerations during common driving tasks, https://pubmed.ncbi.nlm.nih.gov/25405424/ ; IMO/ILO/UNECE CTU Code, Annex 7 Appendix 2, https://unece.org/DAM/trans/doc/2014/wp24/CTU_Code_January_2014.pdf#page=109"
+    }
+  ]
+}

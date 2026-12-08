@@ -48,10 +48,12 @@ export function detect(files, folderName) {
   if (names.includes('manifest.json')) {
     try {
       const manifest = parseJsonc(files.get('manifest.json'));
-      if (manifest.ContentPackFor?.UniqueID?.toLowerCase() === 'pathoschild.contentpatcher' && names.includes('content.json')) {
-        return { adapter: 'stardew-content-patcher', baseName: String(manifest.Name ?? folderName).replace(/^\[CP\]\s*/, '').replace(/[\\/:*?"<>|]/g, '').trim() };
+      const contentPack = manifest.ContentPackFor?.UniqueID?.toLowerCase() === 'pathoschild.contentpatcher' && files.has('content.json');
+      const smapiMod = typeof manifest.EntryDll === 'string' && /^[^\\/:*?"<>|]+\.dll$/i.test(manifest.EntryDll) && files.has(manifest.EntryDll);
+      if (typeof manifest.UniqueID === 'string' && manifest.UniqueID.trim() && (contentPack || smapiMod)) {
+        return { adapter: 'stardew-smapi', baseName: String(manifest.Name ?? folderName).replace(/^\[CP\]\s*/, '').replace(/[\\/:*?"<>|]/g, '').trim() };
       }
-    } catch { /* not a content pack */ }
+    } catch { /* not a SMAPI manifest */ }
   }
   if (names.includes('fxmanifest.lua')) return { adapter: 'fivem', baseName: folderName.replace(/[^A-Za-z0-9_-]/g, '-') };
   if (names.some((name) => !name.includes('/') && name.endsWith('.modinfo'))) return { adapter: 'civilization-vi', baseName: identifier(folderName) };
@@ -91,7 +93,7 @@ export function openBase(modPath) {
       files = readTree(dir);
       found = detect(files, folderName);
     }
-    if (!found) throw new Error('could not tell which game this mod is for (looked for pack.mcmeta, a Content Patcher manifest, fxmanifest.lua, a .modinfo, build.txt with a .csproj, or Source/*.cs with an IUserMod)');
+    if (!found) throw new Error('could not tell which game this mod is for (looked for pack.mcmeta, a Stardew Valley manifest, fxmanifest.lua, a .modinfo, build.txt with a .csproj, or Source/*.cs with an IUserMod)');
     if (!found.baseName) throw new Error('the mod folder name has no usable letters');
     return { files, folderName, ...found };
   } finally {

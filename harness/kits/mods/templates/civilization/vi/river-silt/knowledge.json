@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "goal": "Choose Dam sites and invest in downstream soils with sediment transport in mind.",
+  "boundaryNote": "Aswan is a severe retention case. A completed, unpillaged Dam causes up to two one-Food losses below it, with two turns per step by default (one to four). The route follows the unambiguous directed reach of the same named river. Plots touching untraversed edges are spared, and the game map handles wrapped adjacency. Soil Recovery represents recurring field inputs. Each completion offsets one accrued loss per affected plot for six turns by default (four to twelve), long enough to benefit across several baseline loss intervals before the city has to invest again. Each step expires independently. While the Dam is absent or pillaged, existing soil loss persists and no new loss is applied. Erosion is enabled by default. Up to one eligible bank at each saltwater river mouth becomes Coast per eight active Dam turns (four to sixteen), giving farmland time to show the sediment impact before shoreline retreat and spacing out successive conversions. Only bare, unowned, unobstructed terminal banks can erode. Food, turns and hexes are play-scale units inspired by the observed processes and have no physical conversion to fertilizer applications, tons or shoreline distance.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "The High Aswan Dam retains over 98% of suspended sediment. Before it, about 9–10 million metric tons of suspended material settled on floodplains annually.",
+      "kind": "measured",
+      "source": "https://link.springer.com/article/10.1007/BF00000061",
+      "section": "Shalash (1982), abstract and floodplain deposition discussion",
+      "boundary": "The two-stage Food effect uses the direction and severity of the sediment interruption. It has a play-scale pace and only applies to the clear downstream reach of the named river.",
+      "misconception": "The loss spreads equally to farmland above the Dam."
+    },
+    {
+      "id": "K2",
+      "statement": "Farmers in the Luxor–Aswan area use chemical and organic fertilizers to grow crops after diminished natural silt deposition.",
+      "kind": "observed",
+      "source": "https://link.springer.com/article/10.1186/s42269-021-00573-3",
+      "section": "Abou El-Anwar (2021), study area and Nile sediment discussion",
+      "boundary": "One city project temporarily offsets one Food already lost per affected plot belonging to that city. The loss returns after the configured duration if the Dam is active. The cost follows the host's Industrial Zone project base cost, and the project only changes the field yield.",
+      "misconception": "A one-time input permanently replaces recurring silt deposits."
+    },
+    {
+      "id": "K3",
+      "statement": "Loss of sediment supply increased coastal erosion at both mouths of the Nile.",
+      "kind": "observed",
+      "source": "https://aslopubs.onlinelibrary.wiley.com/doi/10.4319/lo.1977.22.2.0194",
+      "section": "Sharaf El Din (1977), abstract on the near-coast sediment budget",
+      "boundary": "Each conversion to Coast represents a further increment of shoreline retreat. The interval counts only turns with an active upstream Dam, and retreat continues while eligible banks exist. Occupied land, lakes, inland banks and ambiguous mouths are spared.",
+      "misconception": "With no sediment reaching the coast, the exposed shoreline stays where it was."
+    }
+  ]
+}

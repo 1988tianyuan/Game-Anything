@@ -1,4 +1,3 @@
-// GTA V on FiveM: one server resource folder for the host's resources/ directory.
 import { luaProblems } from './lua.mjs';
 
 export function files({ plan, content }) {
@@ -12,9 +11,16 @@ export function check(files, plan, rootArg, { ignore = new Set() } = {}) {
   if (!manifest) return ['missing fxmanifest.lua'];
   const text = String(manifest);
   const problems = [];
-  if (!/^fx_version '(cerulean|bodacious|adamant)'/m.test(text)) problems.push('fxmanifest.lua needs a current fx_version');
-  if (!/^game 'gta5'/m.test(text)) problems.push("fxmanifest.lua must target game 'gta5'");
-  for (const [, script] of text.matchAll(/_script '([^']+)'/g)) if (!files.has(`${root}/${script}`)) problems.push(`fxmanifest.lua lists missing ${script}`);
+  if (!/^\s*fx_version (['"])(cerulean|bodacious|adamant)\1/m.test(text)) problems.push('fxmanifest.lua needs a current fx_version');
+  if (!/^\s*game (['"])gta5\1/m.test(text)) problems.push("fxmanifest.lua must target game 'gta5'");
+  const scripts = [...text.matchAll(/^[ \t]*(client|server|shared)_script[ \t]+(['"])([^'"]+)\2/gm)];
+  if (plan.templateId === 'real-grip') {
+    const prefix = root === 'ga-real-grip' ? '' : 'ga_';
+    const expected = ['grip_config.lua', 'grip_model.lua', 'real_grip.lua'].map((name) => prefix + name);
+    const actual = scripts.filter((row) => expected.includes(row[3])).map((row) => `${row[1]}:${row[3]}`);
+    if (actual.join(',') !== expected.map((name) => `client:${name}`).join(',')) problems.push('fxmanifest.lua must load grip_config.lua, grip_model.lua, then real_grip.lua once each on the client');
+  }
+  for (const [, , script] of text.matchAll(/_script[ \t]+(['"])([^'"]+)\1/g)) if (!files.has(`${root}/${script}`)) problems.push(`fxmanifest.lua lists missing ${script}`);
   for (const [name, body] of files) if (name.endsWith('.lua') && !ignore.has(name)) problems.push(...luaProblems(body, name));
   const events = (pattern) => new Set([...[...files.values()].map(String).join('\n').matchAll(pattern)].map((m) => m[1]));
   const registered = events(/RegisterNetEvent\('([^']+)'/g);
@@ -29,15 +35,15 @@ export function installSteps(plan, folder) {
       ? [`房主：把 \`${folder}\` 文件夹放进 FXServer 的 \`resources\` 目录，在 \`server.cfg\` 里加一行 \`ensure ${folder}\`。`]
       : [`Host: put the \`${folder}\` folder in the FXServer \`resources\` directory and add \`ensure ${folder}\` to \`server.cfg\`.`],
     start: zh
-      ? ['房主重启服务器；玩家用 FiveM 客户端连接这个服务器。地图上的配送站图标就是起点。调度员在聊天框输入 `/ga_dispatch` 查看本班状态。']
-      : ['The host restarts the server; players connect with the FiveM client. The depot icon on the map is the start. The dispatcher types `/ga_dispatch` in chat to see the shift.'],
+      ? ['用 FiveM 加入服务器，像平时一样开车。松开刹车时按 F7 查看含反应时间的停车线，踩脚刹时显示制动距离。停车线按键可在 FiveM 的按键绑定中更改。']
+      : ['Join with FiveM and drive as usual. While coasting, hold F7 for a stop line with reaction time. Foot braking shows braking distance. The key is rebindable in FiveM Key Bindings.'],
     reset: zh
-      ? ['重来一班：`/ga_dispatch redo`；下一班：`/ga_dispatch next`。', `移除：从 \`server.cfg\` 删掉 \`ensure ${folder}\`，再删除文件夹。`]
-      : ['Redo a shift: `/ga_dispatch redo`; next shift: `/ga_dispatch next`.', `Remove: delete \`ensure ${folder}\` from \`server.cfg\`, then the folder.`],
+      ? [`编辑 \`${plan.remix ? 'ga_' : ''}grip_config.lua\` 后重启资源。指示点、停车线和乘客反应可分别开关。货箱默认关闭，开启 \`looseCargo\` 后才出现。`, `先执行 \`stop ${folder}\`，再从 \`server.cfg\` 删掉 \`ensure ${folder}\` 即可移除。`]
+      : [`Edit \`${plan.remix ? 'ga_' : ''}grip_config.lua\` and restart the resource to change strength or toggle the dot, stop line, and passenger reactions. Set \`looseCargo\` to \`true\` to add the box.`, `To remove it, run \`stop ${folder}\` and delete \`ensure ${folder}\` from \`server.cfg\`.`],
   };
 }
 
-/** Remix: the challenge's scripts join the player's resource under ga_ names. */
+/** Remix adds the client scripts to the player's resource under ga_ names. */
 export function merge({ base, ours, baseName }) {
   const root = `${baseName}-ga`;
   const files = new Map();
@@ -46,6 +52,7 @@ export function merge({ base, ours, baseName }) {
   for (const [name, body] of ours.files) {
     const file = name.slice(ours.root.length + 1);
     if (file === 'fxmanifest.lua') continue;
+    if (base.has(`ga_${file}`)) throw new Error(`base already contains ga_${file}`);
     files.set(`${root}/ga_${file}`, body);
   }
   const manifest = String(ours.files.get(`${ours.root}/fxmanifest.lua`));

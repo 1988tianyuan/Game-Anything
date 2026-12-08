@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "real-grip",
+  "gameId": "gta-v",
+  "edition": "fivem",
+  "stage": "candidate",
+  "objectiveTags": { "en": ["real grip", "friction circle", "stopping distance", "braking", "tire grip"], "zh-CN": ["真实抓地力", "摩擦圆", "制动距离", "停车距离", "刹车"] },
+  "aliases": { "en": ["driving physics", "traction", "wet roads", "hydroplaning"], "zh-CN": ["驾驶物理", "抓地力", "湿滑路面", "打滑"] },
+  "actions": { "en": ["Brake before a bend and hold F7 to see where you could stop."], "zh-CN": ["入弯前刹车，按住 F7 看预计停车点。"] },
+  "card": {
+    "en": { "title": "Real Grip", "objective": "Surface grip changes how your car brakes and corners.", "role": "Anyone who drives on a GTA V FiveM server", "firstAction": "Get into a car and hold F7 to see the projected stop line.", "success": "Brake before the bend and carry a steady line through it.", "replay": "The same road takes a different touch in rain or with a wheel on the verge.", "feedback": "A thin line on the road, a small grip dot, and reactions inside the car", "minutes": 1 },
+    "zh-CN": { "title": "真实抓地力", "objective": "路面抓地力改变汽车的制动和过弯表现。", "role": "在 GTA V FiveM 服务器上开车的玩家", "firstAction": "上车后按住 F7，查看预计停车线。", "success": "入弯前先减速，过弯时稳住行车路线。", "replay": "同一条路下雨后更滑，车轮压上草地也会改变抓地力。", "feedback": "路面停车线、抓地力指示点和车内反应", "minutes": 1 }
+  },
+  "parameters": {
+    "strength": { "type": "integer", "min": 50, "max": 100 },
+    "hud": { "type": "enum", "values": ["on", "off"] },
+    "stopLine": { "type": "enum", "values": ["on", "off"] },
+    "passengers": { "type": "enum", "values": ["on", "off"] },
+    "looseCargo": { "type": "enum", "values": ["on", "off"] }
+  },
+  "defaults": { "strength": 100, "hud": "on", "stopLine": "on", "passengers": "on", "looseCargo": "off" },
+  "bindings": [
+    { "ruleId": "K1", "action": "Finish most braking before turning", "stateChange": "Combined acceleration uses less of one grip budget", "feedback": "The dot stays inside the rim and the car holds its line", "counterexample": "Brake hard while cornering and watch the dot reach the rim as the car slides" },
+    { "ruleId": "K2", "action": "Ease off before wet asphalt or grass", "stateChange": "The wheels report less available grip", "feedback": "A similar turn moves the dot farther from the centre", "counterexample": "Enter a soaked bend at your dry-road speed" },
+    { "ruleId": "K3", "action": "Hold F7 on a clear straight at two speeds", "stateChange": "The braking portion grows with speed squared", "feedback": "The stop line moves much farther out at twice the speed", "counterexample": "Assume twice the speed means only twice the braking distance" },
+    { "ruleId": "K4", "action": "Brake or steer smoothly with a passenger or optional loose load", "stateChange": "Lower vehicle acceleration reduces inertial loading", "feedback": "Passengers stay quiet and any enabled loose cargo stays put", "counterexample": "Brake hard enough for a passenger to react or enabled cargo to slide forward" }
+  ],
+  "hostCheck": {
+    "en": {
+      "install": "Ensure the resource and join a normal server session. Check the client console for errors.",
+      "start": "Drive a car on dry asphalt. Hold F7 on a clear straight and look for the faint stop line and grip dot.",
+      "decision": "Brake before the bend and watch the grip dot move inward. On flat dry tarmac, hold full foot brake from 50 km/h to rest, exit and re-enter the same car, then repeat. Copy both F8 lines. Expect brake_scale=1.000 on the first stop and the measured correction on the second.",
+      "counterexample": "Brake hard while turning at the same speed. Look for an amber dot and a wider path. Listen for the passenger and check that a pickup bed is empty by default. Enable looseCargo to test the sliding box.",
+      "replay": "Exit or stop the resource during a drive. Check that the overlay disappears and both traction and brake force return to their entry values.",
+      "transfer": "Repeat the 50 km/h stops in rain and heavy rain and copy the F8 lines. With the resource stopped, compare the same car's dry and wet speeds at first slip on a fixed-radius tarmac bend and use the squared speed ratio to check vanillaWetFactor."
+    },
+    "zh-CN": {
+      "install": "启动资源并加入普通服务器，在客户端控制台确认没有报错。",
+      "start": "在干燥柏油路上开车，直路上按住 F7，查看淡色停车线和抓地力指示点。",
+      "decision": "入弯前先刹车，观察指示点向圆心移动。在平坦干燥的柏油直路上，从 50 km/h 全力脚刹至静止。下车后重新进入同一辆车，再测一次。抄下两条 F8 日志。首次应显示 brake_scale=1.000，第二次应使用首次实测得到的修正值。",
+      "counterexample": "以相同速度边转向边猛踩刹车，观察指示点变为琥珀色、车辆滑向弯外。听乘客反应，确认皮卡默认没有纸箱，再开启 looseCargo 观察纸箱滑动。",
+      "replay": "驾驶时退出座位或停止资源，确认指示消失，抓地设置和制动力恢复到上车前的值。",
+      "transfer": "在小雨和大雨中分别重复 50 km/h 制动测试并抄下 F8 日志。停止资源，用同一辆车在同一恒定半径柏油弯道测干、湿路开始打滑的速度，以速度比的平方校验 vanillaWetFactor。"
+    }
+  },
+  "automation": []
+}

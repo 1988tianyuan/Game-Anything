@@ -1,5 +1,4 @@
-// INSTALL.md shared layout: what you need, where it goes, what to pick, first minute, restart or remove.
-export function installGuide({ plan, host, card, folder, steps, base }) {
+export function installGuide({ plan, host, card, steps, base }) {
   const zh = plan.locale === 'zh-CN';
   const t = plan.target;
   const name = host.editionName[plan.locale];
@@ -8,8 +7,8 @@ export function installGuide({ plan, host, card, folder, steps, base }) {
     ? (zh ? '由服务器房主安装；其他玩家只需加入服务器。' : 'The server host installs it; other players only join the server.')
     : (zh ? '每位玩家在自己电脑上安装。' : 'Each player installs it on their own computer.');
   const heading = zh
-    ? ['需要什么', '放到哪里', '进游戏选什么', '第一分钟做什么', '怎么重开或移除']
-    : ['What you need', 'Where it goes', 'What to pick in the game', 'Your first minute', 'Restart or remove'];
+    ? ['需要什么', '放到哪里', '如何启用', '进游戏后留意什么', '设置与移除']
+    : ['What you need', 'Where it goes', 'How to enable it', 'What to look for', 'Settings and removal'];
   const need = [
     zh ? `- ${name}，游戏版本 ${t.gameVersion}` : `- ${name}, game version ${t.gameVersion}`,
     ...(t.loader ? [zh ? `- 加载器：${t.loader} ${t.loaderVersion}` : `- Loader: ${t.loader} ${t.loaderVersion}`] : []),
@@ -19,8 +18,8 @@ export function installGuide({ plan, host, card, folder, steps, base }) {
   ];
   return [
     `# ${plan.title}`, '', card.objective, '',
-    zh ? `- 你扮演：${card.role}` : `- You play: ${card.role}`,
-    zh ? `- 预计时长：约 ${card.minutes} 分钟（设计目标）` : `- Time: about ${card.minutes} minutes (design target)`,
+    zh ? `- 适合：${card.role}` : `- For ${card.role}`,
+    zh ? `- 约 ${card.minutes} 分钟即可看到变化。` : `- See the effect in about ${card.minutes} ${card.minutes === 1 ? 'minute' : 'minutes'}.`,
     zh ? `- 游戏内反馈：${card.feedback}` : `- In-game feedback: ${card.feedback}`, '',
     `## ${heading[0]}`, '', ...need, '',
     `## ${heading[1]}`, '', ...steps.where, '',

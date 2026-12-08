@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "real-ore-deposits",
+  "gameId": "minecraft",
+  "edition": "java",
+  "stage": "candidate",
+  "objectiveTags": {
+    "en": ["ore deposits", "geology", "prospecting", "placer gold", "kimberlite"],
+    "zh-CN": ["矿床", "地质", "找矿", "砂金", "金伯利岩"]
+  },
+  "aliases": {
+    "en": ["ore generation", "where to mine", "copper gossan", "quartz veins", "coal seams", "banded iron"],
+    "zh-CN": ["真实矿床", "矿石生成", "矿脉", "铁帽", "石英脉", "煤层", "条带状铁矿"]
+  },
+  "actions": {
+    "en": ["Prospect for copper below rusty ground, diamonds below a blue-green outcrop, and gold below mountain quartz or in river gravel."],
+    "zh-CN": ["在锈色地面下找铜，顺着蓝绿色露头找钻石，在山坡石英碎块下或河床砾石里找金。"]
+  },
+  "card": {
+    "en": {
+      "title": "Real Ore Deposits",
+      "objective": "New terrain forms coal seams, iron bands, copper bodies, gold veins and placers, and diamond pipes.",
+      "role": "Survival miners and explorers",
+      "firstAction": "In new terrain, look for rusty ground or a small blue-green outcrop.",
+      "success": "Sample a wide area below rusty ground or follow the dark rock below a blue-green outcrop.",
+      "replay": "The rock changes as you follow a river or cross into the next mountain range.",
+      "feedback": "The blocks you expose and the ore you bring home",
+      "minutes": 5
+    },
+    "zh-CN": {
+      "title": "真实矿床",
+      "objective": "新地形会生成煤层、条带铁矿、铜矿体、金矿脉、砂金和含钻石的岩筒。",
+      "role": "生存模式的矿工和探险玩家",
+      "firstAction": "走进未探索的地方，留意锈色地面和成小片的蓝绿色露头。",
+      "success": "在铁帽下扩大找铜范围，或沿蓝绿色露头下的深色岩石找钻石。",
+      "replay": "沿河走或翻过下一道山岭，遇到的矿床会变。",
+      "feedback": "挖开的岩层和带回家的矿石",
+      "minutes": 5
+    }
+  },
+  "parameters": {
+    "density": { "type": "enum", "values": ["sparse", "balanced", "rich"] }
+  },
+  "defaults": { "density": "balanced" },
+  "bindings": [
+    { "ruleId": "K1", "action": "Mine sideways along the coal seam", "stateChange": "Expose more of the same sedimentary bed", "feedback": "Coal continues between gray layers", "counterexample": "A cross-cut leaves the thin coal bed quickly" },
+    { "ruleId": "K2", "action": "Trace the iron-rich bands", "stateChange": "Expose iron along the layer", "feedback": "Iron bands alternate with red jasper beds", "counterexample": "Boring across the red beds spends more blocks per iron find" },
+    { "ruleId": "K3", "action": "Dig a safe staircase below rusty ground", "stateChange": "Reach a broad, low-grade copper body", "feedback": "Single copper ore blocks are scattered through gray and pink rock", "counterexample": "An equal cut beyond the cap usually misses the body" },
+    { "ruleId": "K4", "action": "Dig under pale fragments on high exposed ground", "stateChange": "Intersect a quartz lode", "feedback": "Gold occurs inside narrow quartz stringers", "counterexample": "The same shallow cut on bare low ground usually misses a lode" },
+    { "ruleId": "K5", "action": "Sample gravel in a river bar", "stateChange": "Expose a small placer", "feedback": "A few gold blocks are mixed with the gravel", "counterexample": "An equal cut into nearby upland soil misses the placer" },
+    { "ruleId": "K6", "action": "Follow the dark rock beneath a blue-green outcrop", "stateChange": "Reach the deep part of a narrow volcanic pipe", "feedback": "Rare diamond ore occurs deep within the basalt and tuff", "counterexample": "The same length of tunnel sideways leaves the pipe fast" },
+    { "ruleId": "K7", "action": "Check pale carbonate at igneous contacts", "stateChange": "Expose lapis where the pale rock meets the host", "feedback": "Blue ore shows up in pale rock pockets", "counterexample": "Uniform rock away from the contact mostly yields background ore" }
+  ],
+  "hostCheck": {
+    "en": {
+      "install": "The data pack is enabled in a normal Java 1.21.1 Overworld and the save opens.",
+      "start": "A surveyed route through new terrain shows a wide rusty cap or a small blue-green outcrop.",
+      "decision": "An equal-volume cut below a rusty cap finds more copper than the nearby plain-rock cut.",
+      "counterexample": "Mining the plain-rock control at the same depth exposes less copper than the cap cut.",
+      "replay": "A known newly generated deposit remains after reopen, and a clean run with the same seed and pack repeats it.",
+      "transfer": "At a blue-green outcrop, follow the dark rock down and check for rare diamond ore in the deep part of the pipe."
+    },
+    "zh-CN": {
+      "install": "Java 版 1.21.1 的普通主世界能打开，在启用列表里能看到数据包。",
+      "start": "走进已勘查的新区块，能看到大片锈色地面或一小片蓝绿色露头。",
+      "decision": "在铁帽下方和附近普通岩石里挖同样大的坑，铁帽下挖出的铜更多。",
+      "counterexample": "在相同深度挖普通岩石，得到的铜比铁帽下少。",
+      "replay": "重开后矿床仍在。用同一数据包和种子建新世界，矿床在同一位置。",
+      "transfer": "找到一处蓝绿色露头，沿深色岩石下挖，在岩筒深处找零星钻石矿。"
+    }
+  },
+  "automation": [
+    { "steps": ["install"], "method": "Start a vanilla 1.21.1 server with the pack enabled before world creation and check the server log and enabled pack list." },
+    { "steps": ["start", "decision", "counterexample", "transfer"], "method": "Generate and save the same terrain on two same-seed servers, one without the pack. Scan full saved chunks in selected terrain boxes with region-scan.mjs and compare marker and ore counts. Observe visibility and mining in the client." },
+    { "steps": ["replay"], "method": "Scan the same boxes after save and reopen, then in a clean world with the same seed and pack." }
+  ]
+}

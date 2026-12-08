@@ -9,6 +9,7 @@ function hit(text, term) {
   const needle = clean(term);
   if (!needle || !text) return false;
   if (text.includes(needle)) return true;
+  if (/^[a-z]{3}$/.test(text)) return needle.split(/\W+/).includes(text);
   // A short query such as "logic" or "电路" may sit inside a longer catalogue term.
   const minimum = cjk.test(text) ? 2 : 4;
   return text.length >= minimum && needle.includes(text);
@@ -38,8 +39,7 @@ export function requestProblems(request, catalog) {
   return problems;
 }
 
-// Every distinct matching term counts, weighted by field, so a request that names the
-// specific confusion ("add vans or add bays") outranks one that only shares the broad topic.
+// Every distinct matching term counts, with more weight for objective tags.
 function relevance(template, text) {
   if (!text) return { score: 0, why: null };
   let score = 0;

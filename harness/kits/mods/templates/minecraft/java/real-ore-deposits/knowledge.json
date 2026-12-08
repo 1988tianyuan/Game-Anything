@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "goal": "Use landforms and host rocks to find and follow different types of mineral deposits.",
+  "player": "A Minecraft survival miner looking for a reason to prospect before digging.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Buried plant debris can form flat coal beds within sedimentary rock.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "A one-block coal layer lies between gray terracotta beds, a visual stand-in for sedimentary rock. The 40–100 anchor range and horizontal spread express Minecraft-scale beds. The lower vanilla coal placement is retained at five of twenty attempts.",
+      "misconception": "A coal seam is best followed by digging across the layers.",
+      "source": "https://main.wsgs.wyo.gov/energy/coal/what-is-coal"
+    },
+    {
+      "id": "K2",
+      "statement": "Banded iron formations alternate iron-rich and silica-rich sediment layers.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Two iron-rich layers alternate with red terracotta as a red chert (jasper) color proxy. Each bed is one block at Minecraft scale. Anchor Y 12–52 overlaps the vanilla middle band, and the smaller background schedule retains ordinary early iron.",
+      "misconception": "All adjacent layers in banded rock yield the same concentration of iron.",
+      "source": "https://pubs.usgs.gov/of/1972/0195/report.pdf#page=29"
+    },
+    {
+      "id": "K3",
+      "statement": "Porphyry copper deposits are large, low-grade bodies with copper sulfides dispersed through altered rock and small fractures. Weathering can leave an iron-rich cap above the ore.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "A broad rusty terracotta cap overlies overlapping disks of altered-rock proxies with a 6% chance of copper ore per replaced block. Disks have radii of 7–8 blocks and centers 10–21 blocks below the air above the cap. Block frequency is a gameplay stand-in for low grade, which geologists measure by mass. Caps are less frequent to offset the larger bodies. Caves and unsuitable rock can interrupt the body, and a real gossan can overlie other minerals.",
+      "misconception": "A rusty cap is copper ore itself, or guarantees copper in real terrain.",
+      "source": "https://pubs.usgs.gov/of/1995/of95-682/of95-682.pdf#page=178"
+    },
+    {
+      "id": "K4",
+      "statement": "Gold can occupy quartz-filled fractures in deformed rock, and quartz fragments at the surface can be clues to a vein.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "High exposed columns use a Y=105 landform proxy for mountainous rock. Quartz/calcite float is anchored above short mostly quartz columns with sparse gold. Weathering, downslope transport and the many other causes of barren quartz are abstracted into a local, fallible clue.",
+      "misconception": "All quartz contains gold.",
+      "source": "https://pubs.usgs.gov/bul/1857b/report.pdf#page=16"
+    },
+    {
+      "id": "K5",
+      "statement": "Dense gold can settle with coarse river gravel after erosion and transport.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Water-covered river sediment holds a few mineable gold-ore blocks in a gravel lens. The 1:19 state weight represents a sparse concentrate in blocks. The vanilla river placement defines the setting; transport, panning and linkage to a particular upstream lode are omitted.",
+      "misconception": "Gold in a gravel bar is part of a quartz vein formed in the gravel.",
+      "source": "https://geology.utah.gov/popular/rocks-minerals/utah-gold/"
+    },
+    {
+      "id": "K6",
+      "statement": "Kimberlite forms steep volcanic pipes that can reach the surface, where a rounded outcrop or depression and scattered indicator minerals can guide prospecting.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "A rounded outcrop up to five blocks wide uses blue and cyan terracotta for weathered kimberlite and green flecks for indicator minerals. Each pipe column starts only under an exposed marker block. Basalt and tuff represent the shaft, which can stop at fluids or unsuitable rock. Pipe diamond ore has a 2.5% chance per block at Y −58 to −47, an abstraction that preserves deep survival mining. The surface cue simplifies crater relief and indicator transport.",
+      "misconception": "Finding colored material at the surface is enough to confirm a diamond deposit.",
+      "source": "https://www.gia.edu/gems-gemology/fall-2015-letseng-unique-diamond-proposition"
+    },
+    {
+      "id": "K7",
+      "statement": "Lapis lazuli can occur in marble made by contact metamorphism.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Calcite represents marble and diorite the intrusion. Lapis is sampled in small pale lenses in those hosts. Redstone is a fictional resource and keeps the familiar vanilla distribution.",
+      "misconception": "All blue ore has the same host or formation mechanism.",
+      "source": "https://www.oum.ox.ac.uk/corsi/stones/view/703"
+    }
+  ]
+}

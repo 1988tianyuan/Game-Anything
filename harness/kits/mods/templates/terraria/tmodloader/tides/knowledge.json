@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "goal": "Read the tide and choose when to reach the exposed shore.",
+  "player": "A Terraria beachcomber or coastal builder.",
+  "rules": [
+    {
+      "id": "K1", "kind": "fact", "boundary": "simplified",
+      "statement": "An idealized semidiurnal tide has highs around the Moon's upper and lower transits, and lows between them.",
+      "source": "NOAA, Types and Causes of Tidal Cycles: https://oceanservice.noaa.gov/education/tutorial_tides/tides07_cycles.html",
+      "boundaryNote": "On Earth the lunar day is about 24 h 50 min (https://oceanservice.noaa.gov/facts/tidefrequency.html). The U.S. Naval Observatory gives the upper transit at about midnight for full moon, noon for new moon, 18:00 for first quarter and 06:00 for last quarter (https://aa.usno.navy.mil/faq/RST_defs). Terraria packs a month into eight days, so the two highs in each 86,400-tick day (https://github.com/tModLoader/tModLoader/wiki/Time-and-Timers) shift three clock hours later per moon phase. Phase and amplitude change at dawn. Both coasts use the same idealized schedule, with no local lag or weather. Heights round to tiles and are sampled every 120 ticks.",
+      "misconception": "There is just one low tide each day.",
+      "mechanic": "The forecast shows the current state and the next low time. Where a rising tide covers walkable sand, an ebb exposes it."
+    },
+    {
+      "id": "K2", "kind": "fact", "boundary": "simplified",
+      "statement": "New and full moons cause a greater tidal range than first and third quarter moons.",
+      "source": "NOAA, What are spring and neap tides? https://oceanservice.noaa.gov/facts/springtide.html",
+      "boundaryNote": "Terraria phases in index order are full, waning gibbous, third quarter, waning crescent, new, waxing crescent, first quarter, waxing gibbous (https://terraria.wiki.gg/wiki/Moon_phase). NOAA’s mass and distance ratios imply a solar tide-generating force about 0.46 of the lunar force (https://cdn.oceanservice.noaa.gov/oceanserviceprod/education/tutorial_tides/lessons/tides_tutorial.pdf#page=5). The model adds the two idealized harmonics at twice the Sun–Moon angle and uses the resulting amplitude (spring 1, intermediate about 0.75, quarters about 0.37). Lower spring water uncovers more of a sloping sand bed. The 4–6 tile spring amplitude and 380-tile coastal search are gameplay bounds (https://terraria.wiki.gg/wiki/Ocean). Per low and per coast, a batch on newly dry sand can yield one shell, one coral, one buried starfish and one catchable coastal critter. At spring the respective chances are 100%, 75%, 100% and 65%, multiplied by the relative amplitude at other phases. These chances are gameplay tuning, not measurements of wildlife abundance.",
+      "misconception": "A first-quarter moon gives the same beach access as a full moon.",
+      "mechanic": "Spring lows expose a wider band, and spring highs reach higher on the same coast."
+    }
+  ]
+}
