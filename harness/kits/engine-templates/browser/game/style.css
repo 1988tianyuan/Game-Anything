@@ -8,6 +8,7 @@ body { margin: 0; height: 100dvh; overflow: hidden; }
 .band { position: fixed; inset-inline: 0; display: flex; align-items: center; padding: var(--ga-space-sm) var(--ga-space-lg); pointer-events: none; }
 .band.top { top: 0; font-size: var(--ga-type-label); }
 .band.bottom { bottom: 0; justify-content: flex-end; }
+.band.bottom:has([data-ga-history-container]:not([hidden])) { justify-content: space-between; }
 .band button { pointer-events: auto; }
 #ceremony { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0); font-size: var(--ga-type-ceremony); pointer-events: none; }
 #ceremony.go { animation: stamp var(--ga-action) var(--ga-ease) both; }

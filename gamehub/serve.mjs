@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { bindPreviewOrigin } from '../harness/cli/lib/preview-origin.mjs';
 import { openPackageFile } from '../harness/cli/lib/runtime.mjs';
 import { readCatalogConfig, registryAdmission } from '../harness/cli/lib/registry.mjs';
 import { catalogModule, gameHeaders, hubHeaders, launch, localeConfig } from './policy.mjs';
@@ -35,9 +36,16 @@ async function regularJson(directory, relative) {
 function listen(server, port = 0) {
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve(server.address().port));
+    server.listen(port, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve(server.address().port);
+    });
   });
 }
+
+const close = (server) => new Promise((resolve, reject) => {
+  server.close((error) => error ? reject(error) : resolve());
+});
 
 function handler(host, get) {
   return async (req, res) => {
@@ -89,7 +97,8 @@ async function staticFile(req, res, directory, parts, headers) {
   }
 }
 
-export async function serveHub(port = 0, { root: workspace = process.cwd(), standaloneRoot, previewRegistry = 'registry.preview.json', env = process.env } = {}) {
+export async function serveHub(port = 0, { root: workspace = process.cwd(), standaloneRoot,
+  previewRegistry = 'registry.preview.json', env = process.env, persistOrigins = false } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('usage: node gamehub/serve.mjs [port] [--root <workspace>]');
   const root = await realpath(workspace);
   const config = readCatalogConfig(root);
@@ -169,7 +178,16 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
     return res.writeHead(404).end();
   }));
 
-  const hubOrigin = `http://localhost:${await listen(hub, port)}`;
+  async function start(server, directory, scope, port = 0) {
+    if (port || !persistOrigins) return listen(server, port);
+    const bound = await bindPreviewOrigin(directory, async (candidate) => ({
+      port: await listen(server, candidate),
+      close: () => close(server),
+    }), { scope, env });
+    return bound.port;
+  }
+
+  const hubOrigin = `http://localhost:${await start(hub, root, 'gamehub-lobby', port)}`;
   const sources = [];
   try {
     for (const { game, directory, launchGallery, ...row } of candidates.values()) {
@@ -180,7 +198,7 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
           catalog.set(game.id, { game, card, directory, publicFiles });
           continue;
         }
-        const origin = await serveGame(directory, launchGameHeaders(hubOrigin, html));
+        const origin = await serveGame(directory, game.id, launchGameHeaders(hubOrigin, html));
         catalog.set(game.id, { game, origin, config: launch(game, table, origin, languages, meta.stats), card, directory, publicFiles });
         continue;
       }
@@ -197,7 +215,7 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
         table[locale] = data;
         publicFiles.add(file);
       }
-      const origin = await serveGame(directory, gameHeaders(hubOrigin));
+      const origin = await serveGame(directory, game.id, gameHeaders(hubOrigin));
       const coverUrl = publicFiles.has(cover) ? `./catalog/${game.id}/${cover}` : null;
       catalog.set(game.id, {
         game, origin, config: launch(game, table, origin, languages, meta.stats),
@@ -211,9 +229,7 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
     return {
       url: `${hubOrigin}/hub/`,
       count: sources.length,
-      close: () => Promise.all([hub, ...sources].map((server) => new Promise((resolve, reject) => {
-        server.close((error) => error ? reject(error) : resolve());
-      }))),
+      close: () => Promise.all([hub, ...sources].map(close)),
     };
   } catch (error) {
     hub.close();
@@ -221,12 +237,12 @@ export async function serveHub(port = 0, { root: workspace = process.cwd(), stan
     throw error;
   }
 
-  async function serveGame(directory, headers) {
+  async function serveGame(directory, id, headers) {
     const server = createServer(handler('127.0.0.1', async (req, res, route) => {
       if (!route.startsWith('/game/')) return res.writeHead(404).end();
       return staticFile(req, res, directory, splitPath(route.slice(1)).map(decodeURIComponent), headers);
     }));
-    const origin = `http://127.0.0.1:${await listen(server)}`;
+    const origin = `http://127.0.0.1:${await start(server, directory, `gamehub-game:${root}:${id}`)}`;
     sources.push(server);
     return origin;
   }
@@ -237,7 +253,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     allowPositionals: true, options: { root: { type: 'string' } },
   });
   if (positionals.length > 1) throw new Error('usage: node gamehub/serve.mjs [port] [--root <workspace>]');
-  const hub = await serveHub(Number(positionals[0] ?? 0), values);
+  const hub = await serveHub(Number(positionals[0] ?? 0), { ...values, persistOrigins: true });
   console.log(hub.url);
   console.log(`${hub.count} isolated game origins`);
 }

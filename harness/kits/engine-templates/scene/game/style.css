@@ -20,6 +20,8 @@ body { margin: 0; min-height: 100dvh; overflow: hidden; font-variant-numeric: ta
 #stamp[data-result="lost"] { transform: translate(-50%, -50%) rotate(5deg) scale(var(--impact, 1)); }
 .hud, .controls { position: fixed; left: max(var(--ga-space-sm), env(safe-area-inset-left)); right: max(var(--ga-space-sm), env(safe-area-inset-right)); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ga-space-sm); pointer-events: none; }
 .hud { top: max(var(--ga-space-sm), env(safe-area-inset-top)); }
+.hud:has([data-ga-history-container]:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.hud [data-ga-history-container] { grid-column: 1 / -1; }
 .controls { bottom: max(var(--ga-space-sm), env(safe-area-inset-bottom)); }
 .nameplate { display: flex; align-items: center; gap: var(--ga-space-xs); }
 h1 { margin: 0; font-size: var(--ga-type-fluid-title); }

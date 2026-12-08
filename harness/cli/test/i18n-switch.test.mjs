@@ -49,6 +49,28 @@ test('fresh Action RPG passes the bilingual replay and shows feedback for moveme
     { from: 'en', to: 'zh-CN', preserved: true, translated: true });
 });
 
+test('fresh Room Management keeps opening text readable and translates the active run', (t) => {
+  const workspace = mkdtempSync(path.join(tmpdir(), 'ga-room-i18n-'));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  const root = path.join(workspace, 'room');
+  const cli = 'harness/cli/ga.mjs';
+  execFileSync(process.execPath, [cli, 'init', root, '--template', 'room-management',
+    '--id', 'room-i18n', '--title', 'Bakery Shift', '--title-zh', '面包坊晚班']);
+  const result = spawnSync(process.execPath, [cli, 'verify', root, '--only', 'i18n',
+    '--evidence-dir', path.join(workspace, 'evidence'), '--json'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const { i18n: replay } = JSON.parse(result.stdout).suites;
+  assert.equal(replay.status, 'PASS');
+  const switches = Object.values(replay.details.samples)
+    .map(({ languageSwitch }) => languageSwitch)
+    .filter(Boolean);
+  assert.equal(switches.length, 4);
+  for (const { preserved, translated } of switches) {
+    assert.equal(preserved, true);
+    assert.equal(translated, true);
+  }
+});
+
 test('a visual language switch which resets the run fails', (t) => {
   const result = i18n(t, 'i18n-good', (root) => switchFixture(root, true));
   assert.equal(result.status, 'FAIL');

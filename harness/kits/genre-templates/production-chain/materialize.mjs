@@ -170,7 +170,8 @@ export function productionChainFiles(root, config, theme, options, styleFiles, {
   const domain = at('rules/domain.js');
   const template = readShared('index.html')
     .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-pack="' + pack.id + '">')
-    .replace('<div class="seal" aria-hidden="true"></div>', '<canvas class="receipt-plot" aria-hidden="true"></canvas>')
+    .replace(/(<section id="end"[^>]*>\s*)<div class="seal" aria-hidden="true"><\/div>/,
+      '$1<canvas class="receipt-plot" aria-hidden="true"></canvas>')
     .replace('<p class="goal"', '<p class="subtitle" data-ga-copy="subtitle"></p>\n      <p class="goal"');
   const shell = readShared('shell.js')
     .replace("text($('#mast h1'), t('title'));", "text($('#mast h1'), t('title'));\n    text($('.subtitle'), t('subtitle'));")

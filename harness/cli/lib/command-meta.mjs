@@ -15,7 +15,7 @@ export const commands = {
     'Gallery assets use cached pins or HTTPS when a pin is unavailable.'],
   'style refresh': ['<dir>', 'Refresh a package’s installed style manifest.', ''],
   team: ['<dir>', 'Inspect the studio team or prepare a plan from a profile.', 'profile= plan lang= json'],
-  serve: ['<dir>', 'Print a loopback URL for the package. Use --raw to serve a directory without loading a game manifest.',
+  serve: ['<dir>', 'Print a persistent loopback address for the package. Use --raw to serve a directory without loading a game manifest.',
     'raw', '`Node.js` and the package files. Browse the printed URL locally.'],
   edit: ['<dir>', 'Open the local content editor.', ''],
   'content check': ['<dir>', 'Validate authored levels and content packs.', 'json'],

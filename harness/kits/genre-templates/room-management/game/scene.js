@@ -37,14 +37,15 @@ export function view({ S, config, layout, status, t, locale, tutorial, button, l
     bark: { speaker: 'guest-2', line: 'roomNext' }, reply: (S) => S.turn === 1 });
   const wanted = S.queue[S.guest][S.part];
   const width = layout.phone ? Math.min(108, layout.w * .277) : Math.min(154, r.scale * 178);
-  const [tx, ty] = r.P(35, -135, 68);
-  label(t('roomNow', { name: locale.names[S.guest], action: locale.objects[wanted], step: S.part + 1 }),
-    { x: Math.max(126, Math.min(layout.w - 126, tx)), y: layout.phone ? layout.h * .31 : Math.max(175, ty - 30), w: layout.phone ? 232 : 310 }, { style: 'order-ticket' });
   const meter = stat(t('seconds', { time: Math.max(0, S.time * 7) }), { style: 'clock',
     meter: { max: config.limits[S.tier] * 7, threshold: 14, now: S.time * 7, key: 'time', title: t('seconds', { time: '' }),
       warn: S.time <= 2 ? '!' : '' } });
   meter.id = 'clock';
   meter.dataset.gaTurn = 'turn';
+  stat(t('roomNow', { name: locale.names[S.guest], action: locale.objects[wanted], step: S.part + 1 }),
+    { style: 'order-ticket' });
+  const hudBottom = Math.ceil(meter.closest('#mast').getBoundingClientRect().bottom);
+  document.documentElement.style.setProperty('--tutorial-top', `calc(${hudBottom}px + var(--ga-space-sm))`);
   for (const index of spread) {
     const [x, y] = r.P(sx[index], sy[index] + 77, -13);
     const id = 'station-' + index;

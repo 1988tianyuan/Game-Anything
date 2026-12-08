@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENT_SCRIPT, launchBrowser, loadPackage, openBrowser, serve, UsageError } from './lib/runtime.mjs';
+import { servePreview } from './lib/preview-origin.mjs';
 import { SUITES, capturePath, lintRequirements } from './lib/suites.mjs';
 import { artLines, checkManifest, checkPixels, generateAsset } from './lib/assets.mjs';
 import { artSuite, buildBoard, referenceArtSuite, reviewedLook, shootRound, worldSuite } from './lib/art.mjs';
@@ -478,7 +479,7 @@ async function main() {
       throw new UsageError('ga hub [--root <workspace>]');
     }
     const hub = await serveHub(0, { root: args.root, standaloneRoot: args['standalone-root'],
-      previewRegistry: args['preview-registry'] });
+      previewRegistry: args['preview-registry'], persistOrigins: true });
     console.log(hub.url);
     await new Promise(() => {});
   }
@@ -527,7 +528,7 @@ async function main() {
   }
 
   if (cmd === 'serve' && args.raw) {
-    const server = await serve(dir);
+    const server = await servePreview(dir);
     console.log(server.base);
     await new Promise(() => {});
   }
@@ -565,7 +566,7 @@ async function main() {
     } finally { await server.close(); }
   }
   if (cmd === 'serve') {
-    const server = await serve(pkg.root);
+    const server = await servePreview(pkg.root, dir);
     const entry = pkg.manifest.entry.split('/').map(encodeURIComponent).join('/');
     console.log(`${server.base}/${entry}`);
     await new Promise(() => {});
