@@ -6,6 +6,7 @@
 - Supported agents are one list, `harness/cli/lib/hosts.json`, read by the installer, `ga doctor`, review sessions and model hosts; the host tables in the docs are generated from it. The README shows which tools support automated review and model hosts.
 - Remove the Claude Code, Codex, CodeBuddy and Gemini plugin manifests. They installed the skills without the `ga` CLI the skills need; `install.sh` sets up every agent instead.
 - Fix `ga init` and template builds on Windows, which refused to move the finished game folder into place (`EPERM`).
+- GameHub's player page moves focus into the game once it loads, so Enter, Space and arrow keys reach the game without a click into it first.
 - `ga mod` turns a learning request into a mod, world or content pack for a game the player already owns, or adds the challenge to a mod they already use. Packages are deterministic ZIPs with an install guide; `ga mod verify` reports `not_run` until a run in the real game is recorded for those exact bytes. GameHub lists every challenge and offers a download only for verified releases.
 
 ## 0.1.1 (2026-12-06)

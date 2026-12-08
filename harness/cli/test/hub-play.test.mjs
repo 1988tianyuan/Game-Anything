@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-test('Chinese launcher declares its language and sends one credential-free play event after iframe load', async (t) => {
+test('Chinese launcher declares its language, focuses the game and sends one credential-free play event after iframe load', async (t) => {
   const fixtures = [
     { stats: null, expect: 0 },
     { stats: 'https://stats.example.org', expect: 1 },
     { stats: 'https://stats.example.org/unsafe-path', expect: 0 },
+    { stats: null, expect: 0, active: '#back' },
   ];
-  for (const [index, { stats, expect }] of fixtures.entries()) {
-    await t.test(String(stats), async (test) => {
+  for (const [index, { stats, expect, active }] of fixtures.entries()) {
+    await t.test(String(stats) + (active ? ` with ${active} focused` : ''), async (test) => {
       const nodes = new Map();
       function element() {
         const attributes = new Map();
@@ -16,6 +17,7 @@ test('Chinese launcher declares its language and sends one credential-free play 
           setAttribute(name, value) { attributes.set(name, value); },
           getAttribute(name) { return attributes.get(name); },
           append() {},
+          focus(options) { this.focused = options; },
         });
       }
       let frame;
@@ -28,6 +30,7 @@ test('Chinese launcher declares its language and sends one credential-free play 
         createElement: element,
         body: { append(value) { frame = value; } },
       };
+      document.activeElement = active ? document.querySelector(active) : document.body;
       const globals = {
         document,
         location: new URL('https://hub.example.org/hub/play/pond/?lang=zh-CN'),
@@ -53,6 +56,7 @@ test('Chinese launcher declares its language and sends one credential-free play 
       frame.dispatchEvent(new Event('load'));
       frame.dispatchEvent(new Event('load'));
       assert.equal(document.querySelector('#status').hidden, true);
+      assert.deepEqual(frame.focused, active ? undefined : { preventScroll: true });
       assert.equal(events.length, expect);
       if (expect) {
         assert.equal(events[0].url, 'https://stats.example.org/event');

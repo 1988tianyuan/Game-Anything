@@ -39,6 +39,8 @@ try {
   frame.src = localized(url, locale);
   frame.addEventListener('load', () => {
     status.hidden = true;
+    // Send keys to the game, unless the player has already moved focus within the bar.
+    if (document.activeElement === document.body) frame.focus({ preventScroll: true });
     if (!stats || typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) return;
     try {
       const origin = new URL(stats);
