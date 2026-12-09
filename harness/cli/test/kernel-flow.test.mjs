@@ -121,3 +121,49 @@ test('the shared run controls keep their layout under the GameHub game policy', 
   const view = page.viewportSize();
   assert.deepEqual([Math.round(x + width / 2), Math.round(y + height / 2)], [view.width / 2, view.height / 2]);
 });
+
+test('the shared run history keeps its layout under the GameHub game policy', async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(`console: ${message.text()}`); });
+  await page.route('http://game.test/**', (route) => {
+    const file = new URL(route.request().url()).pathname;
+    if (file === '/game/ga-kernel.js') return route.fulfill({ path: kernel, contentType: 'text/javascript' });
+    if (file === '/game/main.js') return route.fulfill({ contentType: 'text/javascript', body: `
+      const { api } = GAKernel({ init: () => ({}), actions: () => [{ id: 'plant' }], apply() {},
+        status: (s) => s.turn >= 1 ? 'won' : 'playing' });
+      api.reset(7);
+      window.__GA__ = api;` });
+    return route.fulfill({ contentType: 'text/html', headers: gameHeaders('http://localhost'),
+      body: '<!doctype html><title>Garden</title><script defer src="ga-kernel.js"></script><script defer src="main.js"></script>' });
+  });
+  await page.goto('http://game.test/game/index.html');
+  await page.locator('[data-ga-ui="start"]').click();
+  await page.evaluate(() => window.__GA__.step('plant'));
+
+  const panel = page.locator('[data-ga-run-history]');
+  await panel.waitFor({ state: 'visible' });
+  const styles = await page.evaluate(() => {
+    const aside = document.querySelector('[data-ga-run-history]');
+    const list = document.querySelector('[data-ga-history]');
+    const row = document.querySelector('[data-ga-history] li');
+    return {
+      position: getComputedStyle(aside).position,
+      listStyleType: getComputedStyle(list).listStyleType,
+      rowDisplay: getComputedStyle(row).display,
+    };
+  });
+  assert.deepEqual(styles, { position: 'fixed', listStyleType: 'none', rowDisplay: 'flex' });
+
+  const box = await panel.boundingBox();
+  const view = page.viewportSize();
+  assert.equal(Math.round(box.x), 12);
+  assert.equal(Math.round(box.y), Math.round(view.height * 0.24));
+
+  await page.evaluate(() => window.__GA__.reset(7));
+  assert.equal(await panel.evaluate((el) => getComputedStyle(el).display), 'none');
+  assert.deepEqual(errors, []);
+});

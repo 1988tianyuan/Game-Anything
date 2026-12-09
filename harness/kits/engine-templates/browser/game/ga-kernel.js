@@ -128,6 +128,13 @@
     };
   }
 
+  function adoptStyle(css) {
+    // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
+    const style = new CSSStyleSheet();
+    style.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+  }
+
   function createRunHistory() {
     const store = runHistoryStore();
     let list = document.querySelector('[data-ga-history]');
@@ -152,8 +159,7 @@
       label.dataset.gaHistoryLabel = '';
       list.before(label);
     }
-    const style = document.createElement('style');
-    style.textContent = `
+    adoptStyle(`
       :is([data-ga-run-history], [data-ga-history-container]) {
         width: min(16rem, calc(100vw - 1.5rem)); box-sizing: border-box; padding: .5rem .75rem;
         max-height: 34dvh; overflow: auto; border: 1px solid; pointer-events: auto;
@@ -167,8 +173,7 @@
       [data-ga-history] li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
       [data-ga-history] time { margin-inline-start: auto; }
       :is([data-ga-run-history], [data-ga-history-container], [data-ga-history-label], [data-ga-history])[hidden] { display: none !important; }
-    `;
-    document.head.append(style);
+    `);
 
     let showing = false;
     let renderedLanguage;
@@ -372,9 +377,7 @@
     const root = document.documentElement;
     const host = document.createElement('div');
     host.dataset.gaFlowControls = '';
-    // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
-    const style = new CSSStyleSheet();
-    style.replaceSync(`
+    adoptStyle(`
       [data-ga-flow-controls] { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
       [data-ga-flow-controls]::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.01); }
       [data-ga-flow-controls] [hidden] { display: none !important; }
@@ -390,7 +393,6 @@
       [data-ga-flow-controls] button + button { margin-inline-start: var(--ga-space-sm, .5rem); }
       [data-ga-flow-controls] > button { position: absolute; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
     `);
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 
     function element(tag, parent) {
       const el = document.createElement(tag);
