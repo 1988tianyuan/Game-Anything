@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadPackage, openGame, serve } from '../lib/runtime.mjs';
@@ -56,28 +54,6 @@ const readStorage = (page) => page.evaluate(() => Object.keys(localStorage)
   .sort((a, b) => (b.rank ?? b.at) - (a.rank ?? a.at) || b.order - a.order)
   .map(({ outcome, at }) => [outcome, at]));
 
-async function startServer(t, workspace, ...args) {
-  const child = spawn(process.execPath, [cli, ...args], {
-    cwd: workspace, env: { ...process.env, XDG_STATE_HOME: path.join(workspace, 'state') },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  const exited = once(child, 'close');
-  const stop = async () => { child.kill(); await exited; };
-  t.after(stop);
-  const lines = createInterface({ input: child.stdout });
-  try {
-    const [line] = await Promise.race([
-      once(lines, 'line', { signal: t.signal }),
-      exited.then(([code]) => { throw new Error(`ga ${args[0]} exited with status ${code}`); }),
-    ]);
-    return { url: new URL(line), stop };
-  } finally {
-    lines.close();
-  }
-}
-
-const startPreview = (t, { workspace, game }) => startServer(t, workspace, 'serve', game);
-
 for (const [name, options] of [
   ['default browser game', []],
   ['room management game', ['--template', 'room-management']],
@@ -123,40 +99,6 @@ for (const [name, options] of [
     }
   });
 }
-
-test('a generated game keeps results after restarting ga serve', { timeout: 20000 }, async (t) => {
-  const fixture = generate(t);
-  const initial = await startPreview(t, fixture);
-  const context = await (await getBrowser()).newContext();
-  try {
-    const page = await context.newPage();
-    await page.goto(initial.url.href);
-    await waitForGame(page);
-    await page.goto(new URL('./', initial.url).href);
-    await waitForGame(page);
-    await page.clock.setFixedTime(new Date(3000));
-    assert.equal(await finish(page, fixture.pkg), 'lost');
-    await historyRows(page).first().waitFor({ state: 'visible' });
-    assert.deepEqual(await readRows(page), [['lost', 3000]]);
-
-    await initial.stop();
-    const sibling = path.join(fixture.workspace, 'another-game');
-    execFileSync(process.execPath, [cli, 'init', sibling, '--id', 'another-game', '--title', 'Another Game'],
-      { cwd: fixture.workspace });
-    const isolated = await startPreview(t, { ...fixture, game: sibling });
-    assert.notEqual(isolated.url.origin, initial.url.origin);
-    const restarted = await startPreview(t, fixture);
-    assert.equal(restarted.url.href, initial.url.href);
-    await page.goto(restarted.url.href);
-    await waitForGame(page);
-    await page.clock.setFixedTime(new Date(4000));
-    assert.equal(await finish(page, fixture.pkg), 'lost');
-    await historyRows(page).first().waitFor({ state: 'visible' });
-    assert.deepEqual(await readRows(page), [['lost', 4000], ['lost', 3000]]);
-  } finally {
-    await context.close();
-  }
-});
 
 test('two tabs retain both results when they settle concurrently', async (t) => {
   const { game, pkg } = generate(t);
@@ -226,49 +168,6 @@ test('results completed after a clock rollback are newest even across reloads', 
       assert.deepEqual(await readRows(page), expected);
       assert.deepEqual(await readStorage(page), expected);
     }
-  } finally {
-    await context.close();
-  }
-});
-
-test('a newly generated game retains its isolated origin and history across ga hub restarts', { timeout: 20000 }, async (t) => {
-  const { workspace, game, pkg } = generate(t);
-  const neighbor = path.join(workspace, 'hub-neighbor');
-  execFileSync(process.execPath, [cli, 'init', neighbor, '--id', 'hub-neighbor', '--title', 'Hub Neighbor'], { cwd: workspace });
-  for (const dir of [game, neighbor]) {
-    execFileSync(process.execPath, [cli, 'publish', dir, '--preview'], { cwd: workspace });
-  }
-  const context = await (await getBrowser()).newContext();
-  const first = await startServer(t, workspace, 'hub', '--root', workspace);
-  async function neighborOrigin(hub) {
-    const response = await fetch(new URL('play/hub-neighbor/launch.json', hub.url));
-    assert.equal(response.status, 200);
-    return new URL((await response.json()).entry).origin;
-  }
-  async function play(hub) {
-    const page = await context.newPage();
-    await page.goto(new URL('play/history-fixture/', hub.url).href);
-    const frame = await (await page.locator('iframe').elementHandle()).contentFrame();
-    assert.ok(frame);
-    await waitForGame(frame);
-    assert.equal(await finish(frame, pkg), 'lost');
-    await historyRows(frame).first().waitFor({ state: 'visible' });
-    const result = { origin: new URL(frame.url()).origin, rows: await historyRows(frame).count() };
-    await page.close();
-    return result;
-  }
-
-  try {
-    const previous = await play(first);
-    const neighborBefore = await neighborOrigin(first);
-    assert.notEqual(previous.origin, first.url.origin);
-    assert.notEqual(previous.origin, neighborBefore);
-    assert.equal(previous.rows, 1);
-    await first.stop();
-    const restarted = await startServer(t, workspace, 'hub', '--root', workspace);
-    assert.equal(restarted.url.href, first.url.href);
-    assert.equal(await neighborOrigin(restarted), neighborBefore);
-    assert.deepEqual(await play(restarted), { ...previous, rows: 2 });
   } finally {
     await context.close();
   }

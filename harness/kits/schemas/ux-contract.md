@@ -99,9 +99,8 @@ node harness/cli/ga.mjs verify games/<id> --only controls
 
 New games using the shared browser kernel show the five most recent runs in completion
 order. Each win, loss or draw is saved with its timestamp for display. A directory URL
-and its `index.html` share one history. `ga serve` and local `ga hub` each reuse their own
-preview addresses so history survives a restart within that launcher. If browser storage
-is unavailable, results stay in the current page session.
+and its `index.html` share one history. If browser storage is unavailable, results stay
+in the current page session.
 
 Resetting an unfinished run, restoring a snapshot and probing rules with
 `withoutNotifications` do not add a result. Place the history in the game's result layout

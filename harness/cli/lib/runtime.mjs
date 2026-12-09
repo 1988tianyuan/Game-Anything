@@ -164,7 +164,7 @@ function webExportEncodings(accept = '') {
     .sort(([a], [b]) => qualityOf(b) - qualityOf(a));
 }
 
-export async function serve(root, { scope, responseHeaders = {}, port: requestedPort = 0 } = {}) {
+export async function serve(root, { scope, responseHeaders = {} } = {}) {
   root = await realpath(root);
   const server = createServer(async (req, res) => {
     if (req.headers.host !== `127.0.0.1:${req.socket.localPort}`) {
@@ -221,7 +221,7 @@ export async function serve(root, { scope, responseHeaders = {}, port: requested
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(requestedPort, '127.0.0.1', resolve);
+    server.listen(0, '127.0.0.1', resolve);
   });
   const { port } = server.address();
   return { base: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) };
