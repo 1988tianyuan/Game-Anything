@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
-  renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+  renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { packageBytes } from './blind.mjs';
 import { fetchAsset } from './assets-fetch.mjs';
 import { loadManifest } from './assets.mjs';
 import { escapeHTML, sha256 as digest } from './encoding.mjs';
+import { publishDirectory } from '../../kits/genre-templates/_shared/publish-dir.mjs';
 import { initGame } from './init.mjs';
 import { openGame, UsageError } from './runtime.mjs';
 
@@ -358,11 +359,7 @@ export async function initWithStyle(repo, dir, args, log = console.log) {
     await installAssets(repo, draft, manifest, pack);
     checkModelDependencies(draft, pack);
 
-    mkdirSync(target); // Reserve the destination without replacing an existing package.
-    try { renameSync(draft, target); } catch (error) {
-      rmdirSync(target);
-      throw error;
-    }
+    publishDirectory(draft, target);
     messages.forEach((line) => log(line.replace(draft, target)));
     log(`style: ${pack.id}${pack.review.approved ? '' : ' (preview; art review below release bar or pending)'}`);
   } finally {
