@@ -8,6 +8,7 @@
 - Fix `ga init` and template builds on Windows, which refused to move the finished game folder into place (`EPERM`).
 - `install.sh` and `npm run pack:archive` work on Windows under Git Bash: npm and npx start through the shell with each argument quoted, so a user folder with a space stays one path, and archives are unpacked with System32's tar. Text files check out with LF line endings, so the host table, README sync and style pack checks pass on Windows clones.
 - GameHub's player page moves focus into the game once it loads, so Enter, Space and arrow keys reach the game without a click into it first.
+- Generated games show their Start and Pause panels centred in GameHub. The Hub's content policy refused the stylesheet the run controls add, so the panels sat unstyled at the top of the game.
 - `ga mod` builds always-on enhancements for Minecraft Java, Civilization VI, Cities: Skylines, GTA V on FiveM, Stardew Valley and Terraria. Each deterministic ZIP includes an install guide. GameHub marks a download as tested only after the exact package passes its in-game checks; until then `ga mod release --preview` offers it labelled untested. Stardew Valley player releases include the tester-built SMAPI DLL.
 
 ## 0.1.1 (2026-12-06)
