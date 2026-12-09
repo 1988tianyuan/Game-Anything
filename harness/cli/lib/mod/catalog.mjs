@@ -78,7 +78,18 @@ export function readReleases(root = path.join(REPO, 'mod-releases')) {
   return { releases, previews, problems };
 }
 
-/** The public catalogue served to GameHub and used by `ga mod match`. */
+/**
+ * The part of the catalogue GameHub lists: only mods a player can download (a tested release or an untested
+ * preview), and only games that have one. `ga mod match` keeps the full catalogue, so agents can still build the rest.
+ */
+export function hubCatalog(catalog) {
+  const downloadable = new Set([...catalog.releases, ...catalog.previews].map((row) => `${row.gameId}/${row.templateId}`));
+  const templates = catalog.templates.filter((row) => downloadable.has(`${row.gameId}/${row.id}`));
+  const games = new Set(templates.map((row) => row.gameId));
+  return { ...catalog, hosts: catalog.hosts.filter((row) => games.has(row.gameId)), templates };
+}
+
+/** The full catalogue used by `ga mod match`; GameHub serves its hubCatalog view. */
 export function buildCatalog({ releasesRoot } = {}) {
   const hosts = readHosts().map(({ adapter, ...host }) => ({ ...host, adapter: Boolean(ADAPTERS[adapter]) }));
   const templates = templateDirs().map((dir) => readJson(path.join(dir, 'template.json'))).map((template) => Object.fromEntries(PUBLIC_TEMPLATE_KEYS.map((key) => [key, template[key]])));

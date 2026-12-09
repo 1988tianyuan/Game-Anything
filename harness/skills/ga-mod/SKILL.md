@@ -76,4 +76,5 @@ changed ZIP needs its own host check.
 It refuses a package whose in-game run has not passed. `ga mod release my-mod --preview`
 lists such a package as untested instead: GameHub offers it under an untested label, and a
 recorded failure takes it down. Stardew Valley tester source is never released. Release the
-same workspace again after its run passes to mark it tested.
+same workspace again after its run passes to mark it tested. GameHub lists only mods that have a
+release or a preview; `ga mod match` still offers every mod.

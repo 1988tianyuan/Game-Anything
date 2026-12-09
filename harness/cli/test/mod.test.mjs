@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildCatalog, loadTemplate, readHosts } from '../lib/mod/catalog.mjs';
+import { buildCatalog, hubCatalog, loadTemplate, readHosts } from '../lib/mod/catalog.mjs';
 import { match, requestProblems } from '../lib/mod/match.mjs';
 import { hostCheckStatus, HOST_STEPS } from '../lib/mod/verify.mjs';
 import { decodeNbt, encodeNbt, lintFunctions, nbt } from '../lib/mod/adapters/minecraft-java.mjs';
@@ -373,4 +373,21 @@ test('ga mod release refuses Stardew Valley tester source even as a preview', (t
   cli(dir, ['build', 'soil']);
   const refused = cli(dir, ['release', 'soil', '--preview', '--into', path.join(dir, 'releases')], 1);
   assert.match(refused.problems.join('\n'), /compiled-dll/);
+});
+
+test('GameHub lists only mods with something to download, and only their games', (t) => {
+  assert.deepEqual(hubCatalog(catalog).templates, [], 'nothing downloadable, nothing listed');
+  assert.deepEqual(hubCatalog(catalog).hosts, []);
+  const dir = workspace(req({ entry: 'topic', locale: 'en', topic: 'tides' }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const into = path.join(dir, 'releases');
+  cli(dir, ['init', 'request.json', 'tides']);
+  cli(dir, ['build', 'tides']);
+  cli(dir, ['release', 'tides', '--preview', '--into', into]);
+  const full = buildCatalog({ releasesRoot: into }).catalog;
+  const hub = hubCatalog(full);
+  assert.deepEqual(hub.templates.map(({ id }) => id), ['tides']);
+  assert.deepEqual(hub.hosts.map(({ gameId }) => gameId), ['terraria']);
+  assert.deepEqual(hub.previews, full.previews);
+  assert.equal(full.templates.length, MODS.length, 'ga mod match still sees every mod');
 });
