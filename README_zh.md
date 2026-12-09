@@ -77,13 +77,21 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
+- **2026-12-09** 🧩 **GameHub 能下载 Mod、游戏记住最近五局、agent 能看见自己做的东西** — GameHub 现在为五款你已经拥有的游戏提供持续生效的增强 Mod，每个都把一条真实规则加进你自己存档里的日常游玩。每个下载都标明「未实测」，直到有人在游戏里完整玩过一遍。`ga mod release` 在实测通过后发布，`--preview` 可以先发布还没实测的版本，并标为未实测。
+  新生成的游戏会在结算画面显示最近五局的结果，`ga serve` 每次重启都让同一款游戏用同一个本地地址，这些记录因此不会丢。由 [@TAN-Yiyang](https://github.com/TAN-Yiyang) 贡献，见 [#16](https://github.com/HKUDS/Game-Anything/pull/16)。`install.sh` 现在也会装一个浏览器，编程 agent 可以给自己做的东西截图；设置 `GA_SKIP_BROWSER=1` 可以跳过。
+
 - **2026-12-08** 🎮 **新游戏都有开始、暂停和再来一局** — 用 `ga init` 新建的游戏会先停在开始界面，写明目标和决定胜负的规则。玩家可以用键盘、鼠标或触屏开始、暂停、继续、查看结果、再来一局；在开始界面和暂停期间，游戏里什么都不会动。由 [@TAN-Yiyang](https://github.com/TAN-Yiyang) 贡献，见 [#3](https://github.com/HKUDS/Game-Anything/pull/3)。
   游戏自带的开始、重试按钮照常可用，每个引擎模板都把暂停按钮放进自己的控制栏，`ga verify <dir> --only controls` 可以检查这套流程。16 款首发游戏不受影响。
 
 - **2026-12-07** 🌠 **第一个社区贡献、一次安装全部编程 agent、`ga mod`** — 用 Bold Comic 风格包做太空游戏，可以直接用这张 CC0 授权的陨石贴图，它用校验和锁定并附离线副本，由 [@Yasas-Sri](https://github.com/Yasas-Sri) 贡献，见 [#2](https://github.com/HKUDS/Game-Anything/pull/2)。`install.sh <workspace>` 不再需要指定 agent：一次安装就给每个支持的编程 agent 放好各自的技能副本，`ga doctor` 会检查每个 agent 读取的目录，`ga init` 和模板构建现在也能在 Windows 上运行（[#1](https://github.com/HKUDS/Game-Anything/issues/1)）。
   `ga mod` 为六款游戏生成持续生效的增强 Mod。装进自己的存档或世界，就能在日常游玩中看到现实规则带来的变化。PR 的检查现在基于最新的 main 运行，main 上的修复不用 rebase 就能作用到已开的 PR。
 
+<details>
+<summary>更早的近况</summary>
+
 - **2026-12-06** 🚀 **首次发布** — `ga` 工具链、智能体接口和 GameHub 上的 16 款首发游戏。
+
+</details>
 
 ## Game-Anything 怎么用
 
