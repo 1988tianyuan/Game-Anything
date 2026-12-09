@@ -26,6 +26,8 @@ Serve `site/` from the Hub origin and open `/hub/`. Serve each `game-origins/<id
 
 Playable games get an offline ZIP under `site/hub/downloads/` when the extracted `index.html` starts the game in a headless browser with networking disabled and no browser errors. Extract the full ZIP and double-click `index.html`. The bilingual README includes licence details and a link back to GameHub. When the site is hosted under a path, set `GA_HUB_SITE_URL` to its HTTPS base URL on `GA_HUB_ORIGIN` so the README links there. The Pages workflow supplies its base URL automatically. The catalog reports `download: null` for omitted archives and for cards served by the local preview command. The build log names games whose offline checks failed.
 
+Both the local server and static build also serve `/hub/mods.json`, the mods for games players already own. It lists only mods with something to download from `mod-releases/`: a release whose in-game run passed, or a preview marked untested. The static build copies each package to `site/hub/mod-downloads/<id>/player.zip`. See [ga-mod](../harness/skills/ga-mod/SKILL.md) for building and releasing a mod.
+
 For the staged ZIP, the build bundles local ES modules into classic scripts and can embed local fetch data and canvas readback images when the desktop browser blocks them under `file://`.
 
 Community listings come from the validated entries in `registry.json`. [Submit a game](../CONTRIBUTING.md#submission-steps)
