@@ -77,8 +77,8 @@ Game-Anything 把学知识变成互动的游戏挑战，涵盖：
 
 ## 📰 近况
 
-- **2026-12-09** 🧩 **GameHub 能下载 Mod、游戏记住最近五局、agent 能看见自己做的东西** — GameHub 现在为五款你已经拥有的游戏提供持续生效的增强 Mod，每个都把一条真实规则加进你自己存档里的日常游玩。每个下载都标明「未实测」，直到有人在游戏里完整玩过一遍。`ga mod release` 在实测通过后发布，`--preview` 可以先发布还没实测的版本，并标为未实测。
-  新生成的游戏会在结算画面显示最近五局的结果，`ga serve` 每次重启都让同一款游戏用同一个本地地址，这些记录因此不会丢。由 [@TAN-Yiyang](https://github.com/TAN-Yiyang) 贡献，见 [#16](https://github.com/HKUDS/Game-Anything/pull/16)。`install.sh` 现在也会装一个浏览器，编程 agent 可以给自己做的东西截图；设置 `GA_SKIP_BROWSER=1` 可以跳过。另有几项社区贡献：生成的游戏在 GameHub 里也会把开始和暂停面板居中显示（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#18](https://github.com/HKUDS/Game-Anything/pull/18)）；带风格包的 `ga init` 在 Windows 上能正常完成（[@Ryo1996-04](https://github.com/Ryo1996-04)，[#17](https://github.com/HKUDS/Game-Anything/pull/17)）；Cozy Pixel 的面包房两扇窗里各放了一个 CC0 授权的纸杯蛋糕（[@Abdeltoto](https://github.com/Abdeltoto)，[#12](https://github.com/HKUDS/Game-Anything/pull/12)）；README 写明了在 GameHub 和 AGX 竞技场里分别是谁在玩（[@Edson-Edwin](https://github.com/Edson-Edwin)，[#15](https://github.com/HKUDS/Game-Anything/pull/15)）。
+- **2026-12-09** 🧩 **GameHub 能下载 Mod、游戏记住最近五局、agent 能看见自己做的东西** — GameHub 为五款你已经拥有的游戏提供持续生效的增强 Mod，每个都把一条真实规则加进你自己存档里的日常游玩。有人在游戏里完整玩过之前，每个下载都标着「未实测」；`ga mod release --preview` 可以在实测前先发布。
+  新游戏会在结算画面显示最近五局，`ga serve` 让每款游戏重启后用同一个本地地址，这些记录因此不会丢（[@TAN-Yiyang](https://github.com/TAN-Yiyang)，[#16](https://github.com/HKUDS/Game-Anything/pull/16)）。`install.sh` 也会装一个浏览器，agent 可以给自己做的东西截图；设置 `GA_SKIP_BROWSER=1` 可以跳过。另有几项社区贡献：GameHub 里的开始和暂停面板保持居中（[@HEOJUNFO](https://github.com/HEOJUNFO)，[#18](https://github.com/HKUDS/Game-Anything/pull/18)）；带风格包的 `ga init` 能在 Windows 上运行（[@Ryo1996-04](https://github.com/Ryo1996-04)，[#17](https://github.com/HKUDS/Game-Anything/pull/17)）；Cozy Pixel 的面包房多了一个 CC0 授权的纸杯蛋糕（[@Abdeltoto](https://github.com/Abdeltoto)，[#12](https://github.com/HKUDS/Game-Anything/pull/12)）；README 写明了在 GameHub 和 AGX 竞技场里分别是谁在玩（[@Edson-Edwin](https://github.com/Edson-Edwin)，[#15](https://github.com/HKUDS/Game-Anything/pull/15)）。
 
 - **2026-12-08** 🎮 **新游戏都有开始、暂停和再来一局** — 用 `ga init` 新建的游戏会先停在开始界面，写明目标和决定胜负的规则。玩家可以用键盘、鼠标或触屏开始、暂停、继续、查看结果、再来一局；在开始界面和暂停期间，游戏里什么都不会动。由 [@TAN-Yiyang](https://github.com/TAN-Yiyang) 贡献，见 [#3](https://github.com/HKUDS/Game-Anything/pull/3)。
   游戏自带的开始、重试按钮照常可用，每个引擎模板都把暂停按钮放进自己的控制栏，`ga verify <dir> --only controls` 可以检查这套流程。16 款首发游戏不受影响。
@@ -309,7 +309,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | `ga pack <dir>` | 商店封面。加 `--gif` 可做实机片段。 |
 | `ga publish <dir>` | 游戏满足发布条件时，写入目录登记。 |
 | `ga hub --root .` | 本地游戏大厅。 |
-| `ga mod init\|remix` | 为自己的存档制作持续生效的增强 Mod，也可以搭配已有的 Mod。 [支持的游戏与安装指南](harness/skills/ga-mod/SKILL.md) |
+| `ga mod init\|remix\|release` | 为自己的存档制作持续生效的增强 Mod，也可以搭配已有的 Mod，再发布到 GameHub 供人下载。 [支持的游戏与安装指南](harness/skills/ga-mod/SKILL.md) |
 
 <details>
 <summary>智能体、评审和维护命令</summary>
