@@ -172,6 +172,16 @@
       "licensePath": "art-cc0.txt"
     },
     {
+      "path": "food-108.png",
+      "kind": "sprite",
+      "url": "https://raw.githubusercontent.com/shorepine/kenney/3694c6879e487c108f55677be7dd2ca75b07cc3b/2d/Pixel%20Platformer%20Food%20Expansion/Tiles/tile_0108.png",
+      "sha256": "9822b54b14385974d20c0c9e2a153984323300a4f8e5aa311a1255e3c6812b73",
+      "license": "CC0-1.0",
+      "author": "Kenney Vleugels",
+      "sourceUrl": "https://kenney.nl/assets/pixel-platformer-food-expansion",
+      "licensePath": "art-cc0.txt"
+    },
+    {
       "path": "art-cc0.txt",
       "kind": "reference",
       "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/CC0-1.0.txt",

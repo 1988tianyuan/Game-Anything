@@ -32,7 +32,7 @@ sample({
     en: { title:'Bakery Batch', hint:'Tap milk, cheese, then the tart.', win:'Fresh pastries!', miss:'Check the recipe at the bottom.', items:['Cheese','Milk','Tart'] },
     'zh-CN': { title:'糕点出炉', hint:'依次点牛奶、奶酪和蛋挞。', win:'新鲜出炉！', miss:'看看底部的配方。', items:['奶酪','牛奶','蛋挞'] },
   },
-  images:{berry:'food-26.png',flour:'food-7.png',honey:'food-9.png',pastry:'food-15.png'},
+  images:{berry:'food-26.png',flour:'food-7.png',honey:'food-9.png',pastry:'food-15.png',cupcake:'food-108.png'},
   goal:3, hitFile:'assets/style-cozy-pixel/contact.ogg',
   setup(api) {
     const bg=layer(PW,PH,(g) => {
@@ -82,6 +82,7 @@ sample({
     },{width:105,height:56}));
     return (t, still)=>{
       p.drawImage(bg,0,0);
+      for (const x of [19, 220]) p.drawImage(api.sprites.cupcake, x - 8, 26, 16, 16);
       const age = t-last;
       const cue = api.demo?.impact(age*1000, still);
       const clock = api.demo ? api.demo.exposure(t*1000)/1000 : t;
