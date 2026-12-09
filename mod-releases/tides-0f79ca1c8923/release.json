@@ -1,0 +1,25 @@
+{
+  "id": "tides-0f79ca1c8923",
+  "templateId": "tides",
+  "gameId": "terraria",
+  "edition": "tmodloader",
+  "target": {
+    "gameVersion": "1.4.4",
+    "platform": "desktop",
+    "loader": "tmodloader",
+    "loaderVersion": "2024.x",
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "zh-CN"
+  ],
+  "title": "潮汐",
+  "firstAction": "到任一侧海岸，看看小地图旁的潮汐预报。",
+  "installRole": "player",
+  "root": "GameAnythingTides",
+  "checkRoot": "GameAnythingTides",
+  "bytes": 7102,
+  "sha256": "0f79ca1c8923c7893ab797e4becb3f5d782ca300651c6ca4d3699cd27b134954",
+  "channel": "preview"
+}

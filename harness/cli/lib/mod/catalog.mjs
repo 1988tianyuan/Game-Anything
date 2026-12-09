@@ -36,12 +36,17 @@ export async function loadTemplate(id) {
   return { dir, template, module, knowledge: readJson(path.join(dir, 'knowledge.json')) };
 }
 
-/** Verified releases from mod-releases/index.json; a release whose bytes or evidence do not line up is left out. */
+/**
+ * Releases from mod-releases/index.json. A release whose in-game run passed is verified; one marked
+ * `"channel": "preview"` is listed as untested until that run passes. A release whose bytes do not line up,
+ * or whose recorded in-game run failed, is left out.
+ */
 export function readReleases(root = path.join(REPO, 'mod-releases')) {
   const index = path.join(root, 'index.json');
-  if (!existsSync(index)) return { releases: [], problems: [] };
+  if (!existsSync(index)) return { releases: [], previews: [], problems: [] };
   const problems = [];
   const releases = [];
+  const previews = [];
   const hosts = readHosts();
   for (const id of readJson(index).releases ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) { problems.push(`${id}: release ID must be a slug`); continue; }
@@ -62,14 +67,15 @@ export function readReleases(root = path.join(REPO, 'mod-releases')) {
         }
       }
       const check = hostCheckStatus(readJson(path.join(dir, 'host-check.json')), sha256, release.compiledDll);
-      if (check.status !== 'pass') throw new Error(`host check is ${check.status}: ${check.problems.join('; ')}`);
       if (!existsSync(path.join(dir, 'INSTALL.md'))) throw new Error('INSTALL.md is missing');
-      releases.push({ ...release, dir });
+      if (check.status === 'pass') releases.push({ ...release, dir });
+      else if (release.channel === 'preview' && check.status === 'not_run') previews.push({ ...release, dir });
+      else throw new Error(`host check is ${check.status}: ${check.problems.join('; ')}`);
     } catch (error) {
       problems.push(`${id}: ${error.message}`);
     }
   }
-  return { releases, problems };
+  return { releases, previews, problems };
 }
 
 /** The public catalogue served to GameHub and used by `ga mod match`. */
@@ -79,16 +85,15 @@ export function buildCatalog({ releasesRoot } = {}) {
     ...templateDirs().map((dir) => readJson(path.join(dir, 'template.json'))),
     ...readJson(path.join(KIT, 'roadmap.json')).templates,
   ].map((template) => Object.fromEntries(PUBLIC_TEMPLATE_KEYS.map((key) => [key, template[key]])));
-  const { releases, problems } = readReleases(releasesRoot);
+  const { releases, previews, problems } = readReleases(releasesRoot);
+  const row = ({ id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256 }) => ({
+    id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256,
+    downloadUrl: `mod-downloads/${id}/player.zip`,
+  });
   return {
-    catalog: {
-      schemaVersion: 1, hosts, templates,
-      releases: releases.map(({ id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256 }) => ({
-        id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256,
-        downloadUrl: `mod-downloads/${id}/player.zip`,
-      })),
-    },
-    releaseDirs: releases.map(({ id, dir }) => ({ id, dir })),
+    // Untested builds sit in `previews`, apart from `releases`, so a reader that knows only releases never offers one as tested.
+    catalog: { schemaVersion: 1, hosts, templates, releases: releases.map(row), previews: previews.map(row) },
+    releaseDirs: [...releases, ...previews].map(({ id, dir }) => ({ id, dir })),
     problems,
   };
 }

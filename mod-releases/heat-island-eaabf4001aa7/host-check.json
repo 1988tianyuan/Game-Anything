@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "eaabf4001aa7a460566611ec006b4e88183ce5bce6a86ff1283183a83512c4d2",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.17",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "在内容管理器启用「城市热岛」，读取现有城市，确认无编译错误。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "打开「城市热岛」，比较硬铺装街区、林荫街区和滨水地带。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "在高温街区旁种树，观察地表与空气的温差如何变化。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "记录满十天后，对比本地高温日和较凉日的新增病患与用电。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "重读同一城市，确认存档保留了这张地图的高温日阈值。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "换一张凉爽地图，确认图层仍能看出偏暖街区，遇到当地少见的热天仍会多出病患和空调用电。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "real-ore-deposits-034d84416205",
+  "templateId": "real-ore-deposits",
+  "gameId": "minecraft",
+  "edition": "java",
+  "target": {
+    "gameVersion": "1.21.1",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "en"
+  ],
+  "title": "Real Ore Deposits",
+  "firstAction": "In new terrain, look for rusty ground or a small blue-green outcrop.",
+  "installRole": "player",
+  "root": "ga-real-ore-deposits",
+  "checkRoot": "ga-real-ore-deposits",
+  "bytes": 16980,
+  "sha256": "034d84416205e61a795f08dccfbc76be01dacfa74324f22d368180b6f53670a2",
+  "channel": "preview"
+}

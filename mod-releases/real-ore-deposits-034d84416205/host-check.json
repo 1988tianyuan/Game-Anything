@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "034d84416205e61a795f08dccfbc76be01dacfa74324f22d368180b6f53670a2",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.21.1",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "The data pack is enabled in a normal Java 1.21.1 Overworld and the save opens.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "A surveyed route through new terrain shows a wide rusty cap or a small blue-green outcrop.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "An equal-volume cut below a rusty cap finds more copper than the nearby plain-rock cut.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "Mining the plain-rock control at the same depth exposes less copper than the cap cut.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "A known newly generated deposit remains after reopen, and a clean run with the same seed and pack repeats it.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "At a blue-green outcrop, follow the dark rock down and check for rare diamond ore in the deep part of the pipe.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

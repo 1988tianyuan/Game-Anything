@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "0f79ca1c8923c7893ab797e4becb3f5d782ca300651c6ca4d3699cd27b134954",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.4.4",
+        "platform": "desktop",
+        "loader": "tmodloader",
+        "loaderVersion": "2024.x",
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "构建并重载模组，进入普通世界的备份，确认没有加载错误。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "到任一侧海岸，查看当前潮汐和下次低潮时间，并以固定地形为参照记录水位变化。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "按预报在满月低潮时走上露出的浅滩，捡起贝壳，再挖开下方的沙子找海星。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "高潮时同一路线被淹，水位仍低于架高的房屋地板。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "涨落期间存档重进，确认潮位基准和下一目标一致，已拾取的物品不会重复出现。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "在专用服务器上去另一侧海岸，用两个客户端对比高潮时间，以及大潮和小潮的潮差。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

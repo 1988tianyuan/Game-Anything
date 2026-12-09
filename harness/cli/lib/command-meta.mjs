@@ -82,6 +82,8 @@ export const commands = {
   'mod build': ['<dir>', 'Build the package for the plan.', 'compiled-dll= json', 'Use --compiled-dll <file> to package a tester-built Stardew Valley assembly. Requires the `zip` command.'],
   'mod verify': ['<dir>', 'Check the latest package and its in-game record. Exit 1 until a run in the real game passes.', 'json',
     'Requires the `unzip` command.'],
+  'mod release': ['<dir>', 'Copy the latest package into mod-releases/ for GameHub downloads.', 'preview? into= json',
+    'Without --preview the in-game run must have passed. --preview lists a build still awaiting that run as untested.'],
 };
 
 const parents = new Set(['style', 'content', 'registry', 'assets', 'session', 'mod']);

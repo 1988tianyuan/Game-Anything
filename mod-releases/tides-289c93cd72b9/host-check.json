@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "289c93cd72b96d17472314a46631a7beea54baeabefca18c18555e361e5f72d7",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.4.4",
+        "platform": "desktop",
+        "loader": "tmodloader",
+        "loaderVersion": "2024.x",
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "Build + Reload and open a backup of a standard Terraria world without loader errors.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "At either coast, read the current tide and the next low time, then record a waterline movement against a fixed tile.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "At a forecast full-moon low, walk onto the new sand, collect a shell and dig just below it for a starfish.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "At high tide, the same route is underwater and water stays below the raised cottage floor.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "Save and reload mid-tide. The same reference row and next tide target appear, and a collected find stays collected.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "On a dedicated server, compare the high-water times and spring and quarter-moon ranges at the other coast on two clients.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

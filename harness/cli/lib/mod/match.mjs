@@ -58,8 +58,8 @@ function relevance(template, text) {
   return { score, why };
 }
 
-function release(catalog, template, request, host) {
-  return catalog.releases.find((row) => row.templateId === template.id && row.gameId === template.gameId
+function release(catalog, template, request, host, list = catalog.releases ?? []) {
+  return list.find((row) => row.templateId === template.id && row.gameId === template.gameId
     && (!request.edition || request.edition === host.edition)
     && (!request.gameVersion || request.gameVersion === row.target.gameVersion)
     && row.locales.includes(request.locale)) ?? null;
@@ -88,10 +88,12 @@ export function match(request, catalog) {
       const target = hosts.get(template.gameId);
       const { score, why } = relevance(template, text);
       const found = release(catalog, template, request, target);
+      const preview = found ? null : release(catalog, template, request, target, catalog.previews ?? []);
       const canGenerate = template.stage !== 'planned' && Boolean(target.adapter);
       const untestedVersion = Boolean(request.gameVersion && target.target && request.gameVersion !== target.target.gameVersion);
       return {
         gameId: template.gameId, edition: template.edition, templateId: template.id, releaseId: found?.id ?? null,
+        previewId: preview?.id ?? null,
         stage: template.stage, score, matched: why, owned: owned.has(template.gameId),
         canGenerate, canDownload: Boolean(found), untestedVersion,
         title: template.card[request.locale].title,

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "1777b7dc519aff2557585a570e9f425400f5e18aae67fc34229905fbd369e072",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "fxserver",
+        "platform": "desktop",
+        "loader": "fivem",
+        "loaderVersion": "cerulean",
+        "requiredContent": [],
+        "installRole": "server-host"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "Ensure the resource and join a normal server session. Check the client console for errors.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "Drive a car on dry asphalt. Hold F7 on a clear straight and look for the faint stop line and grip dot.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "Brake before the bend and watch the grip dot move inward. On flat dry tarmac, hold full foot brake from 50 km/h to rest, exit and re-enter the same car, then repeat. Copy both F8 lines. Expect brake_scale=1.000 on the first stop and the measured correction on the second.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "Brake hard while turning at the same speed. Look for an amber dot and a wider path. Listen for the passenger and check that a pickup bed is empty by default. Enable looseCargo to test the sliding box.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "Exit or stop the resource during a drive. Check that the overlay disappears and both traction and brake force return to their entry values.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "Repeat the 50 km/h stops in rain and heavy rain and copy the F8 lines. With the resource stopped, compare the same car's dry and wet speeds at first slip on a fixed-radius tarmac bend and use the squared speed ratio to check vanillaWetFactor.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "heat-island-eaabf4001aa7",
+  "templateId": "heat-island",
+  "gameId": "cities-skylines",
+  "edition": "i",
+  "target": {
+    "gameVersion": "1.17",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "zh-CN"
+  ],
+  "title": "城市热岛",
+  "firstAction": "在城市地图上打开「城市热岛」。",
+  "installRole": "player",
+  "root": "GameAnythingHeatIsland",
+  "checkRoot": "GameAnythingHeatIsland",
+  "bytes": 7924,
+  "sha256": "eaabf4001aa7a460566611ec006b4e88183ce5bce6a86ff1283183a83512c4d2",
+  "channel": "preview"
+}

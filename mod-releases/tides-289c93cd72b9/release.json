@@ -1,0 +1,25 @@
+{
+  "id": "tides-289c93cd72b9",
+  "templateId": "tides",
+  "gameId": "terraria",
+  "edition": "tmodloader",
+  "target": {
+    "gameVersion": "1.4.4",
+    "platform": "desktop",
+    "loader": "tmodloader",
+    "loaderVersion": "2024.x",
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "en"
+  ],
+  "title": "Tides",
+  "firstAction": "Visit either coast and look for the tide forecast beside the minimap.",
+  "installRole": "player",
+  "root": "GameAnythingTides",
+  "checkRoot": "GameAnythingTides",
+  "bytes": 6990,
+  "sha256": "289c93cd72b96d17472314a46631a7beea54baeabefca18c18555e361e5f72d7",
+  "channel": "preview"
+}

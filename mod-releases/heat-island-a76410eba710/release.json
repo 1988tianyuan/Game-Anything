@@ -1,0 +1,25 @@
+{
+  "id": "heat-island-a76410eba710",
+  "templateId": "heat-island",
+  "gameId": "cities-skylines",
+  "edition": "i",
+  "target": {
+    "gameVersion": "1.17",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "en"
+  ],
+  "title": "Heat Island",
+  "firstAction": "Open Heat Island on your city map.",
+  "installRole": "player",
+  "root": "GameAnythingHeatIsland",
+  "checkRoot": "GameAnythingHeatIsland",
+  "bytes": 7714,
+  "sha256": "a76410eba7103923a3515aa5f31ad016470b0ef54431c9e4e703e10731aca068",
+  "channel": "preview"
+}

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "a76410eba7103923a3515aa5f31ad016470b0ef54431c9e4e703e10731aca068",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.17",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "Enable Heat Island in Content Manager and load an existing city without a compiler error.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "Open Heat Island; compare a paved block with a wooded block and a waterfront.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "Plant trees beside a hot block and watch it cool relative to the surrounding air.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "After ten observed dates, compare sickness and power draw on a heat day with a cooler day.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "Reload the same city and check that its heat-day threshold survives the save.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "On a cooler map, check that the overlay still shows warmer blocks and that unusually warm days still raise sickness and power use.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

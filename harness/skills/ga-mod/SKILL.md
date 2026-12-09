@@ -72,5 +72,9 @@ behavior after reload, and behavior under different conditions. Record what happ
 the evidence for each step. The host status stays `not_run` while evidence is pending. A
 changed ZIP needs its own host check.
 
-GameHub offers a download after a listed release in `mod-releases/index.json` has a matching
-`release.json`, `player.zip`, `INSTALL.md` and passing `host-check.json` in its release folder.
+`ga mod release my-mod` copies the latest package into `mod-releases/<id>/` with its
+`release.json`, `INSTALL.md` and `host-check.json`, and lists it in `mod-releases/index.json`.
+It refuses a package whose in-game run has not passed. `ga mod release my-mod --preview`
+lists such a package as untested instead: GameHub offers it under an untested label, and a
+recorded failure takes it down. Stardew Valley tester source is never released. Release the
+same workspace again after its run passes to mark it tested.

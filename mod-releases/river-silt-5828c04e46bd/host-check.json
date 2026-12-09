@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "sha256": "5828c04e46bd77d2c4f9ed83ed65ea82c07c27dd55383b175ebce4cd61af7382",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.0.12",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [
+          {
+            "id": "expansion2",
+            "name": "Gathering Storm",
+            "version": "1.0.12",
+            "url": "https://store.steampowered.com/app/947510/"
+          }
+        ],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "启用河流泥沙后载入一局标准风云变幻游戏，检查是否报错。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "大坝完工两回合后，检查下游符合条件的地块是否少了 1 点食物。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "完成土壤修复，确认该城受影响的地块各恢复 1 点食物，持续设定的回合数。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "保持大坝运作，等修复效果消退，确认地块再次减产。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "在修复期间保存并读档，确认地块仍在原定回合减产。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "启用侵蚀后，观察另一条河上符合条件的河口地块按设定间隔逐块变为海岸。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

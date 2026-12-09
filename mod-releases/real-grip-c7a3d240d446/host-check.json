@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "c7a3d240d44687d5635094534f6b09e36840838abffb73d23a7ee4057e0e345f",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "fxserver",
+        "platform": "desktop",
+        "loader": "fivem",
+        "loaderVersion": "cerulean",
+        "requiredContent": [],
+        "installRole": "server-host"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "启动资源并加入普通服务器，在客户端控制台确认没有报错。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "在干燥柏油路上开车，直路上按住 F7，查看淡色停车线和抓地力指示点。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "入弯前先刹车，观察指示点向圆心移动。在平坦干燥的柏油直路上，从 50 km/h 全力脚刹至静止。下车后重新进入同一辆车，再测一次。抄下两条 F8 日志。首次应显示 brake_scale=1.000，第二次应使用首次实测得到的修正值。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "以相同速度边转向边猛踩刹车，观察指示点变为琥珀色、车辆滑向弯外。听乘客反应，确认皮卡默认没有纸箱，再开启 looseCargo 观察纸箱滑动。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "驾驶时退出座位或停止资源，确认指示消失，抓地设置和制动力恢复到上车前的值。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "在小雨和大雨中分别重复 50 km/h 制动测试并抄下 F8 日志。停止资源，用同一辆车在同一恒定半径柏油弯道测干、湿路开始打滑的速度，以速度比的平方校验 vanillaWetFactor。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "real-grip-1777b7dc519a",
+  "templateId": "real-grip",
+  "gameId": "gta-v",
+  "edition": "fivem",
+  "target": {
+    "gameVersion": "fxserver",
+    "platform": "desktop",
+    "loader": "fivem",
+    "loaderVersion": "cerulean",
+    "requiredContent": [],
+    "installRole": "server-host"
+  },
+  "locales": [
+    "en"
+  ],
+  "title": "Real Grip",
+  "firstAction": "Get into a car and hold F7 to see the projected stop line.",
+  "installRole": "server-host",
+  "root": "ga-real-grip",
+  "checkRoot": "ga-real-grip",
+  "bytes": 6042,
+  "sha256": "1777b7dc519aff2557585a570e9f425400f5e18aae67fc34229905fbd369e072",
+  "channel": "preview"
+}

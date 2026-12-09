@@ -1,0 +1,25 @@
+{
+  "id": "real-grip-c7a3d240d446",
+  "templateId": "real-grip",
+  "gameId": "gta-v",
+  "edition": "fivem",
+  "target": {
+    "gameVersion": "fxserver",
+    "platform": "desktop",
+    "loader": "fivem",
+    "loaderVersion": "cerulean",
+    "requiredContent": [],
+    "installRole": "server-host"
+  },
+  "locales": [
+    "zh-CN"
+  ],
+  "title": "真实抓地力",
+  "firstAction": "上车后按住 F7，查看预计停车线。",
+  "installRole": "server-host",
+  "root": "ga-real-grip",
+  "checkRoot": "ga-real-grip",
+  "bytes": 6234,
+  "sha256": "c7a3d240d44687d5635094534f6b09e36840838abffb73d23a7ee4057e0e345f",
+  "channel": "preview"
+}

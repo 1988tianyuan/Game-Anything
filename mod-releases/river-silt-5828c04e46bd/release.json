@@ -1,0 +1,32 @@
+{
+  "id": "river-silt-5828c04e46bd",
+  "templateId": "river-silt",
+  "gameId": "civilization",
+  "edition": "vi",
+  "target": {
+    "gameVersion": "1.0.12",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [
+      {
+        "id": "expansion2",
+        "name": "Gathering Storm",
+        "version": "1.0.12",
+        "url": "https://store.steampowered.com/app/947510/"
+      }
+    ],
+    "installRole": "player"
+  },
+  "locales": [
+    "zh-CN"
+  ],
+  "title": "河流泥沙",
+  "firstAction": "打开地块产出显示，观察已完工大坝下游的农田。",
+  "installRole": "player",
+  "root": "GameAnythingRiverSilt",
+  "checkRoot": "GameAnythingRiverSilt",
+  "bytes": 6123,
+  "sha256": "5828c04e46bd77d2c4f9ed83ed65ea82c07c27dd55383b175ebce4cd61af7382",
+  "channel": "preview"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "real-ore-deposits-c8ae4dca26d4",
+  "templateId": "real-ore-deposits",
+  "gameId": "minecraft",
+  "edition": "java",
+  "target": {
+    "gameVersion": "1.21.1",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [],
+    "installRole": "player"
+  },
+  "locales": [
+    "zh-CN"
+  ],
+  "title": "真实矿床",
+  "firstAction": "走进未探索的地方，留意锈色地面和成小片的蓝绿色露头。",
+  "installRole": "player",
+  "root": "ga-real-ore-deposits",
+  "checkRoot": "ga-real-ore-deposits",
+  "bytes": 17075,
+  "sha256": "c8ae4dca26d43cb4ac30daa25885f1711f5d25cd1e58af50acb374314eb5883a",
+  "channel": "preview"
+}

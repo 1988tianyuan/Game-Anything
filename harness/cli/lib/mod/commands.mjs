@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { UsageError } from '../runtime.mjs';
-import { buildCatalog, loadTemplate, readHosts } from './catalog.mjs';
+import { buildCatalog, loadTemplate, readHosts, REPO } from './catalog.mjs';
 import { match, requestProblems } from './match.mjs';
 import { HOST_STEPS, hostCheckStatus, hostCheckTemplate } from './verify.mjs';
 import { ADAPTERS } from './adapters/index.mjs';
@@ -289,6 +289,45 @@ export async function modVerify(dir) {
   return { status, checks, sha256 };
 }
 
+/**
+ * Copies the latest build into the release folder GameHub serves downloads from.
+ * @param {string} dir Mod workspace.
+ * @param {{preview?: boolean, into?: string}} options `preview` lists a build whose in-game run is still pending as untested.
+ */
+export async function modRelease(dir, { preview = false, into = path.join(REPO, 'mod-releases') } = {}) {
+  const verified = await modVerify(dir);
+  if (verified.status === 'fail') return { status: 'fail', problems: verified.checks.flatMap((row) => row.problems) };
+  if (verified.status !== 'pass' && !preview) {
+    return { status: 'fail', problems: ['the in-game run has not passed; record it, or pass --preview to list the build as untested'] };
+  }
+  const ws = await readWorkspace(dir);
+  const build = path.join(ws.root, 'builds', verified.sha256);
+  const release = readJson(path.join(build, 'release.json'));
+  if (ADAPTERS[ws.host.adapter].compiledDllPath && !release.compiledDll) {
+    return { status: 'fail', problems: ['this package holds source for the tester; build it with --compiled-dll first'] };
+  }
+  const out = path.join(path.resolve(into), release.id);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  cpSync(path.join(build, 'player.zip'), path.join(out, 'player.zip'));
+  writeFileSync(path.join(out, 'INSTALL.md'), execFileSync('unzip', ['-p', path.join(out, 'player.zip'), 'INSTALL.md']));
+  cpSync(path.join(ws.root, 'qa', verified.sha256, 'host-check.json'), path.join(out, 'host-check.json'));
+  writeJson(path.join(out, 'release.json'), { ...release, ...(verified.status === 'pass' ? {} : { channel: 'preview' }) });
+  const indexFile = path.join(path.resolve(into), 'index.json');
+  const index = existsSync(indexFile) ? readJson(indexFile) : { releases: [] };
+  const stale = new Set(index.releases.filter((id) => {
+    const other = path.join(path.resolve(into), id, 'release.json');
+    if (id === release.id || !existsSync(other)) return false;
+    const old = readJson(other);
+    // A preview replaces only an older preview of the same mod and language; a verified release replaces either.
+    return old.templateId === release.templateId && old.gameId === release.gameId && old.locales?.join() === release.locales.join()
+      && (verified.status === 'pass' || old.channel === 'preview');
+  }));
+  for (const id of stale) rmSync(path.join(path.resolve(into), id), { recursive: true, force: true });
+  writeJson(indexFile, { releases: [...index.releases.filter((id) => id !== release.id && !stale.has(id)), release.id].sort() });
+  return { status: 'pass', id: release.id, channel: verified.status === 'pass' ? 'verified' : 'preview', dir: out, replaced: [...stale] };
+}
+
 export async function modMatch(requestFile) {
   const request = readJson(path.resolve(requestFile), 'request');
   const { catalog } = buildCatalog();
@@ -345,6 +384,13 @@ export async function modCommand(action, positionals, args) {
       ...result.checks.map((row) => `${row.status.toUpperCase().padEnd(7)} ${row.id}${row.problems.length ? '\n' + row.problems.map((p) => '  ' + p).join('\n') : ''}`),
       result.status === 'not_run' && 'Content checks passed. Play the build in the game and fill in the host check to mark it verified.',
     ]);
+    return result.status === 'pass' ? 0 : 1;
+  }
+  if (action === 'release') {
+    const result = await modRelease(positionals[0], { preview: Boolean(args.preview), ...(args.into ? { into: args.into } : {}) });
+    print(result, args, result.status === 'pass'
+      ? [`Released ${result.id} (${result.channel}) in ${result.dir}`, ...result.replaced.map((id) => `  replaced ${id}`)]
+      : ['FAIL release', ...result.problems.map((p) => '  ' + p)]);
     return result.status === 'pass' ? 0 : 1;
   }
   throw new UsageError(`unknown mod operation "${action}"`);

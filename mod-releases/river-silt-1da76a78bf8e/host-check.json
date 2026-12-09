@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "sha256": "1da76a78bf8e543c5ab56436c7939390cb7d3089c61435776a304dcee4b7fa6a",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.0.12",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [
+          {
+            "id": "expansion2",
+            "name": "Gathering Storm",
+            "version": "1.0.12",
+            "url": "https://store.steampowered.com/app/947510/"
+          }
+        ],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "Load a standard Gathering Storm game with River Silt and check for errors.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "After two turns with a completed Dam, an eligible downstream plot shows 1 less Food.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "Complete Soil Recovery and see each affected tile in that city regain 1 Food for the configured duration.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "With the Dam still active, wait for Soil Recovery to wear off and see the Food loss return.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "Save mid-recovery and reload. Check that the Food loss returns on the same turn.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "With erosion enabled, watch eligible mouth banks on another river turn to Coast one at a time at the configured interval.",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

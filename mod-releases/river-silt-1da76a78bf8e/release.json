@@ -1,0 +1,32 @@
+{
+  "id": "river-silt-1da76a78bf8e",
+  "templateId": "river-silt",
+  "gameId": "civilization",
+  "edition": "vi",
+  "target": {
+    "gameVersion": "1.0.12",
+    "platform": "desktop",
+    "loader": null,
+    "loaderVersion": null,
+    "requiredContent": [
+      {
+        "id": "expansion2",
+        "name": "Gathering Storm",
+        "version": "1.0.12",
+        "url": "https://store.steampowered.com/app/947510/"
+      }
+    ],
+    "installRole": "player"
+  },
+  "locales": [
+    "en"
+  ],
+  "title": "River Silt",
+  "firstAction": "Turn on tile yields and watch the fields below a completed Dam.",
+  "installRole": "player",
+  "root": "GameAnythingRiverSilt",
+  "checkRoot": "GameAnythingRiverSilt",
+  "bytes": 5934,
+  "sha256": "1da76a78bf8e543c5ab56436c7939390cb7d3089c61435776a304dcee4b7fa6a",
+  "channel": "preview"
+}

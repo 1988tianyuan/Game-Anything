@@ -325,3 +325,51 @@ test('the in-game record must cover every step for the exact ZIP', () => {
   noEvidence.runs[0].steps[0].evidence = null;
   assert.equal(hostCheckStatus(noEvidence, sha).status, 'fail');
 });
+
+test('ga mod release lists an untested build as a preview and moves it to releases once its in-game run passes', (t) => {
+  const dir = workspace(req({ entry: 'topic', locale: 'en', topic: 'tides' }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const into = path.join(dir, 'releases');
+  cli(dir, ['init', 'request.json', 'tides']);
+  const built = cli(dir, ['build', 'tides']);
+  const refused = cli(dir, ['release', 'tides', '--into', into], 1);
+  assert.match(refused.problems.join('\n'), /--preview/);
+
+  const preview = cli(dir, ['release', 'tides', '--preview', '--into', into]);
+  assert.equal(preview.channel, 'preview');
+  const listed = () => buildCatalog({ releasesRoot: into });
+  assert.deepEqual(listed().catalog.releases, []);
+  assert.deepEqual(listed().catalog.previews.map(({ id }) => id), [preview.id]);
+  assert.deepEqual(listed().releaseDirs.map(({ id }) => id), [preview.id]);
+  const request = req({ entry: 'topic', locale: 'en', topic: 'tides' });
+  const found = match(request, listed().catalog);
+  assert.equal(found.candidates[0].previewId, preview.id);
+  assert.equal(found.candidates[0].canDownload, false);
+  assert.equal(found.nextAction, 'generate');
+
+  // A recorded failure takes the preview down.
+  const record = jsonFile(built.hostCheck);
+  const failed = structuredClone(record);
+  Object.assign(failed.runs[0], { testedAt: '2026-12-09', target: { ...failed.runs[0].target } });
+  Object.assign(failed.runs[0].steps[0], { status: 'fail', observed: 'did not load' });
+  writeFileSync(path.join(preview.dir, 'host-check.json'), JSON.stringify(failed));
+  assert.deepEqual(listed().catalog.previews, []);
+  assert.match(listed().problems.join('\n'), /did not load/);
+
+  // A passing run turns the same build into a verified release, which a later preview cannot replace.
+  writeFileSync(built.hostCheck, JSON.stringify(confirmHostRun(record)));
+  const verified = cli(dir, ['release', 'tides', '--into', into]);
+  assert.equal(verified.channel, 'verified');
+  assert.deepEqual(listed().catalog.releases.map(({ id }) => id), [preview.id]);
+  assert.deepEqual(listed().catalog.previews, []);
+  assert.equal(match(request, listed().catalog).nextAction, 'download');
+});
+
+test('ga mod release refuses Stardew Valley tester source even as a preview', (t) => {
+  const dir = workspace(req({ entry: 'topic', locale: 'en', topic: 'crop rotation' }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cli(dir, ['init', 'request.json', 'soil']);
+  cli(dir, ['build', 'soil']);
+  const refused = cli(dir, ['release', 'soil', '--preview', '--into', path.join(dir, 'releases')], 1);
+  assert.match(refused.problems.join('\n'), /compiled-dll/);
+});

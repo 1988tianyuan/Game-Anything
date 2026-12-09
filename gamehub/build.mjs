@@ -407,7 +407,7 @@ async function build() {
   const catalog = catalogData(games, meta, history);
   writeJson(path.join(hub, 'catalog.json'), catalog);
   writeJson(path.join(hub, 'catalog-fallback.json'), catalog);
-  // Mods for games players already own: only releases whose in-game run passed carry a download.
+  // Mods for games players already own: releases whose in-game run passed, and previews marked as untested.
   const mods = buildModCatalog();
   for (const problem of mods.problems) console.warn(`mod release skipped: ${problem}`);
   writeJson(path.join(hub, 'mods.json'), mods.catalog);

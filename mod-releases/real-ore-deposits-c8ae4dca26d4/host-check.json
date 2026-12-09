@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "sha256": "c8ae4dca26d43cb4ac30daa25885f1711f5d25cd1e58af50acb374314eb5883a",
+  "runs": [
+    {
+      "target": {
+        "gameVersion": "1.21.1",
+        "platform": "desktop",
+        "loader": null,
+        "loaderVersion": null,
+        "requiredContent": [],
+        "installRole": "player"
+      },
+      "testedAt": null,
+      "tester": null,
+      "steps": [
+        {
+          "id": "install",
+          "expected": "Java 版 1.21.1 的普通主世界能打开，在启用列表里能看到数据包。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "start",
+          "expected": "走进已勘查的新区块，能看到大片锈色地面或一小片蓝绿色露头。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "decision",
+          "expected": "在铁帽下方和附近普通岩石里挖同样大的坑，铁帽下挖出的铜更多。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "counterexample",
+          "expected": "在相同深度挖普通岩石，得到的铜比铁帽下少。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "replay",
+          "expected": "重开后矿床仍在。用同一数据包和种子建新世界，矿床在同一位置。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        },
+        {
+          "id": "transfer",
+          "expected": "找到一处蓝绿色露头，沿深色岩石下挖，在岩筒深处找零星钻石矿。",
+          "observed": null,
+          "status": "not_run",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}
