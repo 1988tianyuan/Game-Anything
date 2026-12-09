@@ -79,7 +79,7 @@
     const pathname = location.pathname;
     const directoryEntry = /\/(?:index\.html)?$/.test(pathname);
     const page = directoryEntry ? pathname.replace(/\/(?:index\.html)?$/, '') : pathname;
-    const prefix = 'ga-history-v2:' + encodeURIComponent(page) + ':';
+    const prefix = 'ga-history:' + encodeURIComponent(page) + ':';
     const session = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     let sequence = 0;
     let unsaved = [];
@@ -93,19 +93,6 @@
       } catch {
         return null;
       }
-    }
-
-    const oldPaths = directoryEntry ? [page + '/index.html', page] : [page];
-    for (const [source, oldPath] of oldPaths.entries()) {
-      const oldKey = 'ga-history:' + oldPath;
-      const old = json(oldKey);
-      if (!Array.isArray(old)) continue;
-      try {
-        for (const [index, entry] of old.filter(valid).slice(0, limit).entries()) {
-          localStorage.setItem(`${prefix}legacy-${source}-${index}`, JSON.stringify({ ...entry, order: -index }));
-        }
-        localStorage.removeItem(oldKey);
-      } catch { /* Legacy data stays available for a later migration. */ }
     }
 
     function read() {

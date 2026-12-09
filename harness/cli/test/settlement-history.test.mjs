@@ -51,7 +51,7 @@ const historyRows = (page) => page.locator('[data-ga-history] li:visible');
 const readRows = (page) => historyRows(page).evaluateAll((items) => items.map((item) =>
   [item.dataset.outcome, Date.parse(item.querySelector('time').dateTime)]));
 const readStorage = (page) => page.evaluate(() => Object.keys(localStorage)
-  .filter((key) => key.startsWith('ga-history-v2:'))
+  .filter((key) => key.startsWith('ga-history:'))
   .map((key) => JSON.parse(localStorage.getItem(key)))
   .sort((a, b) => (b.rank ?? b.at) - (a.rank ?? a.at) || b.order - a.order)
   .map(({ outcome, at }) => [outcome, at]));
@@ -124,7 +124,7 @@ for (const [name, options] of [
   });
 }
 
-test('a generated game combines legacy entry histories and keeps results after restarting ga serve', { timeout: 20000 }, async (t) => {
+test('a generated game keeps results after restarting ga serve', { timeout: 20000 }, async (t) => {
   const fixture = generate(t);
   const initial = await startPreview(t, fixture);
   const context = await (await getBrowser()).newContext();
@@ -132,17 +132,12 @@ test('a generated game combines legacy entry histories and keeps results after r
     const page = await context.newPage();
     await page.goto(initial.url.href);
     await waitForGame(page);
-    await page.evaluate(() => {
-      localStorage.setItem('ga-history:/game/index.html', JSON.stringify([{ outcome: 'won', at: 1000 }]));
-      localStorage.setItem('ga-history:/game', JSON.stringify([{ outcome: 'draw', at: 2000 }]));
-    });
-
     await page.goto(new URL('./', initial.url).href);
     await waitForGame(page);
     await page.clock.setFixedTime(new Date(3000));
     assert.equal(await finish(page, fixture.pkg), 'lost');
     await historyRows(page).first().waitFor({ state: 'visible' });
-    assert.deepEqual(await readRows(page), [['lost', 3000], ['draw', 2000], ['won', 1000]]);
+    assert.deepEqual(await readRows(page), [['lost', 3000]]);
 
     await initial.stop();
     const sibling = path.join(fixture.workspace, 'another-game');
@@ -157,7 +152,7 @@ test('a generated game combines legacy entry histories and keeps results after r
     await page.clock.setFixedTime(new Date(4000));
     assert.equal(await finish(page, fixture.pkg), 'lost');
     await historyRows(page).first().waitFor({ state: 'visible' });
-    assert.deepEqual(await readRows(page), [['lost', 4000], ['lost', 3000], ['draw', 2000], ['won', 1000]]);
+    assert.deepEqual(await readRows(page), [['lost', 4000], ['lost', 3000]]);
   } finally {
     await context.close();
   }
@@ -214,7 +209,7 @@ test('results completed after a clock rollback are newest even across reloads', 
     assert.deepEqual(await readStorage(page), expected);
     // Rows previously written by the kernel had timestamps and no persistent rank.
     await page.evaluate(() => {
-      for (const key of Object.keys(localStorage).filter((key) => key.startsWith('ga-history-v2:'))) {
+      for (const key of Object.keys(localStorage).filter((key) => key.startsWith('ga-history:'))) {
         const entry = JSON.parse(localStorage.getItem(key));
         delete entry.rank;
         localStorage.setItem(key, JSON.stringify(entry));

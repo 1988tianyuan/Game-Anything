@@ -141,7 +141,8 @@ test('real builder inputs produce a local JSON download, aligned heatmap and che
         json = await readFile(await download.path());
         assert.match(download.suggestedFilename(), /-playtest\.json$/);
         assert.deepEqual(requests.filter((url) => /^https?:/i.test(url)), []);
-        assert.equal(await page.evaluate(() => localStorage.length), 0);
+        // Only the result history persists; the telemetry session stays in the download.
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((key) => !key.startsWith('ga-history:'))), []);
         assert.deepEqual(errors, []);
       } finally {
         await context.close();
