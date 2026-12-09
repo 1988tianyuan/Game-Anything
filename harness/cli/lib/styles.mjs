@@ -358,9 +358,13 @@ export async function initWithStyle(repo, dir, args, log = console.log) {
     await installAssets(repo, draft, manifest, pack);
     checkModelDependencies(draft, pack);
 
-    mkdirSync(target); // Reserve the destination without replacing an existing package.
+    // Reserve the destination without replacing an existing package. Windows cannot rename a
+    // directory onto another one, even an empty one, so there the rename itself refuses an
+    // existing destination and no reservation is made.
+    const reserve = process.platform !== 'win32';
+    if (reserve) mkdirSync(target);
     try { renameSync(draft, target); } catch (error) {
-      rmdirSync(target);
+      if (reserve) rmdirSync(target);
       throw error;
     }
     messages.forEach((line) => log(line.replace(draft, target)));
