@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { gameHeaders } from '../../../gamehub/policy.mjs';
 import { inspectCanvasSurface } from '../lib/presentation.mjs';
 
 const kernel = fileURLToPath(new URL('../../kits/genre-templates/_shared/ga-kernel.js', import.meta.url));
@@ -99,4 +100,24 @@ test('the shared run controls gate input, frame time and the published API', asy
   assert.equal(await page.evaluate(inspectCanvasSurface), null);
   await page.evaluate(() => { document.body.append('Unexpected game text'); });
   assert.match(await page.evaluate(inspectCanvasSurface), /no rendered DOM text/);
+});
+
+test('the shared run controls keep their layout under the GameHub game policy', async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('http://game.test/**', (route) => {
+    const file = new URL(route.request().url()).pathname;
+    if (file === '/game/ga-kernel.js') return route.fulfill({ path: kernel, contentType: 'text/javascript' });
+    if (file === '/game/main.js') return route.fulfill({ contentType: 'text/javascript', body: `
+      const { api } = GAKernel({ init: () => ({}), actions: () => [{ id: 'plant' }], apply() {}, status: () => 'playing' });
+      api.reset(7);
+      window.__GA__ = api;` });
+    return route.fulfill({ contentType: 'text/html', headers: gameHeaders('http://localhost'),
+      body: '<!doctype html><title>Garden</title><script defer src="ga-kernel.js"></script><script defer src="main.js"></script>' });
+  });
+  await page.goto('http://game.test/game/index.html');
+  const { x, y, width, height } = await page.locator('dialog:visible').boundingBox();
+  const view = page.viewportSize();
+  assert.deepEqual([Math.round(x + width / 2), Math.round(y + height / 2)], [view.width / 2, view.height / 2]);
 });
