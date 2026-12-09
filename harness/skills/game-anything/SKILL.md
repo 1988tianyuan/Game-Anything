@@ -9,7 +9,7 @@ Every game must meet the [product rules](references/product-rules.md); work by t
 [working rules](references/working-rules.md).
 In material published in this repository, describe references by genre and mechanism and put optional credits in the central acknowledgements. The product rules describe the reference-line exception for genre and style guidance. When a user names a reference, use it in the design process and in private notes for that user.
 For a mod, world or scenario inside a game the player already owns (Minecraft, Civilization,
-Cities: Skylines, GTA V, Stardew Valley, Terraria, Skyrim), or a request.json from the GameHub
+Cities: Skylines, GTA V, Stardew Valley, Terraria), or a request.json from the GameHub
 learn page, use [ga-mod](../ga-mod/SKILL.md) instead.
 Read [the harness workflow](../../README.md#make-the-first-playable-build). Run
 `npx ga help` to confirm the CLI works. In an existing project, open the current build first

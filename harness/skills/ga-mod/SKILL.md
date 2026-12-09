@@ -1,6 +1,6 @@
 ---
 name: ga-mod
-description: Build always-on enhancements for a game the player already owns. Use when a player wants a real principle to change regular play in Minecraft, Civilization VI, Cities Skylines, GTA V on FiveM, Stardew Valley, or Terraria. Generate a standalone mod or combine it with a mod they use. Skyrim is planned. Not for browser games; not for quizzes.
+description: Build always-on enhancements for a game the player already owns. Use when a player wants a real principle to change regular play in Minecraft, Civilization VI, Cities Skylines, GTA V on FiveM, Stardew Valley, or Terraria. Generate a standalone mod or combine it with a mod they use. Not for browser games; not for quizzes.
 ---
 
 # Enhance a game you already play
@@ -20,7 +20,6 @@ Run the CLI from the workspace with `npx ga` or from source with `node harness/c
 | GTA V | Real Grip (`real-grip`) | The FiveM server host installs the resource. |
 | Stardew Valley 1.6 | Real Soil (`real-soil`) | Install the player ZIP through SMAPI. It includes the tester-built DLL. |
 | Terraria | Tides (`tides`) | Install the source and build it once in tModLoader for Terraria 1.4.4. |
-| Skyrim Special Edition | Planned | |
 
 ## Match a request
 

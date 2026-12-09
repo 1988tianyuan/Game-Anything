@@ -52,14 +52,6 @@
       "platform": "desktop", "delivery": { "en": "Mod source, built once in tModLoader", "zh-CN": "Mod 源码，在 tModLoader 里构建一次" },
       "target": { "gameVersion": "1.4.4", "platform": "desktop", "loader": "tmodloader", "loaderVersion": "2024.x", "requiredContent": [], "installRole": "player" },
       "adapter": "tmodloader"
-    },
-    {
-      "gameId": "skyrim", "edition": "se",
-      "name": { "en": "Skyrim", "zh-CN": "上古卷轴 V" },
-      "editionName": { "en": "Skyrim Special Edition", "zh-CN": "上古卷轴 V 特别版" },
-      "platform": "desktop", "delivery": { "en": "Quest plugin", "zh-CN": "任务插件" },
-      "target": { "gameVersion": "1.6", "platform": "desktop", "loader": null, "loaderVersion": null, "requiredContent": [], "installRole": "player" },
-      "adapter": "skyrim-se"
     }
   ]
 }

@@ -81,10 +81,7 @@ export function readReleases(root = path.join(REPO, 'mod-releases')) {
 /** The public catalogue served to GameHub and used by `ga mod match`. */
 export function buildCatalog({ releasesRoot } = {}) {
   const hosts = readHosts().map(({ adapter, ...host }) => ({ ...host, adapter: Boolean(ADAPTERS[adapter]) }));
-  const templates = [
-    ...templateDirs().map((dir) => readJson(path.join(dir, 'template.json'))),
-    ...readJson(path.join(KIT, 'roadmap.json')).templates,
-  ].map((template) => Object.fromEntries(PUBLIC_TEMPLATE_KEYS.map((key) => [key, template[key]])));
+  const templates = templateDirs().map((dir) => readJson(path.join(dir, 'template.json'))).map((template) => Object.fromEntries(PUBLIC_TEMPLATE_KEYS.map((key) => [key, template[key]])));
   const { releases, previews, problems } = readReleases(releasesRoot);
   const row = ({ id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256 }) => ({
     id, templateId, gameId, edition, target, locales, title, firstAction, installRole, bytes, sha256,

@@ -23,11 +23,14 @@ function workspace(request) {
   return dir;
 }
 
-test('no match, roadmap hosts, wrong edition, not owned and untested versions each say so', () => {
+test('no match, planned hosts, wrong edition, not owned and untested versions each say so', () => {
   assert.deepEqual(match(req({ entry: 'topic', topic: '量子场论重整化' }), catalog), { candidates: [], reason: 'no-match', nextAction: 'ask-agent' });
-  const skyrim = match(req({ entry: 'game', gameId: 'skyrim' }), catalog);
-  assert.equal(skyrim.nextAction, 'save-request');
-  assert.ok(skyrim.candidates.every((row) => !row.canGenerate));
+  const planned = { ...catalog.templates[0], id: 'later', gameId: 'later-game', stage: 'planned' };
+  const withPlanned = { ...catalog, hosts: [...catalog.hosts, { ...catalog.hosts[0], gameId: 'later-game', adapter: false }],
+    templates: [...catalog.templates, planned] };
+  const later = match(req({ entry: 'game', gameId: 'later-game' }), withPlanned);
+  assert.equal(later.nextAction, 'save-request');
+  assert.ok(later.candidates.every((row) => !row.canGenerate));
   assert.equal(match(req({ entry: 'game', gameId: 'minecraft', edition: 'bedrock' }), catalog).reason, 'edition-unsupported');
   assert.equal(match(req({ entry: 'game', gameId: 'minecraft', ownedGames: ['terraria'] }), catalog).reason, 'game-not-owned');
   assert.equal(match(req({ entry: 'game', gameId: 'minecraft', topic: '烹饪' }), catalog).reason, 'topic-not-covered');
@@ -109,15 +112,13 @@ function cli(dir, args, status = 0) {
   return JSON.parse(result.stdout);
 }
 
-test('the catalogue lists six enhancement mods and Skyrim as planned', () => {
-  assert.deepEqual(catalog.hosts.map(({ gameId }) => gameId), [...MODS.map(([gameId]) => gameId), 'skyrim']);
-  assert.deepEqual(catalog.hosts.filter(({ adapter }) => !adapter).map(({ gameId }) => gameId), ['skyrim']);
-  assert.deepEqual(catalog.templates.filter(({ stage }) => stage !== 'planned').map(({ id }) => id).sort(),
-    MODS.map(([, id]) => id).sort());
-  assert.deepEqual(catalog.templates.filter(({ stage }) => stage === 'planned').map(({ gameId }) => gameId), ['skyrim']);
+test('the catalogue lists six enhancement mods, each on a game with an adapter', () => {
+  assert.deepEqual(catalog.hosts.map(({ gameId }) => gameId), MODS.map(([gameId]) => gameId));
+  assert.ok(catalog.hosts.every(({ adapter }) => adapter));
+  assert.deepEqual(catalog.templates.map(({ id }) => id).sort(), MODS.map(([, id]) => id).sort());
   for (const template of catalog.templates) {
     for (const locale of ['en', 'zh-CN']) assert.ok(template.card[locale].title && template.card[locale].firstAction, template.id);
-    if (template.stage !== 'planned') assert.ok(Array.isArray(template.automation), template.id);
+    assert.ok(Array.isArray(template.automation), template.id);
   }
   const minecraft = catalog.hosts[0].target;
   assert.equal(minecraft.gameVersion, '1.21.1');
