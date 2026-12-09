@@ -171,14 +171,14 @@ export function inspectCanvasSurface() {
     const style = getComputedStyle(canvas);
     return rect.width > 0 && rect.height > 0 && style.visibility === 'visible' && style.display !== 'none' && +style.opacity > 0;
   });
-  // The framework's own run controls sit outside the game presentation.
+  // The framework's run controls and result history sit outside the game presentation.
   const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   let renderedText = false;
   while (nodes.nextNode()) {
     const node = nodes.currentNode;
     const parent = node.parentElement;
-    if (!node.textContent.trim() || parent.closest('[data-ga-flow-controls]') ||
+    if (!node.textContent.trim() || parent.closest('[data-ga-flow-controls], [data-ga-history-label], [data-ga-history]') ||
         getComputedStyle(parent).visibility !== 'visible') continue;
     range.selectNodeContents(node);
     if (range.getClientRects().length) {

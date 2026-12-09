@@ -3,6 +3,8 @@ body { margin: 0; min-height: 100dvh; overflow: hidden; }
 #arena { display: block; touch-action: none; }
 .band { position: absolute; z-index: 1; inset-inline: var(--ga-space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--ga-space-sm); pointer-events: none; }
 .top { top: var(--ga-space-sm); }
+.top:has([data-ga-history-container]:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.top [data-ga-history-container] { grid-column: 1 / -1; }
 .bottom { bottom: var(--ga-space-sm); }
 h1, p { margin: 0; }
 h1 { font-size: var(--ga-type-label); }

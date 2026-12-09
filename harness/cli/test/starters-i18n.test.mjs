@@ -166,6 +166,15 @@ test('fresh starters localize phone layouts, controls and both endings without c
             assert.equal(losing.status, 'lost');
             await expectCopy(page, copy.loss, lang);
             await assertMobileFit(page);
+            await page.evaluate(() => {
+              const game = window.__GA__;
+              for (let run = 0; run < 4; run++) {
+                game.reset(7);
+                for (let i = 0; i < 150 && game.status() === 'playing'; i++) game.step('wait');
+              }
+            });
+            assert.equal(await page.locator('[data-ga-history] li:visible').count(), 5);
+            await assertMobileFit(page);
             assert.deepEqual(errors, []);
             runs.push({ winning, losing });
           } finally {
