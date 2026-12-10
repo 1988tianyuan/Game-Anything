@@ -58,23 +58,115 @@
   const hudEl = document.getElementById('hud');
   const footEl = document.querySelector('.band.bottom');
 
+  // On a narrow screen a long bridge leaves its build spots a few pixels apart. When the whole site
+  // cannot give every spot a 44 px target 8 px from the next, the camera frames one bay at a time
+  // and a bay bar under the world steps between bays (focus.bay; null frames the whole site).
+  const TAP = 44, TAP_GAP = 8, TAP_MAX = 64, BAYBAR = 52;
+  const focus = { bay: null, site: null, scale: 1, points: null, side: false };
+  // Where a spot's marker and target sit: spread along its member in a framed bay, else its usual point.
+  const spotPoint = (site, k) => focus.points?.get(k) ?? slotPoint(site, k);
+  const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  // Crossing diagonals put two markers almost on top of each other. Slide each marker along its own
+  // member (20 to 80 % of its length) so the closest two sit as far apart as the bay allows.
+  function spreadSpots(site, ks) {
+    const { at } = geom(site);
+    const ends = ks.map((k) => [at(site.nodes[site.slots[k].a], JN), at(site.nodes[site.slots[k].b], JN)]);
+    const along = (i, t) => ({ x: ends[i][0].x + (ends[i][1].x - ends[i][0].x) * t, y: ends[i][0].y + (ends[i][1].y - ends[i][0].y) * t });
+    const cur = ks.map((k) => slotPoint(site, k));
+    const nearest = (q, i) => Math.min(...cur.map((o, j) => (j === i ? Infinity : cheb(q, o))));
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < ks.length; i++) {
+        for (const t of [0.2, 0.32, 0.5, 0.68, 0.8]) {
+          const q = along(i, t);
+          if (nearest(q, i) > nearest(cur[i], i) + 0.5) cur[i] = q;
+        }
+      }
+    }
+    return new Map(ks.map((k, i) => [k, cur[i]]));
+  }
+  const bayWidth = (site) => Math.max(...site.nodes.map((n) => n.x)) / site.bays;
+  function slotBays(site, k) {
+    const s = site.slots[k], w = bayWidth(site);
+    const xa = Math.min(site.nodes[s.a].x, site.nodes[s.b].x), xb = Math.max(site.nodes[s.a].x, site.nodes[s.b].x);
+    // A vertical on a bay edge belongs to the bays on both sides.
+    if (xa === xb) return [xa / w - 1, xa / w].filter((b) => b >= 0 && b < site.bays);
+    return [Math.floor(xa / w)];
+  }
+  const inFocus = (site, k) => focus.bay === null || slotBays(site, k).includes(focus.bay);
+  function spotGap(site, ks) {
+    let min = Infinity;
+    const pts = ks.map((k) => spotPoint(site, k));
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      min = Math.min(min, Math.max(Math.abs(pts[i].x - pts[j].x), Math.abs(pts[i].y - pts[j].y)));
+    }
+    return min;
+  }
+  function defaultBay(site) {
+    const legal = K.api.status() === 'playing' ? K.api.legalActions() : [];
+    const prompt = tutorialPrompt(K.S, legal);
+    const k = prompt?.id.startsWith('slot-') ? Number(prompt.id.slice(5))
+      : site.slots.findIndex((_, i) => !site.mats[i] && legal.some((a) => a.id === `slot-${i}`));
+    return k >= 0 ? slotBays(site, k)[0] : 0;
+  }
+
   function frameSite(site) {
     const span = site.bays * 2;
     const a = P(0, 0, ZD), b = P(span, 0, ZD);
     const boxW = span * TX + (cam.cssW < 700 ? 110 : 170), boxH = span * TY + site.h * ZM + 112;
     const devW = Math.round(cam.cssW * cam.dpr), devH = Math.round(cam.cssH * cam.dpr);
     const fit = Math.min(devW / boxW, devH / boxH);
-    const p = Math.min(8, fit < 1 ? fit : Math.floor(fit));
-    const W = Math.ceil(devW / p), H = Math.ceil(devH / p);
+    let p = Math.min(8, fit < 1 ? fit : Math.floor(fit));
     const toLo = cam.dpr / p;
-    const top = (hudEl.getBoundingClientRect().bottom || 0) * toLo, bottom = (cam.cssH - (footEl.getBoundingClientRect().top || cam.cssH)) * toLo;
-    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2 - 18;
-    const x = Math.round(cx - W / 2), y = Math.round(cy - H / 2 - (top - bottom) / 2 + 6);
+    const hudBottom = hudEl.getBoundingClientRect().bottom || 0, footTop = footEl.getBoundingClientRect().top || cam.cssH;
+    const top = hudBottom * toLo, bottom = (cam.cssH - footTop) * toLo;
+    let cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2 - 18 - (top - bottom) / 2 + 6;
+    const key = `${site.id}:${site.index}`;
+    if (focus.site !== key) { focus.site = key; focus.bay = null; }
+    const all = site.slots.map((_, k) => k);
+    // A phone in either orientation (short side under 600 px); tablets and desktops keep the whole site.
+    const phone = Math.min(cam.cssW, cam.cssH) < 600;
+    const narrow = !anim && phone && site.bays > 1 && spotGap(site, all) * p / cam.dpr < TAP + TAP_GAP;
+    focus.points = null;
+    // The whole-site framing the truck run will switch to; its sky is painted ahead while the player builds.
+    const whole = { W: Math.ceil(devW / p), H: Math.ceil(devH / p) };
+    Object.assign(whole, { x: Math.round(cx - whole.W / 2), y: Math.round(cy - whole.H / 2) });
+    if (narrow) {
+      if (focus.bay === null) focus.bay = defaultBay(site);
+      focus.bay = Math.max(0, Math.min(site.bays - 1, focus.bay));
+      // Portrait keeps the bay bar under the world; a landscape phone puts its two buttons at the sides.
+      focus.side = cam.cssW > cam.cssH;
+      const ks = all.filter((k) => slotBays(site, k).includes(focus.bay));
+      focus.points = spreadSpots(site, ks);
+      const roomW = cam.cssW - TAP_MAX - 2 * TAP_GAP - (focus.side ? 2 * BAYBAR : 0);
+      const roomH = footTop - hudBottom - TAP_MAX - 2 * TAP_GAP - (focus.side ? 0 : BAYBAR);
+      const box = (pts) => {
+        const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+        const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+        return { fit: Math.min(roomW / Math.max(w, 1), roomH / Math.max(h, 1)),
+          cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 };
+      };
+      // Show the whole bay when that leaves every target room; otherwise frame just its markers.
+      const bw = bayWidth(site), { at } = geom(site);
+      const joints = box(site.nodes.filter((n) => n.x >= focus.bay * bw && n.x <= (focus.bay + 1) * bw).map((n) => at(n, JN)));
+      const spots = box([...focus.points.values()]);
+      const need = (TAP + TAP_GAP + 1) / Math.max(spotGap(site, ks), 1);
+      const frame = joints.fit >= need ? joints : spots;
+      const scale = frame === joints ? joints.fit : Math.min(spots.fit, need * 1.2);
+      p = Math.max(1, Math.floor(scale * cam.dpr));
+      if (p / cam.dpr < need && Math.ceil(need * cam.dpr) / cam.dpr <= spots.fit) p = Math.ceil(need * cam.dpr);
+      const css = cam.dpr / p;
+      cx = frame.cx;
+      // Centre the frame in the band between the HUD and the bay bar, in lo-buffer pixels.
+      cy = frame.cy - ((hudBottom + footTop - (focus.side ? 0 : BAYBAR)) / 2 - cam.cssH / 2) * css;
+      if (!skies.has(viewKey(whole))) (window.requestIdleCallback ?? setTimeout)(() => skyLayer(whole));
+    } else focus.bay = null;
+    focus.scale = p / cam.dpr;
+    const W = Math.ceil(devW / p), H = Math.ceil(devH / p);
+    const x = Math.round(cx - W / 2), y = Math.round(cy - H / 2);
     // Same framing as before (most steps): keep the buffer and the cached backdrop, which is costly to repaint.
-    if (skyCache && p === cam.p && W === cam.W && H === cam.H && x === cam.x && y === cam.y && lo.width === W && lo.height === H) return;
+    if (p === cam.p && W === cam.W && H === cam.H && x === cam.x && y === cam.y && lo.width === W && lo.height === H) return;
     cam.p = p; cam.W = W; cam.H = H; cam.x = x; cam.y = y;
     lo.width = W; lo.height = H;
-    skyCache = null;
   }
   function resize() {
     cam.dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -272,40 +364,44 @@
   }
 
   // ---------- sky ----------
-  let skyCache = null;
-  function skyLayer() {
-    if (skyCache && skyCache.width === cam.W && skyCache.height === cam.H) return skyCache;
+  // Painted skies by framing: switching between a phone's bay view and the whole site reuses them.
+  const skies = new Map();
+  const viewKey = (v) => `${v.W}x${v.H}:${v.x},${v.y}`;
+  function skyLayer(view = cam) {
+    const key = viewKey(view);
+    if (skies.has(key)) return skies.get(key);
     const c = document.createElement('canvas');
-    c.width = cam.W; c.height = cam.H;
+    c.width = view.W; c.height = view.H;
     const x = c.getContext('2d');
-    const bands = [C.skyTop, mix(C.skyTop, C.skyMid, 0.5), C.skyMid, mix(C.skyMid, C.skyLow, 0.5), C.skyLow];
-    const bh = Math.max(8, Math.ceil(cam.H * 0.55 / bands.length));
+    const bands = [C.skyTop, mix(C.skyTop, C.skyMid, 0.5), C.skyMid, mix(C.skyMid, C.skyLow, 0.5), C.skyLow].map(rgb);
+    const bh = Math.max(8, Math.ceil(view.H * 0.55 / bands.length));
     const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    for (let y = 0; y < cam.H; y++) {
+    // Ordered dither between neighbouring bands, written straight into the pixels.
+    const img = x.createImageData(view.W, view.H), px = img.data;
+    for (let y = 0, i = 0; y < view.H; y++) {
       const f = Math.min(bands.length - 1.001, y / bh);
-      const k = Math.floor(f), frac = f - k;
-      for (let xx = 0; xx < cam.W; xx += 4) {
-        for (let q = 0; q < 4; q++) {
-          const th = bayer[(y & 3) * 4 + q] / 16;
-          x.fillStyle = frac > th ? bands[Math.min(bands.length - 1, k + 1)] : bands[k];
-          x.fillRect(xx + q, y, 1, 1);
-        }
+      const k = Math.floor(f), frac = f - k, lo = bands[k], hi = bands[Math.min(bands.length - 1, k + 1)];
+      for (let xx = 0; xx < view.W; xx++, i += 4) {
+        const c3 = frac > bayer[(y & 3) * 4 + (xx & 3)] / 16 ? hi : lo;
+        px[i] = c3[0]; px[i + 1] = c3[1]; px[i + 2] = c3[2]; px[i + 3] = 255;
       }
     }
+    x.putImageData(img, 0, 0);
     // Far mesas in two hazy layers
     const ridge = (base, amp, col, s) => {
       x.fillStyle = col;
-      for (let xx = 0; xx < cam.W; xx++) {
-        const wx = xx + cam.x * 0.3 * s;
+      for (let xx = 0; xx < view.W; xx++) {
+        const wx = xx + view.x * 0.3 * s;
         const hgt = amp * (0.55 + 0.25 * Math.sin(wx * 0.013 * s) + 0.2 * Math.sin(wx * 0.041 + s)) ;
         const flat = Math.round(hgt / 6) * 6;
-        x.fillRect(xx, Math.round(base - flat), 1, cam.H);
+        x.fillRect(xx, Math.round(base - flat), 1, view.H);
       }
     };
-    const horizon = -cam.y - 520;
+    const horizon = -view.y - 520;
     ridge(horizon + 40, 70, C.hazeFar, 1);
     ridge(horizon + 90, 50, C.hazeNear, 2);
-    skyCache = c;
+    if (skies.size >= 3) skies.delete(skies.keys().next().value);
+    skies.set(key, c);
     return c;
   }
   function drawSky(now, dayFrac) {
@@ -706,7 +802,8 @@
       for (const a of opts.legal) {
         if (!a.id.startsWith('slot-')) continue;
         const k = Number(a.id.slice(5));
-        const p = slotPoint(site, k);
+        if (!inFocus(site, k)) continue;
+        const p = spotPoint(site, k);
         bolt(p.x, p.y, now, mats[k] === K.S.tool ? 'remove' : 'add', opts.prompt === a.id);
       }
     }
@@ -919,6 +1016,42 @@
     }
   }
 
+  // The bay bar under a framed bay: step to the bay on either side, and see which bays still have open spots.
+  function bayBar(site) {
+    const bar = document.createElement('div');
+    bar.className = focus.side ? 'baybar side' : 'baybar';
+    const foot = footEl.getBoundingClientRect().top || cam.cssH, head = hudEl.getBoundingClientRect().bottom || 0;
+    if (focus.side) Object.assign(bar.style, { top: `${head}px`, height: `${foot - head}px` });
+    else bar.style.top = `${foot - BAYBAR}px`;
+    const open = (bay) => site.slots.some((_, k) => !site.mats[k] && !site.locked[k] && slotBays(site, k).includes(bay));
+    const step = (dir, key) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `ga-button small bay-${dir < 0 ? 'prev' : 'next'}`;
+      b.textContent = dir < 0 ? '‹' : '›';
+      b.setAttribute('aria-label', t(key));
+      b.disabled = focus.bay + dir < 0 || focus.bay + dir >= site.bays;
+      b.addEventListener('click', () => { focus.bay += dir; frameSite(K.S.site); layout(); });
+      return b;
+    };
+    const dots = document.createElement('span');
+    dots.className = 'bay-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < site.bays; i++) {
+      const d = document.createElement('i');
+      if (i === focus.bay) d.className = 'on';
+      else if (open(i)) d.className = 'open';
+      dots.append(d);
+    }
+    const name = document.createElement('span');
+    name.className = 'bay-name';
+    const label = document.createElement('b');
+    label.textContent = t('bay.label', { n: focus.bay + 1, total: site.bays });
+    name.append(label, dots);
+    bar.append(step(-1, 'bay.prev'), name, step(1, 'bay.next'));
+    return bar;
+  }
+
   const TOOL_ICON = { timber: 'timber-stack', cable: 'cable-spool', steel: 'ibeam-stack' };
   function layout() {
     const S = K.S;
@@ -929,11 +1062,14 @@
     // Slot hotspots on the near truss
     hotspots.replaceChildren();
     if (!anim) {
-      const r = Math.max(12, 9 * cam.p / cam.dpr);
-      for (const a of legal) {
-        if (!a.id.startsWith('slot-')) continue;
+      const shown = legal.filter((a) => a.id.startsWith('slot-') && inFocus(S.site, Number(a.id.slice(5))));
+      // In a framed bay each target is at least 44 px and stops 8 px short of the nearest one.
+      const room = focus.bay === null ? Infinity
+        : (spotGap(S.site, shown.map((a) => Number(a.id.slice(5)))) * focus.scale - TAP_GAP - 1) / 2;  // 1 px for sub-pixel rounding
+      const r = focus.bay === null ? Math.max(12, 9 * cam.p / cam.dpr) : Math.max(TAP / 2, Math.min(9 * focus.scale, room, TAP_MAX / 2));
+      for (const a of shown) {
         const k = Number(a.id.slice(5));
-        const p = toCss(...Object.values(slotPoint(S.site, k)));
+        const p = toCss(...Object.values(spotPoint(S.site, k)));
         const b = document.createElement('button');
         b.className = 'hotspot';
         b.setAttribute('data-ga-action', a.id);
@@ -948,6 +1084,7 @@
         if (prompt && prompt.id === a.id) b.classList.add('prompted');
         hotspots.append(b);
       }
+      if (focus.bay !== null) hotspots.append(bayBar(S.site));
     }
     // Tools
     toolsEl.replaceChildren();
@@ -1010,7 +1147,7 @@
         p = r ? { x: r.left + r.width / 2, y: r.top } : { x: cam.cssW / 2, y: cam.cssH - 80 };
         promptEl.classList.remove('below');
       } else {
-        p = toCss(...Object.values(slotPoint(S.site, Number(prompt.id.slice(5)))));
+        p = toCss(...Object.values(spotPoint(S.site, Number(prompt.id.slice(5)))));
         promptEl.classList.toggle('below', p.y < cam.cssH * 0.32);
       }
       const half = Math.min(promptEl.offsetWidth / 2 + 8, cam.cssW / 2);
@@ -1032,7 +1169,8 @@
     // Stack the legend and the confirmation above the bottom band, whatever height it wraps to, and keep the
     // confirmation clear of the prompt over the truck button.
     const bandTop = document.querySelector('.band.bottom').getBoundingClientRect().top;
-    let stack = innerHeight - bandTop + 8;
+    // A bay bar under the world (portrait phone) sits between the band and the legend.
+    let stack = innerHeight - bandTop + 8 + (focus.bay !== null && !focus.side && !anim ? BAYBAR : 0);
     if (!legendEl.hidden) { legendEl.style.bottom = `${stack}px`; stack += legendEl.offsetHeight + 8; }
     confirmEl.style.bottom = `${stack}px`;
     if (!confirmEl.hidden && !promptEl.hidden) {
@@ -1083,12 +1221,13 @@
         b.style.top = `${foot.y}px`;
       }
     }
-    // No bubble may cover another bubble, the end card, the onboarding prompt, the prompted slot's tag or
-    // the confirmation: slide it clear, or drop it.
+    // No bubble may cover another bubble, the end card, the onboarding prompt, the prompted slot's tag,
+    // the bay bar or the confirmation: slide it clear, or drop it.
     const endBox = endEl.hidden ? null : endEl.getBoundingClientRect();
     const floor = cam.cssH - (document.querySelector('.band.bottom')?.getBoundingClientRect().height || 0) - 4;
     const hit = (a, r) => a.left < r.right + 4 && r.left < a.right + 4 && a.top < r.bottom + 4 && r.top < a.bottom + 4;
-    const placed = [promptEl, confirmEl, document.querySelector('.hotspot.prompted .tag')]
+    const placed = [promptEl, confirmEl, document.querySelector('.hotspot.prompted .tag'),
+      ...document.querySelectorAll('.baybar > *')]
       .filter((el) => el && !el.hidden).map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
     for (const b of frag) {
       let r = b.getBoundingClientRect();
@@ -1136,8 +1275,8 @@
       const S = K.S;
       let best = null, bd = 34;
       for (const a of K.api.legalActions()) {
-        if (!a.id.startsWith('slot-')) continue;
-        const q = toCss(...Object.values(slotPoint(S.site, Number(a.id.slice(5)))));
+        if (!a.id.startsWith('slot-') || !inFocus(S.site, Number(a.id.slice(5)))) continue;
+        const q = toCss(...Object.values(spotPoint(S.site, Number(a.id.slice(5)))));
         const d = Math.hypot(q.x - e.clientX, q.y - e.clientY);
         if (d < bd) { bd = d; best = a.id; }
       }
