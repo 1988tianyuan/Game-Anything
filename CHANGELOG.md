@@ -12,6 +12,7 @@
 - `ga mod` builds always-on enhancements for Minecraft Java, Civilization VI, Cities: Skylines, GTA V on FiveM, Stardew Valley and Terraria. Each deterministic ZIP includes an install guide. GameHub marks a download as tested only after the exact package passes its in-game checks; until then `ga mod release --preview` offers it labelled untested. Stardew Valley player releases include the tester-built SMAPI DLL.
 - Piece by Piece, Street Band and Truss Me! leave Space and Enter to a focused button, so the keyboard switches language or starts a new run without also playing a move. Street Band's chord pads keep the shortcuts.
 - Space Courier keeps the run in progress when the player switches between Chinese and English. The switch used to reload the page and start the run over.
+- Not One Atom's brass balance sits level only when every element balances. An unbalanced recipe whose two sides nearly match in mass, such as ethane at 1, 1, 1, 1, used to leave the beam looking level.
 
 ## 0.1.1 (2026-12-06)
 

@@ -40,10 +40,10 @@
     },
     {
       "id": "K4",
-      "statement": "In a balanced equation the total mass of reactants equals the total mass of products (Σ coefficient × molar mass on each side), so the brass balance sits level exactly when the recipe is balanced.",
+      "statement": "In a balanced equation the total mass of reactants equals the total mass of products (Σ coefficient × molar mass on each side). The brass balance sits level exactly when the recipe is balanced; an unbalanced recipe always tips it toward the heavier pan, even when the two masses nearly match.",
       "kind": "fact",
       "boundary": "simplified",
-      "boundaryNote": "Molar masses use conventional atomic weights from the cited table rounded to 3–5 significant figures; the beam angle is a display of the mass difference, not a measured weight.",
+      "boundaryNote": "Molar masses use conventional atomic weights from the cited table rounded to 3–5 significant figures; the beam angle is a display of the mass difference, tipped at least 3.4° whenever any element is unbalanced, not a measured weight.",
       "misconception": "Mass can appear or vanish in a reaction.",
       "source": "OpenStax, Chemistry 2e §4.1 (law of conservation of matter); IUPAC CIAAW, Standard Atomic Weights 2024 (Atomic Weights 2021 report). https://www.ciaaw.org/atomic-weights.htm",
       "verification": "2Mg + O2 -> 2MgO: 2×24.305 + 31.998 = 80.608 on both sides; at 1,1,1 the left pan is 15.999 heavier and tips down.",
