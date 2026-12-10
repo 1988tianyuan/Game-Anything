@@ -619,8 +619,11 @@ async function main() {
       return r.ok ? 0 : 1;
     }
     if (sub === 'gen') {
-      const r = await generateAsset(target, { provider: args.provider, prompt: args.prompt, out: args.out, kind: args.kind, derivedFrom: args['derived-from'], size: args.size, yes: args.yes === 'yes' || args.yes === true });
-      console.log(`✓ ${r.file} ${r.size ? `${r.size.w}×${r.size.h}` : ''}`);
+      const r = await generateAsset(target, { provider: args.provider, prompt: args.prompt, out: args.out, kind: args.kind, derivedFrom: args['derived-from'], size: args.size,
+        image: args.image, model: args.model, polycount: args.polycount, yes: args.yes === 'yes' || args.yes === true });
+      console.log(r.triangles !== undefined
+        ? `✓ ${r.file} ${r.triangles} triangles, ${r.bytes} bytes${r.credits !== undefined ? `, ${r.credits} credits` : ''} (task ${r.taskId})`
+        : `✓ ${r.file} ${r.size ? `${r.size.w}×${r.size.h}` : ''}`);
       return 0;
     }
     throw new UsageError('ga assets lines|fetch|import|check|gen');

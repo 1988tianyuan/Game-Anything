@@ -24,7 +24,7 @@ On the optional 3D editor path follow [scripted models and examples](../../ga-as
 | `pack-models` | Compatible pack mesh family with an approved local or reachable source | `three-parametric` |
 | `three-parametric` | Node 20+, headless WebGL2 for viewing and at least 1 GiB of free disk | Use supplied evidence or record the blocked output |
 | `blender-scripted` | Compatible 3D editor with a headless CLI, at least 4 threads, 8 GiB RAM and 2 GiB free disk | `three-parametric` |
-| `generated-mesh` | Opt-in, verified mesh provider, headless WebGL2 and 2 GiB free disk | `three-parametric` |
+| `generated-mesh` | Opt-in, verified mesh provider, headless WebGL2 and 2 GiB free disk. The CLI adapter is `ga assets gen --provider meshy` with `MESHY_API_KEY` ([art lines](../../ga-art-direction/references/art-lines.md)) | `three-parametric` |
 
 
 [Game development role profiles](https://www.screenskills.com/job-profiles/browse/games/)
