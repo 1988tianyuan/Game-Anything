@@ -10,6 +10,7 @@
 - GameHub's player page moves focus into the game once it loads, so Enter, Space and arrow keys reach the game without a click into it first.
 - Generated games show their Start and Pause panels centred in GameHub. The Hub's content policy refused the stylesheet the run controls add, so the panels sat unstyled at the top of the game.
 - `ga mod` builds always-on enhancements for Minecraft Java, Civilization VI, Cities: Skylines, GTA V on FiveM, Stardew Valley and Terraria. Each deterministic ZIP includes an install guide. GameHub marks a download as tested only after the exact package passes its in-game checks; until then `ga mod release --preview` offers it labelled untested. Stardew Valley player releases include the tester-built SMAPI DLL.
+- Space Courier keeps the run in progress when the player switches between Chinese and English. The switch used to reload the page and start the run over.
 
 ## 0.1.1 (2026-12-06)
 
