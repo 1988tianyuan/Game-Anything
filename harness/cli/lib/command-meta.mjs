@@ -1,7 +1,7 @@
 import { UsageError } from './runtime.mjs';
 
-// Flags ending in "=" take a value. The two optional-value flags keep the
-// published "yes" spelling and also work as switches.
+// Flags ending in "=" take a value, and those ending in "*" take a value each time they repeat.
+// The two optional-value flags keep the published "yes" spelling and also work as switches.
 const diagnostic = 'json only= policy-concurrency=';
 const review = 'host= model= run trusted-package builder= out= finish=';
 const roles = 'host= model= run trusted-package phase= evidence=';
@@ -62,8 +62,10 @@ export const commands = {
   'assets import': ['<dir> <source>', 'Convert local art, a model or audio with provenance.',
     'kind= recipe= grid= name= license= author= source-url= source-kind= rights-holder= authorization-evidence= scope= from-gen anchor derived-from= provider= prompt= terms-url= at= json',
     'Audio conversion requires `ffmpeg`.'],
-  'assets gen': ['[<dir>]', 'Generate one opted-in asset with the requester’s configured tool.', 'provider= prompt= out= kind= derived-from= size= image= model= polycount= yes?',
-    'Providers: openai (image, OPENAI_API_KEY) and meshy (GLB model, MESHY_API_KEY).'],
+  'assets gen': ['[<dir>]', 'Generate one opted-in asset with a configured provider.', 'provider= prompt= out= kind= derived-from= image= param* yes?',
+    'Pass provider settings as --param name=value; ga assets providers lists each provider, its key and its parameters.'],
+  'assets providers': ['', 'List the generation providers, the media each makes, its key and its parameters.', 'json',
+    'Add a provider by putting its file in a GA_PROVIDER_PATH folder.'],
   'art-shots': ['<dir>', 'Capture a fixed art-review shot set.', 'round= all'],
   'art-board': ['<dir>', 'Build the local art review board.', ''],
   'art-check': ['<dir>', 'Check asset provenance and visual evidence.', diagnostic],
@@ -105,7 +107,7 @@ export function renderHelp(key, roleIds = [], all = false) {
     return `ga ${key} <${actions.join('|')}> --help`;
   }
   const [usage, description, flags, prerequisites] = commands[key];
-  const options = flags.split(' ').filter(Boolean).map((flag) => '--' + flag.replace(/=$/, ' <value>').replace(/\?$/, ' [yes]'));
+  const options = flags.split(' ').filter(Boolean).map((flag) => '--' + flag.replace(/=$/, ' <value>').replace(/\*$/, ' <value> (repeatable)').replace(/\?$/, ' [yes]'));
   return [`ga ${key} ${usage}`.trimEnd(), description,
     options.length && `Options: ${options.join(', ')}`, prerequisites].filter(Boolean).join('\n');
 }
@@ -127,7 +129,7 @@ export function readCommand(argv, roleIds = []) {
   const tokens = nested ? rest.slice(1) : rest;
   if (tokens.includes('--help') || tokens.includes('-h')) return { help: renderHelp(key, roleIds).replace('session role', `session ${action}`) };
   const args = { _: [command, ...(action ? [action] : [])] };
-  const allowed = new Map(flags.split(' ').filter(Boolean).map((flag) => [flag.replace(/[=?]$/, ''), flag.at(-1)]));
+  const allowed = new Map(flags.split(' ').filter(Boolean).map((flag) => [flag.replace(/[=?*]$/, ''), flag.at(-1)]));
   const positionals = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -140,11 +142,11 @@ export function readCommand(argv, roleIds = []) {
     if (rawFlag === '--legacy') throw new UsageError('--legacy has been removed. Use ga verify <dir> or add --profile portfolio for catalogue verification.');
     if (!rawFlag.startsWith('--') || !allowed.has(flag)) throw new UsageError(`unknown flag "${rawFlag}" for ga ${key}`);
     const mode = allowed.get(flag);
-    if (mode === '=') {
+    if (mode === '=' || mode === '*') {
       if (inline === undefined && (!tokens[i + 1] || tokens[i + 1].startsWith('--'))) throw new UsageError(`${rawFlag} requires a value`);
       const value = inline ?? tokens[++i];
       if (!value) throw new UsageError(`${rawFlag} requires a value`);
-      args[flag] = value;
+      args[flag] = mode === '*' ? [...(args[flag] ?? []), value] : value;
     } else if (mode === '?') {
       if (inline !== undefined && inline !== 'yes') throw new UsageError(`${rawFlag} expects yes`);
       if (inline === undefined && tokens[i + 1] === 'yes') i++;

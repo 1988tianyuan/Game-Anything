@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadPackage } from '../lib/runtime.mjs';
 import { checkManifest, generateAsset, generationReadiness } from '../lib/assets.mjs';
-import { glbSummary, meshyGenerate, meshyImageDataUri, meshyTaskRequest } from '../lib/meshy.mjs';
+import { meshyGenerate, meshyImageDataUri, meshyTaskRequest } from '../lib/providers/meshy.mjs';
+import { glbSummary } from '../lib/providers/media.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const GLB_URL = 'https://assets.meshy.ai/tasks/task-1/output/model.glb?Expires=1';
@@ -84,8 +85,8 @@ test('image to 3D sends the image and uses the prompt only for the texture', (t)
 
 test('requests Meshy would refuse fail before any call', async () => {
   assert.throws(() => meshyTaskRequest({ prompt: 'x'.repeat(801) }), /up to 800 characters; this one has 801/);
-  assert.throws(() => meshyTaskRequest({ prompt: 'crate', polycount: 50 }), /--polycount/);
-  assert.throws(() => meshyTaskRequest({ prompt: 'crate', polycount: '3e4.5' }), /--polycount/);
+  assert.throws(() => meshyTaskRequest({ prompt: 'crate', polycount: 50 }), /polycount is a whole number/);
+  assert.throws(() => meshyTaskRequest({ prompt: 'crate', polycount: '3e4.5' }), /polycount is a whole number/);
   assert.throws(() => meshyTaskRequest({ prompt: '  ' }), /needs --prompt/);
   const server = meshyServer([]);
   await assert.rejects(meshyGenerate({ prompt: 'x'.repeat(900) }, options(server)), /800 characters/);
@@ -166,12 +167,14 @@ test('ga assets gen --provider meshy writes a GLB and a manifest entry that pass
 
   const pkg = gamePackage();
   await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'props/crate.glb' }), /paid call.*--yes/);
-  await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'props/crate.png', yes: true }), /ending in \.glb/);
-  await assert.rejects(generateAsset(pkg, { provider: 'openai', prompt: 'crate', out: 'crate.png', polycount: '9000', yes: true }), /mesh providers/);
+  await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'props/crate.png', yes: true }), /--out ends in \.glb/);
+  await assert.rejects(generateAsset(pkg, { provider: 'meshy', prompt: 'crate', out: 'crate.glb', params: ['polycount=50'], yes: true }), /polycount is from 100 to 300000/);
+  await assert.rejects(generateAsset(pkg, { provider: 'openai', prompt: 'crate', out: 'crate.png', params: ['polycount=9000'], yes: true }), /openai has no parameter polycount/);
+  await assert.rejects(generateAsset(pkg, { provider: 'openai', image: 'x.png', out: 'crate.png', yes: true }), /openai takes no --image/);
   assert.equal(server.calls.length, 0);
 
   const r = await generateAsset(pkg, { provider: 'meshy', prompt: 'a wooden crate', out: 'props/crate.glb', yes: true });
-  assert.deepEqual({ triangles: r.triangles, credits: r.credits, taskId: r.taskId }, { triangles: 4, credits: 30, taskId: 'task-1' });
+  assert.deepEqual({ triangles: r.triangles, summary: r.summary }, { triangles: 4, summary: '30 credits, task task-1' });
   assert.ok(readFileSync(pkg.path('game', 'assets', 'props', 'crate.glb')).equals(glb()));
   const [entry] = JSON.parse(readFileSync(pkg.path('game', 'assets', 'manifest.json'), 'utf8')).assets;
   assert.equal(entry.kind, 'model');
@@ -240,8 +243,8 @@ test('a model made from an open-licence image keeps that image\'s rights in its 
   assert.equal(model.source.prompt, 'Image to 3D from lamp.png');
 });
 
-test('generation readiness lists Meshy as a mesh provider without echoing the key', () => {
-  const gen = generationReadiness({ MESHY_API_KEY: 'synthetic-test-key' });
+test('generation readiness lists Meshy as a mesh provider without echoing the key', async () => {
+  const gen = await generationReadiness({ MESHY_API_KEY: 'synthetic-test-key' });
   assert.equal(gen.cli.ok, true);
   assert.deepEqual(gen.cli.providers.find(({ provider }) => provider === 'meshy'),
     { provider: 'meshy', media: 'mesh', key: 'MESHY_API_KEY', configured: true });

@@ -1,18 +1,17 @@
-// Meshy mesh adapter for `ga assets gen --provider meshy`: one prompt or one image becomes one
+// Meshy mesh provider for `ga assets gen --provider meshy`: one prompt or one image becomes one
 // textured GLB. It calls Meshy API v2 with the person's own MESHY_API_KEY and never stores the key.
 // API reference: https://docs.meshy.ai/en/api/v2/text-to-3d, /v2/image-to-3d and /v2/tasks.
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { FILE_LIMIT, glbSummary } from './media.mjs';
 
 export const MESHY_API_BASE = 'https://api.meshy.ai';
 export const MESHY_TERMS_URL = 'https://www.meshy.ai/terms-of-use';
 export const MESHY_PROMPT_LIMIT = 800;
 // Remeshed models accept 100 to 300,000 faces. 30,000 is Meshy's remesh default and keeps a
-// generated prop within a browser game's budget; pass --polycount to change it.
+// generated prop within a browser game's budget; pass --param polycount=N to change it.
 export const MESHY_DEFAULT_POLYCOUNT = 30000;
 const IMAGE_LIMIT = 20 * 1024 * 1024;
-// A game package allows 64 MiB per file (CONTRIBUTING.md).
-const MODEL_LIMIT = 64 * 1024 * 1024;
 const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const FINAL = new Set(['SUCCEEDED', 'FAILED', 'CANCELED']);
 
@@ -33,7 +32,7 @@ export function meshyTaskRequest({ prompt, image, texturePrompt, textureImage, m
   polycount = MESHY_DEFAULT_POLYCOUNT }) {
   const faces = Number(polycount);
   if (!Number.isInteger(faces) || faces < 100 || faces > 300000) {
-    throw new Error('--polycount must be a whole number from 100 to 300000');
+    throw new Error('meshy parameter polycount is a whole number from 100 to 300000');
   }
   const text = image ? texturePrompt : prompt;
   if (typeof text === 'string' && text.length > MESHY_PROMPT_LIMIT) {
@@ -85,29 +84,6 @@ async function meshyJson(fetchImpl, key, route, init = {}) {
 function pollDelay(header) {
   const seconds = header === null || header === undefined || header === '' ? 5 : Number(header);
   return Number.isFinite(seconds) ? Math.min(Math.max(seconds, 0), 30) * 1000 : 5000;
-}
-
-/** Check the GLB container and count triangles, so the manifest can record the model budget. */
-export function glbSummary(body) {
-  if (body.length < 20 || body.toString('ascii', 0, 4) !== 'glTF' || body.readUInt32LE(4) !== 2 ||
-      body.readUInt32LE(8) !== body.length) {
-    throw new Error('the download is not a complete glTF 2.0 binary (GLB)');
-  }
-  const jsonLength = body.readUInt32LE(12);
-  if (body.toString('ascii', 16, 20) !== 'JSON' || 20 + jsonLength > body.length) {
-    throw new Error('the GLB has no JSON chunk');
-  }
-  const gltf = JSON.parse(body.toString('utf8', 20, 20 + jsonLength));
-  const accessors = gltf.accessors ?? [];
-  const meshTriangles = (gltf.meshes ?? []).map((mesh) => (mesh.primitives ?? []).reduce((sum, primitive) => {
-    const count = accessors[primitive.indices ?? primitive.attributes?.POSITION]?.count ?? 0;
-    const mode = primitive.mode ?? 4;
-    return sum + (mode === 4 ? Math.floor(count / 3) : [5, 6].includes(mode) ? Math.max(0, count - 2) : 0);
-  }, 0));
-  const used = (gltf.nodes ?? []).filter((node) => Number.isInteger(node.mesh)).map((node) => node.mesh);
-  const triangles = (used.length ? used : meshTriangles.map((_, index) => index))
-    .reduce((sum, index) => sum + (meshTriangles[index] ?? 0), 0);
-  return { triangles, meshes: meshTriangles.length };
 }
 
 /**
@@ -164,9 +140,9 @@ export async function meshyGenerate(request, {
     // The signed download link carries its own authorization; the API key stays on api.meshy.ai.
     const res = await fetchImpl(url);
     if (!res.ok) throw new Error(`the GLB download returned HTTP ${res.status}`);
-    if (Number(res.headers.get('content-length')) > MODEL_LIMIT) throw new Error('the GLB is larger than 64 MiB');
+    if (Number(res.headers.get('content-length')) > FILE_LIMIT) throw new Error('the GLB is larger than 64 MiB');
     glb = Buffer.from(await res.arrayBuffer());
-    if (glb.length > MODEL_LIMIT) throw new Error('the GLB is larger than 64 MiB');
+    if (glb.length > FILE_LIMIT) throw new Error('the GLB is larger than 64 MiB');
     summary = glbSummary(glb);
   } catch (error) {
     throw new Error(`Meshy task ${id} succeeded but ${error.message}; ${later}`);
@@ -174,3 +150,34 @@ export async function meshyGenerate(request, {
   return { body: glb, summary, taskId: id, model: body.ai_model, textureModel: body.texture_model,
     polycount: body.target_polycount, credits: task.consumed_credits };
 }
+
+export default {
+  id: 'meshy',
+  name: 'Meshy',
+  media: 'mesh',
+  env: 'MESHY_API_KEY',
+  keyUrl: 'https://www.meshy.ai/settings/api',
+  termsUrl: MESHY_TERMS_URL,
+  inputs: ['prompt', 'image'],
+  params: {
+    model: { type: 'string', default: 'latest', help: 'Meshy ai_model' },
+    'texture-model': { type: 'string', default: 'meshy-7', help: 'Meshy texture_model' },
+    polycount: { type: 'integer', min: 100, max: 300000, default: MESHY_DEFAULT_POLYCOUNT, help: 'faces after remeshing' },
+  },
+  async generate({ prompt, reference, style, params, key, fetch, log }) {
+    const common = { model: params.model, textureModel: params['texture-model'], polycount: params.polycount };
+    // Meshy prompts stop at 800 characters, too short to repeat the hero's prompt, so the hero
+    // image guides the texture of a text-to-3d model instead. Image to 3D takes its look from the image.
+    const heroImage = !reference && style?.image ? style : null;
+    const r = await meshyGenerate(reference
+      ? { image: meshyImageDataUri(reference.file), texturePrompt: prompt, ...common }
+      : { prompt, textureImage: heroImage && meshyImageDataUri(heroImage.image), ...common }, { key, fetchImpl: fetch, log });
+    return {
+      body: r.body,
+      prompt: reference ? `Image to 3D from ${reference.label}${prompt ? `. Texture: ${prompt}` : ''}`
+        : `${prompt}${heroImage ? `. Texture guided by ${heroImage.path}` : ''}`,
+      provenance: { model: r.model, textureModel: r.textureModel, taskId: r.taskId },
+      summary: `${r.credits !== undefined ? `${r.credits} credits, ` : ''}task ${r.taskId}`,
+    };
+  },
+};

@@ -1,8 +1,9 @@
-// Asset manifest checks and image generation. Every file the game ships under game/assets/ is
+// Asset manifest checks and media generation. Every file the game ships under game/assets/ is
 // accounted for: where it came from, under which licence, at what size, derived from what.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { MESHY_TERMS_URL, meshyGenerate, meshyImageDataUri } from './meshy.mjs';
+import { loadProviders, resolveParams } from './providers/index.mjs';
+import { FILE_LIMIT, MEDIA } from './providers/media.mjs';
 
 // Source policy. Three art lines reach the same bar (harness/skills/ga-art-direction/references/art-lines.md):
 // - code line: drawn by the game's own code (canvas / SVG / WebGL / procedural). Every host.
@@ -223,44 +224,25 @@ export async function checkPixels(pkg, browser) {
 }
 
 // ---------- generation ----------
-// Providers are called with the person's own key. Paid calls are refused without --yes.
-const PROVIDERS = {
-  openai: {
-    env: 'OPENAI_API_KEY',
-    media: 'image',
-    async generate({ prompt, size = '1024x1024', transparent = false, model = 'gpt-image-1' }) {
-      const res = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-        body: JSON.stringify({ model, prompt, size, n: 1, ...(transparent ? { background: 'transparent' } : {}) }),
-      });
-      if (!res.ok) throw new Error(`Image provider returned HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      const j = await res.json();
-      return Buffer.from(j.data[0].b64_json, 'base64');
-    },
-  },
-  meshy: {
-    env: 'MESHY_API_KEY',
-    media: 'mesh',
-    termsUrl: MESHY_TERMS_URL,
-    generate: (request) => meshyGenerate(request, { log: (line) => console.error(line) }),
-  },
-};
+// Providers live in ./providers/ (one file each) and are called with the person's own key.
+// Paid calls are refused without --yes. The core here is the same for every provider and media:
+// it checks the request, keeps the set on one generated hero, writes the file and its provenance.
 
-// An image-to-3d reference, given relative to game/assets/ or as any local path. A file inside
+// A reference image given relative to game/assets/ or as any local path. A file inside
 // game/assets/ is looked up in the manifest by its ledger path.
 function referenceImage(pkg, manifest, image) {
   // Compare real paths: a temporary or linked directory has more than one spelling.
   const real = (file) => existsSync(file) ? realpathSync(file) : path.resolve(file);
   const assetsDir = real(pkg.path('game', 'assets'));
   const file = real(existsSync(path.join(assetsDir, image)) ? path.join(assetsDir, image) : image);
+  if (!existsSync(file)) throw new Error(`--image ${image} is not a file`);
   const relative = path.relative(assetsDir, file);
   const listedPath = relative && !relative.startsWith('..') && !path.isAbsolute(relative) ? relative.split(path.sep).join('/') : null;
   return { file, label: listedPath ?? path.basename(file),
     entry: listedPath ? manifest.assets.find((a) => a.path === listedPath) : undefined };
 }
 
-// The rights of an image a model was made from stay with the model's provenance.
+// The rights of an input a file was made from stay with that file's provenance.
 function inputProvenance(reference) {
   const source = reference.entry?.source;
   if (!source) return { path: reference.label, listed: false };
@@ -268,68 +250,55 @@ function inputProvenance(reference) {
     ...(source.author ? { author: source.author } : {}), ...(source.url ? { url: source.url } : {}) };
 }
 
-export async function generateAsset(pkg, { provider = 'openai', prompt, out, kind, derivedFrom, size, image, model, polycount, yes }) {
-  const P = PROVIDERS[provider];
-  if (!P) throw new Error(`unknown provider ${provider}; known: ${Object.keys(PROVIDERS).join(', ')}`);
-  const mesh = P.media === 'mesh';
-  kind ??= mesh ? 'model' : 'sprite';
+export async function generateAsset(pkg, { provider = 'openai', prompt, out, kind, derivedFrom, image, params = [], yes,
+  env = process.env, fetchImpl = globalThis.fetch, log = (line) => console.error(line) }) {
+  const providers = await loadProviders(env);
+  const P = providers.find(({ id }) => id === provider);
+  if (!P) throw new Error(`unknown provider ${provider}; known: ${providers.map(({ id }) => id).join(', ')}`);
+  const media = MEDIA[P.media];
+  kind ??= media.defaultKind;
   if (typeof out !== 'string' || !out.trim()) throw new Error('--out names the file to write under game/assets/');
-  if (mesh && (kind !== 'model' || !/\.glb$/i.test(out))) {
-    throw new Error(`${provider} makes one GLB model: use --kind model and an --out path ending in .glb`);
+  if (!media.kinds.includes(kind)) throw new Error(`${provider} makes ${P.media}: --kind is one of ${media.kinds.join(', ')}`);
+  if (!media.extensions.includes(path.extname(out).toLowerCase())) {
+    throw new Error(`${provider} makes ${P.media}: --out ends in ${media.extensions.join(', ')}`);
   }
-  if (!mesh && (image || polycount)) throw new Error(`--image and --polycount are for mesh providers, not ${provider}`);
-  if (!process.env[P.env]) throw new Error(`${P.env} is not set: generation needs the person's own key`);
+  if (image && !P.inputs.includes('image')) throw new Error(`${provider} takes no --image; it takes ${P.inputs.join(', ')}`);
+  if (!image && !(typeof prompt === 'string' && prompt.trim())) throw new Error('--prompt says what to generate');
+  const values = resolveParams(P, [params].flat().filter((pair) => pair !== undefined));
+  const key = env[P.env]?.trim();
+  if (!key) throw new Error(`${P.env} is not set: generation needs the person's own key`);
   if (!yes) throw new Error(`${P.media} generation is a paid call on the person's key: rerun with --yes`);
   const m = loadManifest(pkg) || { version: 1, assets: [] };
   m.assets ||= [];
   const reference = image ? referenceImage(pkg, m, image) : null;
-  // A model made from a generated image keeps that image's hero link.
+  // A file made from a generated image keeps that image's hero link.
   if (reference?.entry?.source?.kind === 'generated' && !derivedFrom) {
     derivedFrom = reference.entry.anchor ? reference.entry.path : reference.entry.derivedFrom;
   }
   const anchor = derivedFrom && m.assets.find((a) => a.path === derivedFrom);
-  // Derive the style from the anchor's own prompt so every asset shares one look.
-  const style = anchor?.source?.prompt ? `Match this established style exactly: ${anchor.source.prompt}. ` : '';
-  if (mesh) {
-    // A generated set has one hero; a model joins it rather than starting a second one.
-    const heroes = m.assets.filter((a) => a.source?.kind === 'generated' && a.anchor === true);
-    if (derivedFrom && anchor?.source?.kind !== 'generated') {
-      throw new Error(`--derived-from ${derivedFrom} must name a generated entry in game/assets/manifest.json`);
-    }
-    if (!derivedFrom && heroes.length) {
-      throw new Error(`this game already has the generated hero ${heroes[0].path}: pass --derived-from ${heroes[0].path}`);
-    }
-    // Meshy prompts stop at 800 characters, too short to repeat the hero's prompt, so the hero
-    // image guides the texture of a text-to-3d model instead. Image to 3D takes its look from the image.
-    const heroImage = !reference && anchor && /\.(png|jpe?g|webp)$/i.test(anchor.path) ? anchor.path : null;
-    const r = await P.generate(reference
-      ? { image: meshyImageDataUri(reference.file), texturePrompt: prompt, model, polycount }
-      : { prompt, textureImage: heroImage && meshyImageDataUri(pkg.path('game', 'assets', heroImage)), model, polycount });
-    const effective = reference ? `Image to 3D from ${reference.label}${prompt ? `. Texture: ${prompt}` : ''}`
-      : `${prompt}${heroImage ? `. Texture guided by ${heroImage}` : ''}`;
-    const file = pkg.path('game', 'assets', out);
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, r.body);
-    m.assets = m.assets.filter((a) => a.path !== out);
-    m.assets.push({ path: out, kind, bytes: r.body.length, triangles: r.summary.triangles,
-      derivedFrom: derivedFrom || undefined, anchor: derivedFrom ? undefined : true,
-      source: { kind: 'generated', provider, prompt: effective, license: `${provider} terms`, termsUrl: P.termsUrl,
-        at: new Date().toISOString(), model: r.model, textureModel: r.textureModel, taskId: r.taskId,
-        ...(reference ? { input: inputProvenance(reference) } : {}) } });
-    writeFileSync(manifestPath(pkg), JSON.stringify(m, null, 2));
-    return { file, bytes: r.body.length, triangles: r.summary.triangles, credits: r.credits, taskId: r.taskId };
+  // A generated set has one hero; a new file joins it rather than starting a second one.
+  if (derivedFrom && anchor?.source?.kind !== 'generated') {
+    throw new Error(`--derived-from ${derivedFrom} must name a generated entry in game/assets/manifest.json`);
   }
-  const full = `${style}${prompt}`;
-  const buf = await P.generate({ prompt: full, size, transparent: kind === 'sprite' || kind === 'icon', ...(model ? { model } : {}) });
+  const hero = m.assets.find((a) => a.source?.kind === 'generated' && a.anchor === true && a.path !== out);
+  if (!derivedFrom && hero) throw new Error(`this game already has the generated hero ${hero.path}: pass --derived-from ${hero.path}`);
+  // The hero's prompt and, when it is an image, its file guide every later file's look.
+  const style = anchor ? { path: anchor.path, prompt: anchor.source.prompt,
+    image: /\.(png|jpe?g|webp)$/i.test(anchor.path) ? pkg.path('game', 'assets', anchor.path) : undefined } : null;
+  const r = await P.generate({ prompt, kind, params: values, reference, style, key, fetch: fetchImpl, log });
+  if (!Buffer.isBuffer(r?.body) || !r.body.length) throw new Error(`${provider} returned no file`);
+  if (r.body.length > FILE_LIMIT) throw new Error(`${provider} returned ${r.body.length} bytes; a package file stays within 64 MiB`);
+  const described = media.describe(r.body);
   const file = pkg.path('game', 'assets', out);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, buf);
-  const h = pngHeader(file);
-  m.assets = (m.assets || []).filter((a) => a.path !== out);
-  m.assets.push({ path: out, kind, size: h ? { w: h.w, h: h.h } : undefined, derivedFrom: derivedFrom || undefined, anchor: derivedFrom ? undefined : true,
-    source: { kind: 'generated', provider, prompt: full, license: `${provider} terms`, at: new Date().toISOString() } });
+  writeFileSync(file, r.body);
+  m.assets = m.assets.filter((a) => a.path !== out);
+  m.assets.push({ path: out, kind, bytes: r.body.length, ...described,
+    derivedFrom: derivedFrom || undefined, anchor: derivedFrom ? undefined : true,
+    source: { kind: 'generated', provider, prompt: r.prompt ?? prompt, license: `${provider} terms`, termsUrl: P.termsUrl,
+      at: new Date().toISOString(), ...r.provenance, ...(reference ? { input: inputProvenance(reference) } : {}) } });
   writeFileSync(manifestPath(pkg), JSON.stringify(m, null, 2));
-  return { file, size: h };
+  return { file, media: P.media, bytes: r.body.length, ...described, summary: r.summary };
 }
 
 // Which art lines this machine can run. The host's own image tool cannot be detected from here:
@@ -339,18 +308,18 @@ export async function artLines() {
   let net = false;
   try { const r = await fetch('https://opengameart.org/', { method: 'HEAD', signal: AbortSignal.timeout(5000) }); net = r.status < 500; } catch { net = false; }
   lines.open = { ok: net, why: net ? 'network reachable: open-licence asset sets can be downloaded' : 'no network: open line unavailable' };
-  lines.gen = generationReadiness(process.env);
+  lines.gen = await generationReadiness(process.env);
   return lines;
 }
 
-export function generationReadiness(env) {
-  const providers = Object.entries(PROVIDERS).map(([provider, { env: key, media }]) =>
-    ({ provider, media, key, configured: Boolean(env[key]?.trim()) }));
+export async function generationReadiness(env) {
+  const providers = (await loadProviders(env)).map(({ id, media, env: key }) =>
+    ({ provider: id, media, key, configured: Boolean(env[key]?.trim()) }));
   const configured = providers.filter((provider) => provider.configured);
   return {
     cli: { ok: !!configured.length, providers,
-      why: configured.length ? `provider credentials configured (${configured.map(({ provider }) => provider).join(', ')})`
+      why: configured.length ? `provider credentials configured (${configured.map(({ provider, media }) => `${provider} ${media}`).join(', ')})`
         : 'no supported provider credentials configured' },
-    host: { status: 'unknown', why: 'the active host has supplied no image or video tool capability result' },
+    host: { status: 'unknown', why: 'the active host has supplied no media generation tool capability result' },
   };
 }

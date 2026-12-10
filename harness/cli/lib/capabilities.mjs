@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { engineInventory } from './doctor-engines.mjs';
+import { mediaKeys as providerKeys } from './providers/index.mjs';
 
 const run = promisify(execFile);
 const gib = 1024 ** 3;
@@ -11,11 +12,6 @@ const assetSources = {
   kenney: 'https://kenney.nl/assets',
   'poly-haven': 'https://polyhaven.com/license',
   opentextures: 'https://ambientcg.com/',
-};
-const mediaKeys = {
-  image: ['OPENAI_API_KEY', 'REPLICATE_API_TOKEN', 'FAL_KEY'],
-  video: ['RUNWAYML_API_SECRET', 'OPENAI_API_KEY', 'REPLICATE_API_TOKEN', 'FAL_KEY'],
-  mesh: ['MESHY_API_KEY', 'TRIPO_API_KEY', 'REPLICATE_API_TOKEN', 'FAL_KEY'],
 };
 
 async function command(bin, args, { cwd, env, timeout = 4000 }) {
@@ -99,8 +95,8 @@ async function hostGPU(platform, options) {
   return [];
 }
 
-function generationCapability(kind, env, verified, localTool) {
-  const keyConfigured = mediaKeys[kind].some((key) => !!env[key]?.trim());
+function generationCapability(keys, env, verified, localTool) {
+  const keyConfigured = keys.some((key) => !!env[key]?.trim());
   // Presence is diagnostic. Only an explicit host-verified adapter can plan a paid path.
   return {
     available: verified === true,
@@ -120,6 +116,8 @@ export async function detectCapabilities({
   verified = {}, probes = {},
 } = {}) {
   const options = { cwd, env };
+  // The provider registry says which key unlocks which media, so a new provider needs no edit here.
+  const mediaKeys = await providerKeys(env);
   const configured = (name) => env[name]?.trim() ? path.resolve(cwd, env[name].trim()) : null;
   const blenderApp = (dir) => path.join(dir, 'Blender.app', 'Contents', 'MacOS', 'Blender');
   const blenderCandidates = [configured('GA_BLENDER'), 'blender',
@@ -159,9 +157,8 @@ export async function detectCapabilities({
       unity: { available: !!(unity?.supported && unity.webgl && verified.unityWebExport === true),
         version: unity?.version ?? null, webgl: unity?.webgl ?? false, license: engines.unity.license,
         activation: verified.unityWebExport === true ? 'working WebGL export attested by host' : 'active entitlement unverified' },
-      image: generationCapability('image', env, verified.image, localMedia.image),
-      video: generationCapability('video', env, verified.video, localMedia.video),
-      mesh: generationCapability('mesh', env, verified.mesh, localMedia.mesh),
+      ...Object.fromEntries(Object.entries(mediaKeys).map(([kind, keys]) =>
+        [kind, generationCapability(keys, env, verified[kind], localMedia[kind])])),
     },
     assets,
   };

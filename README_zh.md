@@ -320,7 +320,7 @@ Game-Anything 是装进 AI 编程工具里用的一套制作框架，分五层�
 | --- | --- |
 | 智能体环境 | `ga env`、`ga arena`、`ga window`、`ga runcard`、`ga wrap`、`ga evolve` |
 | 试玩和评审 | `ga validate`、`ga playtest`、`ga playtest-summary`、`ga session`、`ga blind-pack`、`ga blind-import`、`ga spec-check`、`ga build-id`、`ga record`、`ga shots`、`ga judge`、`ga judge calibrate` |
-| 构建和美术 | `ga edit`、`ga content check`、`ga style refresh`、`ga art-check`、`ga art-shots`、`ga art-board`、`ga assets lines`、`ga assets fetch`、`ga assets import`、`ga assets check`、`ga assets gen`、`ga team` |
+| 构建和美术 | `ga edit`、`ga content check`、`ga style refresh`、`ga art-check`、`ga art-shots`、`ga art-board`、`ga assets lines`、`ga assets fetch`、`ga assets import`、`ga assets check`、`ga assets gen`、`ga assets providers`、`ga team` |
 | 目录和安装 | `ga showcase`、`ga registry check`、`ga doctor`、`ga where` |
 
 </details>

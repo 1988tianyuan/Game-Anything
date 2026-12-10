@@ -224,10 +224,10 @@ test('reused vendor code needs metadata, source, licence and any declared notice
   for (const item of ['path', 'licenseFile', 'noticesFile', 'redistributable licence']) assert.match(problems, new RegExp(item));
 });
 
-test('generation provider readiness and repository skill count are distinct from host discovery', (t) => {
+test('generation provider readiness and repository skill count are distinct from host discovery', async (t) => {
   const cwd = scratch(t);
-  assert.equal(generationReadiness({}).cli.ok, false);
-  const gen = generationReadiness({ OPENAI_API_KEY: 'synthetic-test-key' });
+  assert.equal((await generationReadiness({})).cli.ok, false);
+  const gen = await generationReadiness({ OPENAI_API_KEY: 'synthetic-test-key' });
   assert.equal(gen.cli.ok, true);
   assert.equal(gen.host.status, 'unknown');
   assert.doesNotMatch(JSON.stringify(gen), /synthetic-test-key/);

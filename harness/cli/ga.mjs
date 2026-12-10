@@ -8,6 +8,7 @@ import { AGENT_SCRIPT, launchBrowser, loadPackage, openBrowser, serve, UsageErro
 import { servePreview } from './lib/preview-origin.mjs';
 import { SUITES, capturePath, lintRequirements } from './lib/suites.mjs';
 import { artLines, checkManifest, checkPixels, generateAsset } from './lib/assets.mjs';
+import { describeProvider, loadProviders } from './lib/providers/index.mjs';
 import { artSuite, buildBoard, referenceArtSuite, reviewedLook, shootRound, worldSuite } from './lib/art.mjs';
 import { ux, feel } from './lib/ux.mjs';
 import { notext } from './lib/notext.mjs';
@@ -580,7 +581,7 @@ async function main() {
   }
 
   if (cmd === 'assets') {
-    const sub = dir; const target = ['lines', 'fetch', 'import'].includes(sub) ? null : loadPackage(dir2 || '.');
+    const sub = dir; const target = ['lines', 'fetch', 'import', 'providers'].includes(sub) ? null : loadPackage(dir2 || '.');
     if (sub === 'import') {
       if (!dir2 || args._.length !== 4) {
         throw new UsageError('ga assets import <game-dir> <source> [--kind atlas|sprite|model|audio]');
@@ -619,14 +620,26 @@ async function main() {
       return r.ok ? 0 : 1;
     }
     if (sub === 'gen') {
-      const r = await generateAsset(target, { provider: args.provider, prompt: args.prompt, out: args.out, kind: args.kind, derivedFrom: args['derived-from'], size: args.size,
-        image: args.image, model: args.model, polycount: args.polycount, yes: args.yes === 'yes' || args.yes === true });
-      console.log(r.triangles !== undefined
-        ? `✓ ${r.file} ${r.triangles} triangles, ${r.bytes} bytes${r.credits !== undefined ? `, ${r.credits} credits` : ''} (task ${r.taskId})`
-        : `✓ ${r.file} ${r.size ? `${r.size.w}×${r.size.h}` : ''}`);
+      const r = await generateAsset(target, { provider: args.provider, prompt: args.prompt, out: args.out, kind: args.kind,
+        derivedFrom: args['derived-from'], image: args.image, params: args.param, yes: args.yes === 'yes' || args.yes === true });
+      const facts = [r.size && `${r.size.w}×${r.size.h}`, r.triangles !== undefined && `${r.triangles} triangles`, `${r.bytes} bytes`, r.summary];
+      console.log(`✓ ${r.file} ${facts.filter(Boolean).join(', ')}`);
       return 0;
     }
-    throw new UsageError('ga assets lines|fetch|import|check|gen');
+    if (sub === 'providers') {
+      const rows = (await loadProviders()).map((provider) => describeProvider(provider));
+      if (args.json) { console.log(JSON.stringify(rows, null, 2)); return 0; }
+      for (const row of rows) {
+        console.log(`${row.configured ? '✓' : '·'} ${row.provider.padEnd(10)} ${row.media.padEnd(6)} ${row.key}${row.builtIn ? '' : ' (GA_PROVIDER_PATH)'}  ${row.termsUrl}`);
+        console.log(`    inputs: ${row.inputs.join(', ')}`);
+        for (const [name, p] of Object.entries(row.params)) {
+          const range = p.values ? p.values.join('|') : p.min !== undefined || p.max !== undefined ? `${p.min ?? ''}..${p.max ?? ''}` : p.type;
+          console.log(`    --param ${name}=<${range}>${p.default !== undefined ? ` (default ${p.default})` : ''}${p.help ? `  ${p.help}` : ''}`);
+        }
+      }
+      return 0;
+    }
+    throw new UsageError('ga assets lines|fetch|import|check|gen|providers');
   }
 
   if (cmd === 'art-shots') {
