@@ -700,6 +700,7 @@
     K.api.step(el.getAttribute('data-ga-action'));
   });
   addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.closest('button')) return;
     if (e.key === ' ') { e.preventDefault(); K.api.step('wait'); }
     if (e.key === 'Backspace' || e.key === 'Escape') K.api.step('clear');
     const n = Number(e.key);

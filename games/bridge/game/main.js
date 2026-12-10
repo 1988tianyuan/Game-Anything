@@ -1157,6 +1157,7 @@
   });
   addEventListener('keydown', (e) => {
     if (anim || K.api.status() !== 'playing') return;
+    if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.closest('button')) return;
     const map = { 1: 'tool-timber', 2: 'tool-cable', 3: 'tool-steel', Enter: 'test' };
     const id = map[e.key];
     if (id && K.api.legalActions().some((a) => a.id === id)) act(id);
