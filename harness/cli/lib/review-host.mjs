@@ -18,6 +18,8 @@ export const AUTH = {
   claude: ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'],
   gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_GENAI_USE_VERTEXAI',
     'GOOGLE_APPLICATION_CREDENTIALS', 'GEMINI_CLI_HOME', ...PROXY],
+  agy: ['GEMINI_API_KEY', 'AGY_ADC_AUTH', 'GOOGLE_CLOUD_QUOTA_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_GEMINI_BASE_URL',
+    'GOOGLE_APPLICATION_CREDENTIALS', ...PROXY],
   deepseek: ['DEEPSEEK_API_KEY', 'DSH_HOME', ...PROXY],
   command: [],
 };
@@ -193,6 +195,7 @@ export async function askImages({ host, model, images, prompt, schema, timeout =
     if (host === 'codex') return { answer: await codex(dir, files, fullPrompt, model, timeout, schema), model };
     if (host === 'claude') return await claude(dir, images, fullPrompt, model, timeout, schema);
     if (host === 'gemini') return await gemini(dir, files, fullPrompt, model, timeout, schema);
+    if (host === 'agy') return await agy(dir, files, fullPrompt, model, timeout, schema);
     return { answer: await command(host, dir, fullPrompt, model, timeout, schema), model };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -260,6 +263,34 @@ async function gemini(dir, files, prompt, model, timeout, schema) {
   try { reply = geminiReply(stdout, model); }
   catch (cause) { throw new Error(`Reviewer returned no structured answer (${cause.message})`); }
   return { answer: requiredKeys(JSON.parse(reply.text), schema, 'gemini'), model: reply.model };
+}
+
+/** Arguments for a one-shot Antigravity CLI call in plan mode; the prompt is an argument, not stdin. */
+export function agyArgs(prompt, { model, schemaFile } = {}) {
+  return ['-p', prompt, '--output-format', 'json', '--mode', 'plan', '--disable-slash-commands',
+    ...(schemaFile ? ['--json-schema', schemaFile] : []), ...(model ? ['--model', model] : [])];
+}
+
+/** Reads Antigravity CLI's `--output-format json` result: the structured output when a schema was given, else the reply text. */
+export function agyReply(stdout) {
+  const { status, response, structured_output: structured, error } = JSON.parse(stdout);
+  if (status !== 'SUCCESS') throw new Error(`agy run ended ${status ?? 'without a status'}${error ? `: ${error.message ?? error}` : ''}`);
+  if (structured && typeof structured === 'object') return { value: structured };
+  // A tool call that headless mode had to deny leaves an empty reply.
+  if (typeof response !== 'string' || !response.trim()) throw new Error('agy returned an empty reply');
+  return { text: response.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/)?.[1] ?? response.trim() };
+}
+
+async function agy(dir, files, prompt, model, timeout, schema) {
+  // Print mode takes text only, so the agent opens each image with its own file viewer; plan mode keeps it read-only.
+  const input = `${prompt}\nOpen each image with your file viewing tool and look at it yourself before answering. Do not run commands or scripts.\n`;
+  const { error, stdout } = await run('agy', agyArgs(input, { model, schemaFile: 'schema.json' }), { cwd: dir, env: environment('agy'), timeout });
+  if (error) throw new Error(error.killed ? `The model reviewer timed out after ${timeout} ms` : 'The model reviewer failed. Run `agy` once to sign in');
+  let reply;
+  try { reply = agyReply(stdout); }
+  catch (cause) { throw new Error(`Reviewer returned no structured answer (${cause.message})`); }
+  // The CLI does not name the model in its result; it rejects an unknown --model rather than falling back.
+  return { answer: requiredKeys(reply.value ?? JSON.parse(reply.text), schema, 'agy'), model };
 }
 
 async function command(host, dir, prompt, model, timeout, schema) {

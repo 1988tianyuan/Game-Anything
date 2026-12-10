@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, seededRandom, stateHash } from './env.mjs';
 import { randomMove } from '../../agent-api/baselines/policy.mjs';
-import { adapterEnvironment, geminiArgs, geminiReply, isCommandHost, isModelHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
+import { adapterEnvironment, agyArgs, agyReply, geminiArgs, geminiReply, isCommandHost, isModelHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
 import { UsageError } from './runtime.mjs';
 
 const requireThat = (condition, message) => { if (!condition) throw new Error(message); };
@@ -155,10 +156,19 @@ function childPolicy(command, args, cwd) {
   };
 }
 
-export async function askModel(host, prompt, {
+export async function askModel(host, prompt, options = {}) {
+  if (host !== 'agy') return askModelIn(host, prompt, options);
+  // In a project folder the agent follows its instructions and reaches for tools it may not use headless,
+  // so a text-only turn runs in an empty folder.
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'ga-model-'));
+  try { return await askModelIn(host, prompt, { ...options, cwd }); }
+  finally { await rm(cwd, { recursive: true, force: true }); }
+}
+
+async function askModelIn(host, prompt, {
   cwd = process.cwd(), timeout = DEFAULT_MODEL_TIMEOUT, context,
 } = {}) {
-  requireThat(isModelHost(host), 'Expected a model host (`codex`, `claude`, `gemini`) or `command:<argv>`');
+  requireThat(isModelHost(host), 'Expected a model host (`codex`, `claude`, `gemini`, `agy`) or `command:<argv>`');
   const adapter = modelHostAdapter(host, cwd);
   requireThat(host !== 'command' || adapter, 'Set GA_HOST_ADAPTER for the command provider');
   validateModelTimeout(timeout);
@@ -167,7 +177,7 @@ export async function askModel(host, prompt, {
     `Model prompt is ${bytesIn} bytes, exceeding the ${MODEL_PROMPT_LIMIT}-byte limit`);
   const args = host === 'codex'
     ? ['exec', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-']
-    : host === 'gemini' ? geminiArgs() : adapter?.args ?? ['-p', '--tools', ''];
+    : host === 'gemini' ? geminiArgs() : host === 'agy' ? agyArgs(`${prompt}\nAnswer from this message alone; do not use tools.`) : adapter?.args ?? ['-p', '--tools', ''];
   const env = adapter ? adapterEnvironment(adapter, 'policy') : undefined;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const start = performance.now();
@@ -176,7 +186,10 @@ export async function askModel(host, prompt, {
     if (result.outcome === 'ok') {
       const raw = stdout.trim();
       const fenced = raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/);
-      try { response = JSON.parse(host === 'gemini' ? geminiReply(raw).text : !adapter && fenced ? fenced[1] : raw); }
+      try {
+        const reply = host === 'agy' ? agyReply(raw) : null;
+        response = reply?.value ?? JSON.parse(reply ? reply.text : host === 'gemini' ? geminiReply(raw).text : !adapter && fenced ? fenced[1] : raw);
+      }
       catch { result.outcome = 'invalid_json'; }
     }
     const retry = attempt === 1 && ['timeout', 'exit_error', 'stdin_error', 'invalid_json'].includes(result.outcome);

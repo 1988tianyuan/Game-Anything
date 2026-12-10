@@ -36,7 +36,7 @@ receives the same projection and may return a structured move. If it fails, the 
 uses a legal discrete idle, or the first legal discrete action if the game supplies no
 discrete idle. Games with parameterized-only turns must supply a valid fallback.
 
-Set `allowModel: true` and explicitly choose a model host (`codex`, `claude` or `gemini`) to enable the arena's
+Set `allowModel: true` and explicitly choose a model host (`codex`, `claude`, `gemini` or `agy`) to enable the arena's
 CLI adapter. Use trusted local policies and run model matches on public showcase
 tasks. Local subprocesses share the user's filesystem and process permissions. For
 submitted policies or sealed evaluation, isolate policy execution from the evaluator

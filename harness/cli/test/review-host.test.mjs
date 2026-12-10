@@ -35,7 +35,7 @@ test('a failing command and an unconfigured or unknown host are reported plainly
   delete process.env.GA_REVIEW_COMMAND;
   assert.deepEqual(describeImageHost('command'), { ok: false, why: 'set GA_HOST_ADAPTER or GA_REVIEW_COMMAND' });
   assert.match(describeImageHost('nanobot').why, /unknown review host/);
-  assert.deepEqual(IMAGE_HOSTS, ['codex', 'claude', 'gemini', 'command']);
+  assert.deepEqual(IMAGE_HOSTS, ['codex', 'claude', 'gemini', 'agy', 'command']);
 });
 
 test('one command adapter serves an arena policy and an isolated image review', async (t) => {
@@ -132,4 +132,56 @@ test('gemini plays an arena turn as a model host', async (t) => {
   const [call] = await calls();
   assert.deepEqual(call.args, ['-p', '', '-o', 'json', '--approval-mode', 'plan', '--skip-trust']);
   assert.match(call.input, /"legal":\[\{"id":"depart"\}\]/);
+});
+
+// A stub `agy` on PATH: it records argv, the folder it ran in and what it could see there, then prints `reply`.
+async function stubAgy(t, reply) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ga agy stub '));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const log = path.join(dir, 'calls.jsonl');
+  const sh = (value) => `'${value.replaceAll("'", `'\\''`)}'`;
+  await writeFile(path.join(dir, 'agy'), `#!/bin/sh\nexec ${sh(process.execPath)} ${sh(path.join(dir, 'stub.mjs'))} "$@"\n`, { mode: 0o755 });
+  await writeFile(path.join(dir, 'stub.mjs'), `
+    import { appendFileSync, existsSync, readdirSync } from 'node:fs';
+    appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(),
+      entries: readdirSync('.').sort(), images: existsSync('images') ? readdirSync('images').sort() : [],
+      leak: process.env.GA_TEST_UNRELATED_HOST_ENV ?? null }) + '\\n');
+    process.stdout.write(JSON.stringify(${JSON.stringify(reply)}));
+  `);
+  withEnv(t, 'PATH', dir + path.delimiter + process.env.PATH);
+  withEnv(t, 'GA_TEST_UNRELATED_HOST_ENV', 'not-for-agy');
+  return async () => (await readFile(log, 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+}
+
+test('agy judges images read-only in plan mode with the schema enforced and returns the requested model', async (t) => {
+  const calls = await stubAgy(t, { status: 'SUCCESS', response: '', structured_output: { about: 'ok', count: 2 } });
+  const { answer, model } = await askImages({ host: 'agy', model: 'gemini-test-high', images, prompt: 'Which game is this?', schema });
+  assert.deepEqual([answer, model], [{ about: 'ok', count: 2 }, 'gemini-test-high']);
+  const [call] = await calls();
+  assert.equal(call.args[0], '-p');
+  assert.match(call.args[1], /^Which game is this\?[\s\S]*images\/01-opening\.png[\s\S]*Do not run commands or scripts\.\n$/);
+  assert.deepEqual(call.args.slice(2), ['--output-format', 'json', '--mode', 'plan', '--disable-slash-commands',
+    '--json-schema', 'schema.json', '--model', 'gemini-test-high']);
+  assert.deepEqual([call.entries, call.images, call.leak], [['images', 'prompt.md', 'schema.json'], ['01-opening.png', '02-after-action.png'], null]);
+});
+
+test('an agy run that ends unsuccessfully or with a denied tool and no reply is not a verdict', async (t) => {
+  await stubAgy(t, { status: 'ERROR', error: { message: 'authentication required' } });
+  await assert.rejects(askImages({ host: 'agy', images, prompt: 'q', schema }), /agy run ended ERROR: authentication required/);
+});
+
+test('an agy reply with a denied tool and no text is rejected', async (t) => {
+  await stubAgy(t, { status: 'SUCCESS', response: '', denied_actions: [{ action: 'command' }] });
+  await assert.rejects(askImages({ host: 'agy', images, prompt: 'q', schema }), /agy returned an empty reply/);
+});
+
+test('agy plays an arena turn from an empty folder, never the project it was started in', async (t) => {
+  const calls = await stubAgy(t, { status: 'SUCCESS', response: '```json\n"depart"\n```' });
+  const policy = await openPolicy('agy', { env: { manifest: {} } });
+  assert.equal(await policy.act({ legal: [{ id: 'depart' }] }), 'depart');
+  const [call] = await calls();
+  assert.match(call.args[1], /"legal":\[\{"id":"depart"\}\][\s\S]*do not use tools\.$/);
+  assert.deepEqual(call.args.slice(2), ['--output-format', 'json', '--mode', 'plan', '--disable-slash-commands']);
+  assert.deepEqual(call.entries, []);
+  assert.notEqual(call.cwd, process.cwd());
 });

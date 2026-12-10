@@ -235,7 +235,7 @@ Write one intent sentence for each of the five fields under `ga.json.firstlook.<
 They are `about`, `goal`, `firstAction`, `confirmed` and `nextAction`. For example, `"goal": "Get every
 cargo boat through the lock before dusk."` Existing phrase arrays remain valid.
 A deterministic match passes immediately. With `--firstlook-provider <host>`, an
-unmatched answer goes to the selected `codex`, `claude`, `gemini` or `command:<argv>` host for a
+unmatched answer goes to the selected `codex`, `claude`, `gemini`, `agy` or `command:<argv>` host for a
 structured semantic verdict with a reason. The host must reject a planted wrong
 answer before its verdicts count.
 

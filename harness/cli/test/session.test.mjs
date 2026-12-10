@@ -239,7 +239,7 @@ function stubHostBins(t) {
   writeFileSync(path.join(dir, 'stub.cjs'), `require('fs').writeFileSync(process.env.GA_STUB_OUT, JSON.stringify({
     cwd: process.cwd(), args: process.argv.slice(2), key: process.env.DEEPSEEK_API_KEY ?? process.env.GEMINI_API_KEY ?? null,
     proxy: process.env.HTTPS_PROXY ?? null, mode: process.env.DSH_PERMISSION_MODE ?? null, leak: process.env.GA_TEST_UNRELATED_HOST_ENV ?? null }));`);
-  for (const bin of ['gemini', 'dsh']) {
+  for (const bin of ['gemini', 'agy', 'dsh']) {
     writeFileSync(path.join(dir, bin), `#!/bin/sh\nGA_STUB_OUT=${sh(path.join(dir, bin + '.json'))} exec ${sh(process.execPath)} ${sh(path.join(dir, 'stub.cjs'))} "$@"\n`, { mode: 0o755 });
   }
   const saved = Object.fromEntries(['PATH', 'GEMINI_API_KEY', 'DEEPSEEK_API_KEY', 'HTTPS_PROXY', 'GA_TEST_UNRELATED_HOST_ENV', 'GA_DSH_PROVIDER']
@@ -290,4 +290,25 @@ test('deepseek review sessions boot the headless profile with full access and pi
   assert.deepEqual([run.args, run.key, run.mode, run.leak], [[...cmd.args, prompt], 'test-deepseek', 'danger-full-access', null]);
   const unpinned = sessionCommand('deepseek', cwd, promptFile, path.join(cwd, 'last.md'), cwd, 'blind');
   assert.deepEqual(unpinned.args, ['--profile', 'headless']);
+});
+
+test('agy review sessions approve their own tools, add the shared folders and take the prompt after -p', async (t) => {
+  const seen = stubHostBins(t);
+  const cwd = mkdtempSync(path.join(os.tmpdir(), 'ga agy session '));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const promptFile = path.join(cwd, 'review.prompt.md');
+  const prompt = 'Play it and write "verdict.json".\n';
+  writeFileSync(promptFile, prompt);
+  const repo = path.join(cwd, 'repo');
+  const cmd = sessionCommand('agy', cwd, promptFile, path.join(cwd, 'last.md'), repo, 'review', 'gemini-test-high');
+  assert.equal(cmd.bin, 'agy');
+  assert.equal(cmd.args[0], '--dangerously-skip-permissions');
+  const added = cmd.args.flatMap((arg, index) => cmd.args[index - 1] === '--add-dir' ? [arg] : []);
+  assert.ok(added.includes(path.join(repo, 'harness/skills')) && added.includes(path.join(repo, 'harness/cli', 'lib')));
+  assert.deepEqual(cmd.args.slice(-3), ['--model', 'gemini-test-high', '-p']);
+  assert.equal(await runSession({ promptFile, cmd }), 0);
+  const run = seen('agy');
+  assert.deepEqual([run.cwd, run.args.at(-1), run.proxy, run.leak], [realpathSync(cwd), prompt, 'http://127.0.0.1:9', null]);
+  const blind = sessionCommand('agy', cwd, promptFile, path.join(cwd, 'last.md'), repo, 'blind');
+  assert.ok(!blind.args.includes(path.join(repo, 'harness/skills')));
 });

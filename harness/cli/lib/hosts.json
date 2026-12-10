@@ -55,6 +55,18 @@
       "model": true
     },
     {
+      "id": "agy",
+      "name": "Antigravity CLI",
+      "skills": ".agents/skills",
+      "instructions": "AGENTS.md",
+      "cli": [
+        "agy"
+      ],
+      "loginNote": "Sign in by running agy once; headless runs reuse that sign-in.",
+      "review": true,
+      "model": true
+    },
+    {
       "id": "cursor",
       "name": "Cursor",
       "skills": ".agents/skills",

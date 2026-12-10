@@ -20,7 +20,7 @@ export const WORKBUDDY_ENV = findHost('workbuddy').cliEnv;
 /** Hosts that can run a full review session. `command` runs GA_AGENT_COMMAND with the prompt as its last argument. */
 export const SESSION_HOSTS = Object.freeze([...REVIEW_HOSTS, 'command', 'manual']);
 /** Agent hosts with an adapter in sessionCommand below. */
-export const SESSION_ADAPTERS = Object.freeze(['codex', 'claude', 'workbuddy', 'gemini', 'deepseek']);
+export const SESSION_ADAPTERS = Object.freeze(['codex', 'claude', 'workbuddy', 'gemini', 'agy', 'deepseek']);
 
 export function requireTrustedSessionPackage(args) {
   if (args.run && args['trusted-package'] !== true) {
@@ -100,6 +100,15 @@ export function sessionCommand(host, cwd, promptFile, outFile, repo, kind, model
     if (model) args.push('-m', model);
     args.push('-p');
     return withShell('gemini', args, cwd, env);
+  } else if (host === 'agy') {
+    const dirs = [...browserDirectories(), path.join(repo, 'harness/cli', 'lib')];
+    if (studio) dirs.push(readRoot);
+    if (kind !== 'blind') dirs.push(path.join(repo, 'harness/skills'), path.join(repo, 'harness/cli'));
+    // Headless mode soft-denies any tool it cannot ask about, so the session approves its own tools; `-p` takes the prompt last.
+    args = ['--dangerously-skip-permissions', ...dirs.flatMap((dir) => ['--add-dir', dir])];
+    if (model) args.push('--model', model);
+    args.push('-p');
+    return withShell('agy', args, cwd, env);
   } else if (host === 'deepseek') {
     // The headless profile cannot ask for approval; full access lets it start the server and browser.
     env = { DSH_PERMISSION_MODE: 'danger-full-access' };
