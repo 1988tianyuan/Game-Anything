@@ -20,7 +20,7 @@
 
 [![在 GameHub 直接玩](https://img.shields.io/badge/%E5%9C%A8%20GameHub-%E7%9B%B4%E6%8E%A5%E7%8E%A9-D97706?style=flat&logo=googlechrome&logoColor=white)][gamehub] [![做一款自己的](https://img.shields.io/badge/%E5%81%9A%E4%B8%80%E6%AC%BE-%E8%87%AA%E5%B7%B1%E7%9A%84-57534E?style=flat&logo=gnubash&logoColor=white)](#做一款自己的游戏) [![微信群](https://img.shields.io/badge/WeChat-%E5%BE%AE%E4%BF%A1%E7%BE%A4-07C160?style=flat&logo=wechat&logoColor=white)](#微信群)
 
-[玩着学](#玩着学) · [自己做游戏](#做一款自己的游戏) · [逛逛 GameHub](#gamehub做一款游戏提一个-pr分享给所有人) · [快速上手](#快速上手) · [AI 练习场](#ai-练习场)
+[学知识的人从这里开始](LEARNER.md) · [玩着学](#玩着学) · [自己做游戏](#做一款自己的游戏) · [逛逛 GameHub](#gamehub做一款游戏提一个-pr分享给所有人) · [快速上手](#快速上手) · [AI 练习场](#ai-练习场)
 
 </div>
 
