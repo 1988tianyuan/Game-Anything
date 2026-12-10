@@ -57,8 +57,9 @@ Each host is one entry in [hosts.json](../harness/cli/lib/hosts.json): the works
 reads, its instructions file, its CLI commands, and whether it supports automated review and model
 calls. Every instructions file imports the shared
 [instructions.md](instructions.md), which the installer writes as `AGENTS.md`. A new skill folder in
-`hosts.json` is installed automatically. A new review or model host also needs an adapter in
-`harness/cli/lib/session.mjs` or `harness/cli/lib/review-host.mjs`.
+`hosts.json` is installed automatically. A new review host also needs an adapter in
+`harness/cli/lib/session.mjs`; a new model host needs one in `harness/cli/lib/review-host.mjs` for
+screenshots and in `harness/cli/lib/arena.mjs` for text turns.
 
 After an edit, run `node scripts/sync-hosts.mjs`. It regenerates the host tables on this page and in
 both READMEs. `node scripts/sync-hosts.mjs --check` reports drift and runs in the tests.

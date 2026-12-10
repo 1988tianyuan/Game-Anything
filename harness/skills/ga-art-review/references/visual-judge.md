@@ -62,7 +62,7 @@ to visible features.
 Run `ga judge <dir>` for a game with a plan in `qa/visual-judge.json`.
 
 The human board is the default. After confirming the brief and screenshots may be shared
-with the provider, pass `--judge-host codex`, `--judge-host claude`, or a quoted
+with the provider, pass `--judge-host codex`, `claude`, `gemini` or `agy`, or a quoted
 `--judge-host "command:<argv>"` for another model host. [Review hosts](../../../../integrations/HOSTS.md#model-hosts)
 Name the vision model with `--judge-model <id>`. The module makes a fresh call for each order,
 sends the two still images directly, and checks the effective model in the
