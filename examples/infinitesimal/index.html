@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公差车间 · 你的一阶近似把差值吃掉了吗</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23d9a441'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="bar">
+    <div class="brand">公差车间</div>
+    <div class="budget" id="budget"></div>
+    <div class="pass" id="pass">合格 0 / 3</div>
+  </header>
+
+  <main>
+    <section class="bench">
+      <canvas id="cv" width="900" height="420"></canvas>
+      <div class="drawing" id="drawing">
+        <div class="dw-row"><span class="k">零件</span><span class="v" id="dwName"></span></div>
+        <div class="dw-row"><span class="k">尺寸式</span><span class="v ex" id="dwExpr"></span></div>
+        <div class="dw-row"><span class="k">工作点</span><span class="v" id="dwX"></span></div>
+        <div class="dw-row hi"><span class="k">公差</span><span class="v" id="dwTol"></span></div>
+      </div>
+    </section>
+
+    <aside class="console">
+      <div class="sec">
+        <div class="sec-t">用几阶展开来算这个尺寸</div>
+        <div class="orders" id="orders"></div>
+        <div class="sec-h">阶数越高，算得越久。这一班只有 14 个工时，花完就得重开。</div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-t">你算出来的尺寸</div>
+        <div class="est" id="est">—</div>
+        <button class="test" id="test" disabled>检验</button>
+      </div>
+
+      <div class="result" id="result"></div>
+    </aside>
+  </main>
+
+</div>
+<div class="ending" id="ending" hidden></div>
+<script src="game.js"></script>
+</body>
+</html>
