@@ -111,6 +111,19 @@
       return left === right;
     });
   }
+  // The brass balance's beam angle in radians (+ = right pan down), shown from the mass difference.
+  // Mass alone can nearly match on a wrong recipe (ethane at 1,1,1,1: 62.068 g vs 62.024 g), so the
+  // beam is level only when every element balances and otherwise tips at least MIN toward the heavier pan.
+  function beamTilt(S) {
+    if (balanced(S)) return 0;
+    const MIN = 0.06, MAX = 0.32, rx = RX[cur(S).rx];
+    let diff = 0, total = 0;
+    species(rx).forEach((f, i) => {
+      const m = S.coef[i] * Object.entries(F[f]).reduce((s, [e, n]) => s + n * MASS[e], 0);
+      diff += i < rx.in.length ? -m : m; total += m;
+    });
+    return (Math.sign(diff) || 1) * Math.min(MAX, Math.max(MIN, Math.abs(diff / Math.max(1, total)) * 1.6));
+  }
   // Theoretical and actual product (mol) of firing now with the current dials and flask.
   function yieldNow(S) {
     const o = cur(S), rx = RX[o.rx];
@@ -282,6 +295,6 @@
     },
   };
   // View helpers (read-only).
-  R.data = { EL, MASS, F, PRICE, RX, BEATS, MAXC, species, plan, balanced, yieldNow, cur, distance };
+  R.data = { EL, MASS, F, PRICE, RX, BEATS, MAXC, species, plan, balanced, beamTilt, yieldNow, cur, distance };
   window.GAME_RULES = R;
 })();

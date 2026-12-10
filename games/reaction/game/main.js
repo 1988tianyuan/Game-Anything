@@ -322,19 +322,19 @@
 
   function tallies(S) {
     const o = D.cur(S), rx = D.RX[o.rx], sp = D.species(rx);
-    const left = {}, right = {}; let mL = 0, mR = 0;
+    const left = {}, right = {};
     sp.forEach((f, i) => {
       for (const [e, n] of Object.entries(D.F[f])) {
         const k = n * S.coef[i];
-        if (i < rx.in.length) { left[e] = (left[e] || 0) + k; mL += k * D.MASS[e]; } else { right[e] = (right[e] || 0) + k; mR += k * D.MASS[e]; }
+        if (i < rx.in.length) left[e] = (left[e] || 0) + k; else right[e] = (right[e] || 0) + k;
       }
     });
     const els = D.EL.filter((e) => left[e] || right[e]);
-    return { left, right, mL, mR, els };
+    return { left, right, els };
   }
   function drawScale(S, now) {
-    const sc = L.scale, { left, right, mL, mR, els } = tallies(S);
-    const tilt = Math.max(-0.32, Math.min(0.32, ((mR - mL) / Math.max(1, mL + mR)) * 1.6));
+    const sc = L.scale, { left, right, els } = tallies(S);
+    const tilt = D.beamTilt(S);
     const ang = ease('beam', tilt, 0.08) + (reduced() ? 0 : Math.sin(now / 700) * 0.006);
     const st = drawImg('scale-stand', sc.x, sc.base, sc.h);
     if (!st) return;
