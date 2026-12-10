@@ -892,6 +892,7 @@
   $('lang').textContent = t('lang');
   $('lang').setAttribute('aria-label', t('lang.label'));
   $('lang').addEventListener('click', () => {
+    try { sessionStorage.setItem('orbit.switch', JSON.stringify(K.api.snapshot())); } catch { /* storage off: the switch starts a new run */ }
     const q = new URLSearchParams(location.search);
     q.set('lang', LANG === 'zh-CN' ? 'en' : 'zh-CN');
     q.set('seed', String(K.S.seed));
@@ -914,6 +915,10 @@
 
   addEventListener('resize', () => { resize(); camera(K.S, true); });
   K.api.reset(Number(params.get('seed')) || 1);
+  try {
+    const resume = sessionStorage.getItem('orbit.switch');
+    if (resume) { sessionStorage.removeItem('orbit.switch'); K.api.restore(JSON.parse(resume)); }
+  } catch { /* storage blocked */ }
   window.__GA__ = K.api;
   resize();
   camera(K.S, true);
