@@ -1,9 +1,10 @@
 // Host-owned controller for one policy seat in a turn-based environment.
 import { askModel, openPolicy } from '../../../cli/lib/arena.mjs';
 import { stateHash } from '../../../cli/lib/env.mjs';
+import { MODEL_HOSTS } from '../../../cli/lib/hosts.mjs';
 
 export async function openSeatPolicy(spec, { dir, env, allowModel = false, timeoutMs = 5000 } = {}) {
-  if (spec === 'codex' || spec === 'claude') {
+  if (MODEL_HOSTS.includes(spec)) {
     if (!allowModel) throw new Error('Pass allowModel to enable a model CLI');
     return {
       act(input) {
@@ -17,7 +18,7 @@ export async function openSeatPolicy(spec, { dir, env, allowModel = false, timeo
   }
   // Arena accepts additional provider aliases. Keep this entry point closed to them.
   if (spec.endsWith('.prompt.json') || /^llm(?:\+provider)?:/.test(spec)) {
-    throw new Error('Select `codex` or `claude` explicitly to enable the model CLI');
+    throw new Error(`Select a model host (${MODEL_HOSTS.join(', ')}) explicitly to enable the model CLI`);
   }
   if (spec === 'informed' && !env.manifest.baselines?.informed) {
     throw new Error('Live informed policy requires a declared baseline file');

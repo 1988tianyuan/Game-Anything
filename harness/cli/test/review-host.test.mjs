@@ -34,8 +34,8 @@ test('a failing command and an unconfigured or unknown host are reported plainly
   await assert.rejects(askImages({ host: 'command', images, prompt: 'q', schema }), /GA_REVIEW_COMMAND failed/);
   delete process.env.GA_REVIEW_COMMAND;
   assert.deepEqual(describeImageHost('command'), { ok: false, why: 'set GA_HOST_ADAPTER or GA_REVIEW_COMMAND' });
-  assert.match(describeImageHost('gemini').why, /unknown review host/);
-  assert.deepEqual(IMAGE_HOSTS, ['codex', 'claude', 'command']);
+  assert.match(describeImageHost('nanobot').why, /unknown review host/);
+  assert.deepEqual(IMAGE_HOSTS, ['codex', 'claude', 'gemini', 'command']);
 });
 
 test('one command adapter serves an arena policy and an isolated image review', async (t) => {
@@ -84,4 +84,52 @@ test('one command adapter serves an arena policy and an isolated image review', 
   await assert.rejects(readFile(path.join(reviewDir, 'prompt.md')), { code: 'ENOENT' });
   await writeFile(config, JSON.stringify({ version: 1, command: 'invalid string' }));
   await assert.rejects(askImages(review), /command argv array/);
+});
+
+// A stub `gemini` on PATH: it checks the headless flags, that every `@image` it is given exists,
+// and prints the CLI's `-o json` envelope. CI never calls the real CLI.
+async function stubGemini(t, reply) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ga gemini stub '));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const log = path.join(dir, 'calls.jsonl');
+  const sh = (value) => `'${value.replaceAll("'", `'\\''`)}'`;
+  await writeFile(path.join(dir, 'gemini'), `#!/bin/sh\nexec ${sh(process.execPath)} ${sh(path.join(dir, 'stub.mjs'))} "$@"\n`, { mode: 0o755 });
+  await writeFile(path.join(dir, 'stub.mjs'), `
+    import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+    const input = readFileSync(0, 'utf8');
+    const refs = [...input.matchAll(/@(\\S+)/g)].map((match) => match[1]);
+    appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), input, refs,
+      present: refs.every((ref) => existsSync(ref)), leak: process.env.GA_TEST_UNRELATED_HOST_ENV ?? null }) + '\\n');
+    process.stdout.write(JSON.stringify(${JSON.stringify(reply)}));
+  `);
+  withEnv(t, 'PATH', dir + path.delimiter + process.env.PATH);
+  withEnv(t, 'GA_TEST_UNRELATED_HOST_ENV', 'not-for-gemini');
+  return async () => (await readFile(log, 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+}
+
+test('gemini judges images inlined by @path in headless plan mode and reports the model that answered', async (t) => {
+  const calls = await stubGemini(t, { session_id: 's', response: '```json\n{"about":"ok","count":2}\n```',
+    stats: { models: { 'gemini-pro-test': {}, 'gemini-flash-lite-router': {} } } });
+  const { answer, model } = await askImages({ host: 'gemini', model: 'gemini-pro-test', images, prompt: 'Which game is this?', schema });
+  assert.deepEqual([answer, model], [{ about: 'ok', count: 2 }, 'gemini-pro-test']);
+  const [call] = await calls();
+  assert.deepEqual(call.args, ['-p', '', '-o', 'json', '--approval-mode', 'plan', '--skip-trust', '-m', 'gemini-pro-test']);
+  assert.deepEqual(call.refs, ['images/01-opening.png', 'images/02-after-action.png']);
+  assert.equal(call.present, true);
+  assert.ok(call.input.startsWith('Which game is this?'));
+  assert.equal(call.leak, null);
+});
+
+test('a gemini error envelope or a model that did not answer is not accepted as a verdict', async (t) => {
+  await stubGemini(t, { error: { type: 'AuthError', message: 'sign in' } });
+  await assert.rejects(askImages({ host: 'gemini', images, prompt: 'q', schema }), /no structured answer \(gemini returned no answer: sign in\)/);
+});
+
+test('gemini plays an arena turn as a model host', async (t) => {
+  const calls = await stubGemini(t, { response: '"depart"', stats: { models: { 'gemini-test': {} } } });
+  const policy = await openPolicy('gemini', { env: { manifest: {} } });
+  assert.equal(await policy.act({ legal: [{ id: 'depart' }] }), 'depart');
+  const [call] = await calls();
+  assert.deepEqual(call.args, ['-p', '', '-o', 'json', '--approval-mode', 'plan', '--skip-trust']);
+  assert.match(call.input, /"legal":\[\{"id":"depart"\}\]/);
 });

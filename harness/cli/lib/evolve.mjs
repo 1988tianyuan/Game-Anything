@@ -78,7 +78,7 @@ function revisionPrompt({ generation, capabilities, incumbent, training }) {
   }
   return [
     'Write a new Game-Anything policy from the supplied training evidence.',
-    'Use only the supplied evidence. Prefer Python. Return only JSON: {"language":"py" or "js","source":"..."} or {"language":"prompt","prompt":"...","memory":"...","host":"codex", "claude" or "command:<argv>"}.',
+    'Use only the supplied evidence. Prefer Python. Return only JSON: {"language":"py" or "js","source":"..."} or {"language":"prompt","prompt":"...","memory":"...","host":"codex", "claude", "gemini" or "command:<argv>"}.',
     'The .py JSONL process reads each request from stdin and writes one JSON response to stdout: null for reset and an action for act.',
     'JS uses ES module syntax: export function act({observation,legal}) and optionally export function reset(policySeed).',
     'The action is a JSON id string or {"id":"…","params":{…}}. Training examples show sampled steps from the incumbent seat; legalIds alone means that frame was shortened.',

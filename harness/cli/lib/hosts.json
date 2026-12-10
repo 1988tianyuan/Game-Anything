@@ -50,8 +50,9 @@
       "cli": [
         "gemini"
       ],
-      "review": false,
-      "model": false
+      "loginNote": "Sign in by running gemini once, or set GEMINI_API_KEY for unattended runs.",
+      "review": true,
+      "model": true
     },
     {
       "id": "cursor",
@@ -77,6 +78,19 @@
         "opencode"
       ],
       "review": false,
+      "model": false
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek Harness",
+      "skills": ".agents/skills",
+      "instructions": "AGENTS.md",
+      "cli": [
+        "dsh"
+      ],
+      "installHint": "the dsh CLI (npm install -g @deepseek-ai/dsh)",
+      "loginNote": "Set DEEPSEEK_API_KEY before running reviews.",
+      "review": true,
       "model": false
     },
     {

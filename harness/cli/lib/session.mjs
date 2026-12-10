@@ -12,7 +12,7 @@ import { readTeamPlan, studioRoleReview } from './team.mjs';
 import { importBlindPack, packageBytes, packageJSON, playableIdentity } from './blind.mjs';
 import { verificationDigest } from './registry.mjs';
 import { visualEvidenceProblems } from './art.mjs';
-import { adapterEnvironment, isCommandHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
+import { adapterEnvironment, AUTH, isCommandHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
 import { findHost, hostCommands, REVIEW_HOSTS } from './hosts.mjs';
 
 export const WORKBUDDY_BIN = hostCommands(findHost('workbuddy'))[0];
@@ -20,7 +20,7 @@ export const WORKBUDDY_ENV = findHost('workbuddy').cliEnv;
 /** Hosts that can run a full review session. `command` runs GA_AGENT_COMMAND with the prompt as its last argument. */
 export const SESSION_HOSTS = Object.freeze([...REVIEW_HOSTS, 'command', 'manual']);
 /** Agent hosts with an adapter in sessionCommand below. */
-export const SESSION_ADAPTERS = Object.freeze(['codex', 'claude', 'workbuddy']);
+export const SESSION_ADAPTERS = Object.freeze(['codex', 'claude', 'workbuddy', 'gemini', 'deepseek']);
 
 export function requireTrustedSessionPackage(args) {
   if (args.run && args['trusted-package'] !== true) {
@@ -91,6 +91,25 @@ export function sessionCommand(host, cwd, promptFile, outFile, repo, kind, model
       env = WORKBUDDY_ENV;
       args.push('--no-session-persistence', '--permission-mode', 'acceptEdits');
     }
+  } else if (host === 'gemini') {
+    const dirs = [...browserDirectories(), path.join(repo, 'harness/cli', 'lib')];
+    if (studio) dirs.push(readRoot);
+    if (kind !== 'blind') dirs.push(path.join(repo, 'harness/skills'), path.join(repo, 'harness/cli'));
+    // Headless mode cannot ask for approval, so the session may run its tools; `-p` takes the prompt last.
+    args = ['--approval-mode', 'yolo', '--skip-trust', '--include-directories', dirs.join(',')];
+    if (model) args.push('-m', model);
+    args.push('-p');
+    return withShell('gemini', args, cwd, env);
+  } else if (host === 'deepseek') {
+    // The headless profile cannot ask for approval; full access lets it start the server and browser.
+    env = { DSH_PERMISSION_MODE: 'danger-full-access' };
+    args = ['--profile', 'headless'];
+    if (model) {
+      const patch = path.join(path.dirname(promptFile), 'dsh-model.yml');
+      writeFileSync(patch, `- id: agent-default-model\n  config:\n    provider: ${process.env.GA_DSH_PROVIDER?.trim() || 'deepseek-official'}\n    model: ${JSON.stringify(model)}\n`);
+      args.push('--patch', patch);
+    }
+    return withShell('dsh', args, cwd, env);
   } else if (isCommandHost(host)) {
     const adapter = modelHostAdapter(host);
     const env = adapterEnvironment(adapter, kind, { GA_REVIEW_CWD: cwd, GA_REVIEW_PROMPT: promptFile,
@@ -111,14 +130,18 @@ export function sessionCommand(host, cwd, promptFile, outFile, repo, kind, model
     return null;
   }
   args.push('--');
-  const command = [...Object.entries(env).map(([key, value]) => key + '=' + shellQuote(value)),
-    shellQuote(bin), ...args.map(shellQuote), `"$(cat ${shellQuote(promptFile)})"`];
-  return { bin, args, cwd, env, shell: `cd ${shellQuote(cwd)} && ${command.join(' ')}` };
+  return withShell(bin, args, cwd, env);
+
+  // The printed command passes the prompt file's text as the last argument, as runSession does.
+  function withShell(bin, args, cwd, env) {
+    const command = [...Object.entries(env).map(([key, value]) => key + '=' + shellQuote(value)),
+      shellQuote(bin), ...args.map(shellQuote), `"$(cat ${shellQuote(promptFile)})"`];
+    return { bin, args, cwd, env, shell: `cd ${shellQuote(cwd)} && ${command.join(' ')}` };
+  }
 }
 
 function hostEnvironment(host, overrides) {
-  const auth = host === 'claude' ? ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR']
-    : host === 'codex' ? ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_HOME'] : [];
+  const auth = AUTH[host === 'dsh' ? 'deepseek' : host] ?? [];
   // The person's own agent command keeps its own credentials and GA_AGENT_* settings.
   const own = host === '/bin/sh' ? (key) => /^GA_AGENT_|_API_KEY$|_AUTH_TOKEN$|_CONFIG_DIR$/.test(key) : () => false;
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>

@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, seededRandom, stateHash } from './env.mjs';
 import { randomMove } from '../../agent-api/baselines/policy.mjs';
-import { adapterEnvironment, isCommandHost, isModelHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
+import { adapterEnvironment, geminiArgs, geminiReply, isCommandHost, isModelHost, modelAttempt, modelHostAdapter } from './review-host.mjs';
 import { UsageError } from './runtime.mjs';
 
 const requireThat = (condition, message) => { if (!condition) throw new Error(message); };
@@ -158,7 +158,7 @@ function childPolicy(command, args, cwd) {
 export async function askModel(host, prompt, {
   cwd = process.cwd(), timeout = DEFAULT_MODEL_TIMEOUT, context,
 } = {}) {
-  requireThat(isModelHost(host), 'Expected `codex`, `claude` or `command:<argv>`');
+  requireThat(isModelHost(host), 'Expected a model host (`codex`, `claude`, `gemini`) or `command:<argv>`');
   const adapter = modelHostAdapter(host, cwd);
   requireThat(host !== 'command' || adapter, 'Set GA_HOST_ADAPTER for the command provider');
   validateModelTimeout(timeout);
@@ -167,7 +167,7 @@ export async function askModel(host, prompt, {
     `Model prompt is ${bytesIn} bytes, exceeding the ${MODEL_PROMPT_LIMIT}-byte limit`);
   const args = host === 'codex'
     ? ['exec', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-']
-    : adapter?.args ?? ['-p', '--tools', ''];
+    : host === 'gemini' ? geminiArgs() : adapter?.args ?? ['-p', '--tools', ''];
   const env = adapter ? adapterEnvironment(adapter, 'policy') : undefined;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const start = performance.now();
@@ -176,7 +176,7 @@ export async function askModel(host, prompt, {
     if (result.outcome === 'ok') {
       const raw = stdout.trim();
       const fenced = raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/);
-      try { response = JSON.parse(!adapter && fenced ? fenced[1] : raw); }
+      try { response = JSON.parse(host === 'gemini' ? geminiReply(raw).text : !adapter && fenced ? fenced[1] : raw); }
       catch { result.outcome = 'invalid_json'; }
     }
     const retry = attempt === 1 && ['timeout', 'exit_error', 'stdin_error', 'invalid_json'].includes(result.outcome);

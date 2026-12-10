@@ -84,7 +84,7 @@ test('session --run explains explicit package trust before executing the selecte
 
   const trustedManual = ga(['session', 'review', root, '--host', 'manual', '--run', '--trusted-package'], env);
   assert.notEqual(trustedManual.status, 0);
-  assert.match(trustedManual.stderr, /--run requires --host codex, claude, workbuddy or command/);
+  assert.match(trustedManual.stderr, /--run requires --host codex, claude, workbuddy, gemini, deepseek or command/);
   assert.equal(existsSync(marker), false);
 
   const trustedStudio = ga([...studio, '--trusted-package'], env);

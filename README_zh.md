@@ -232,7 +232,7 @@ node harness/cli/ga.mjs --help
 
 ### 装进你的工作区
 
-在仓库根目录运行安装脚本。装一次，Codex、Claude Code、WorkBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot 和 nanobot 都能用。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
+在仓库根目录运行安装脚本。装一次，Codex、Claude Code、WorkBuddy、Gemini CLI、Cursor、OpenCode、DeepSeek Harness、GitHub Copilot 和 nanobot 都能用。要装进已有工作区，把 `$(mktemp -d)` 换成工作区路径。
 
 ```sh
 workspace=$(mktemp -d)
@@ -246,9 +246,10 @@ cd "$workspace"
 | Codex | ✓ | ✓ |
 | Claude Code | ✓ | ✓ |
 | WorkBuddy | ✓ | — |
-| Gemini CLI | — | — |
+| Gemini CLI | ✓ | ✓ |
 | Cursor | — | — |
 | OpenCode | — | — |
+| DeepSeek Harness | ✓ | — |
 | GitHub Copilot | — | — |
 | nanobot | — | — |
 <!-- /hosts:readme -->
@@ -464,7 +465,7 @@ with GymEnv(command=["npx", "--no-install", "ga", "env", "first-game"]) as env:
 <details>
 <summary>工具和编程助手</summary>
 
-Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Cursor、OpenCode、GitHub Copilot、nanobot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
+Codex、Claude Code、WorkBuddy、CodeBuddy、Gemini CLI、Cursor、OpenCode、DeepSeek Harness、GitHub Copilot、nanobot、Blender、Node.js、npm、npx、Python、Gitleaks、Docker、GitHub、GitHub Actions、Playwright、Chromium、Chrome、Firefox、WebKit、Safari、FFmpeg、Sharp、Pillow、NumPy、glTF Transform
 
 </details>
 

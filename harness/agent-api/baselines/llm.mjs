@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { MODEL_HOSTS } from '../../cli/lib/hosts.mjs';
 
 export async function openLlmPolicy(file, { allowProvider = false, askModel }) {
   const dir = path.dirname(path.resolve(file));
@@ -26,9 +27,9 @@ export async function openLlmPolicy(file, { allowProvider = false, askModel }) {
     };
   }
 
-  if (!['codex', 'claude'].includes(config.host) || config.recordingFile !== undefined
+  if (!MODEL_HOSTS.includes(config.host) || config.recordingFile !== undefined
     || typeof config.promptFile !== 'string' || typeof config.memoryFile !== 'string') {
-    throw new Error('Live LLM policy needs a host ID (`codex` or `claude`), promptFile and memoryFile');
+    throw new Error(`Live LLM policy needs a host ID (${MODEL_HOSTS.map((id) => `\`${id}\``).join(', ')}), promptFile and memoryFile`);
   }
   const [prompt, memory] = await Promise.all([relativeFile(config.promptFile), relativeFile(config.memoryFile)]);
   return {

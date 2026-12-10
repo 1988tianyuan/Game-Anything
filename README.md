@@ -232,7 +232,7 @@ From this checkout, substitute `node harness/cli/ga.mjs` for `ga` to use the CLI
 
 ### Install into Your Coding Workspace
 
-From the checkout root, run the installer. One install works in Codex, Claude Code, WorkBuddy, Gemini CLI, Cursor, OpenCode, GitHub Copilot and nanobot. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
+From the checkout root, run the installer. One install works in Codex, Claude Code, WorkBuddy, Gemini CLI, Cursor, OpenCode, DeepSeek Harness, GitHub Copilot and nanobot. To reuse a workspace, set `workspace` to its path in place of `$(mktemp -d)`.
 
 ```sh
 workspace=$(mktemp -d)
@@ -246,9 +246,10 @@ cd "$workspace"
 | Codex | ✓ | ✓ |
 | Claude Code | ✓ | ✓ |
 | WorkBuddy | ✓ | — |
-| Gemini CLI | — | — |
+| Gemini CLI | ✓ | ✓ |
 | Cursor | — | — |
 | OpenCode | — | — |
+| DeepSeek Harness | ✓ | — |
 | GitHub Copilot | — | — |
 | nanobot | — | — |
 <!-- /hosts:readme -->
@@ -464,7 +465,7 @@ Here are the tools, components and sources credited in the project. See [Third-p
 <details>
 <summary>Tools and hosts</summary>
 
-Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Cursor · OpenCode · GitHub Copilot · nanobot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
+Codex · Claude Code · WorkBuddy · CodeBuddy · Gemini CLI · Cursor · OpenCode · DeepSeek Harness · GitHub Copilot · nanobot · Blender · Node.js · npm · npx · Python · Gitleaks · Docker · GitHub · GitHub Actions · Playwright · Chromium · Chrome · Firefox · WebKit · Safari · FFmpeg · Sharp · Pillow · NumPy · glTF Transform
 
 </details>
 

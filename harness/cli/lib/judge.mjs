@@ -79,7 +79,7 @@ function sameModel(left, right) {
 function reviewerSettings(plan, options) {
   const host = options.host ?? 'human';
   const model = host === 'human' ? undefined : options.model;
-  assert(host === 'human' || isModelHost(host), 'Choose a judge host: human, `codex`, `claude` or `command:<argv>`');
+  assert(host === 'human' || isModelHost(host), 'Choose a judge host: human, `codex`, `claude`, `gemini` or `command:<argv>`');
   assert(host !== 'human' || options.model === undefined, 'human judge takes no model');
   assert(host === 'human' || (nonempty(model) && /^[a-z0-9][a-z0-9._:/-]*$/i.test(model)), 'judge model must be named');
   assert(host === 'human' || nonempty(plan.builderModel), 'record the actual builder model before choosing a model judge');

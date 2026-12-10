@@ -11,9 +11,14 @@ export const IMAGE_HOSTS = Object.freeze([...MODEL_HOSTS, 'command']);
 
 const MODEL_OUTPUT_LIMIT = 4 * 1024 * 1024;
 const BASE_ENV = /^(?:PATH|HOME|USER|LOGNAME|SHELL|LANG|LANGUAGE|LC_[A-Z_]+|TERM|TMPDIR|TMP|TEMP|SYSTEMROOT|PATHEXT)$/i;
-const AUTH = {
+const PROXY = ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'all_proxy', 'no_proxy'];
+/** Credentials and settings each host CLI may read from the environment; nothing else is passed on. */
+export const AUTH = {
   codex: ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_HOME'],
   claude: ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'],
+  gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_GENAI_USE_VERTEXAI',
+    'GOOGLE_APPLICATION_CREDENTIALS', 'GEMINI_CLI_HOME', ...PROXY],
+  deepseek: ['DEEPSEEK_API_KEY', 'DSH_HOME', ...PROXY],
   command: [],
 };
 
@@ -187,6 +192,7 @@ export async function askImages({ host, model, images, prompt, schema, timeout =
     writeFileSync(path.join(dir, 'schema.json'), JSON.stringify(schema));
     if (host === 'codex') return { answer: await codex(dir, files, fullPrompt, model, timeout, schema), model };
     if (host === 'claude') return await claude(dir, images, fullPrompt, model, timeout, schema);
+    if (host === 'gemini') return await gemini(dir, files, fullPrompt, model, timeout, schema);
     return { answer: await command(host, dir, fullPrompt, model, timeout, schema), model };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -224,6 +230,36 @@ async function claude(dir, images, prompt, model, timeout, schema) {
   if (!(result?.subtype === 'success' && !result.is_error && result.structured_output)) throw new Error('Reviewer returned no structured answer');
   const models = Object.keys(result.modelUsage ?? {});
   return { answer: requiredKeys(result.structured_output, schema, 'review host'), model: models.length === 1 ? models[0] : model };
+}
+
+/** Arguments for a one-shot Gemini CLI call that reads the prompt on stdin and may not use tools. */
+export function geminiArgs(model) {
+  return ['-p', '', '-o', 'json', '--approval-mode', 'plan', '--skip-trust', ...(model ? ['-m', model] : [])];
+}
+
+/**
+ * Reads Gemini CLI's `-o json` output: the reply text and the one model that answered, if it names one.
+ *
+ * Returns:
+ *   `{ text, model }`, where model is the requested model when it answered, else the only model listed.
+ */
+export function geminiReply(stdout, requested) {
+  const { response, error, stats } = JSON.parse(stdout);
+  if (error || typeof response !== 'string') throw new Error(`gemini returned no answer${error?.message ? `: ${error.message}` : ''}`);
+  const models = Object.keys(stats?.models ?? {});
+  const text = response.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/)?.[1] ?? response.trim();
+  return { text, model: requested && models.includes(requested) ? requested : models.length === 1 ? models[0] : undefined };
+}
+
+async function gemini(dir, files, prompt, model, timeout, schema) {
+  // `@path` inlines each image into the request before the model runs, so no tool call is needed.
+  const input = `${prompt}\n\n${files.map((file, index) => `Image ${index + 1}: @${file}`).join('\n')}\n`;
+  const { error, stdout } = await run('gemini', geminiArgs(model), { cwd: dir, env: environment('gemini'), timeout, input });
+  if (error) throw new Error(error.killed ? `The model reviewer timed out after ${timeout} ms` : 'The model reviewer failed. Run `gemini` once to sign in');
+  let reply;
+  try { reply = geminiReply(stdout, model); }
+  catch (cause) { throw new Error(`Reviewer returned no structured answer (${cause.message})`); }
+  return { answer: requiredKeys(JSON.parse(reply.text), schema, 'gemini'), model: reply.model };
 }
 
 async function command(host, dir, prompt, model, timeout, schema) {

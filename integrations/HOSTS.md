@@ -35,9 +35,10 @@ visual judge, arena and evolution can call that tool as a model.
 | Codex | `.agents/skills` | `AGENTS.md` | ✓ | ✓ |
 | Claude Code | `.claude/skills` | `CLAUDE.md` | ✓ | ✓ |
 | WorkBuddy | `.codebuddy/skills` | `AGENTS.md` | ✓ | — |
-| Gemini CLI | `.agents/skills` | `GEMINI.md` | — | — |
+| Gemini CLI | `.agents/skills` | `GEMINI.md` | ✓ | ✓ |
 | Cursor | `.agents/skills` | `AGENTS.md` | — | — |
 | OpenCode | `.agents/skills` | `AGENTS.md` | — | — |
+| DeepSeek Harness | `.agents/skills` | `AGENTS.md` | ✓ | — |
 | GitHub Copilot | `.agents/skills` | `AGENTS.md` | — | — |
 | nanobot | `.agents/skills` | `AGENTS.md` | — | — |
 <!-- /hosts:support -->
@@ -76,9 +77,10 @@ command and the still. Local evidence stays in the workspace.
 | Codex | Open the folder in the app or run `codex` there. | Open the review page in the browser if connected. Show the still in chat where supported. In the CLI, give the URL and absolute PNG path. | Check for an enabled image tool, a connected browser or local Chromium, and the ability to spawn agents in this session. | Run with `--host codex --run --trusted-package`. |
 | Claude Code | Run `claude` in the folder. | Share the review URL and image path in the terminal. Open the page in a local browser and show the still if the client can render it. | Use local Chromium or a configured browser tool. Check for a configured image provider and the Agent tool before assigning work. | Run with `--host claude --run --trusted-package`. |
 | WorkBuddy | Open the local folder in the WorkBuddy desktop app. Check sign-in there. | Show the page in the desktop preview if it can reach the URL. Use the chat image preview if available, then give the URL and path. | Check which desktop tools the session exposes. Try the image, browser and delegation paths the build would use. The bundled CLI may expose different tools. | Run with `--host workbuddy --run --trusted-package` if the bundled CLI works. Otherwise open a new desktop chat and use manual review. |
-| Gemini CLI | Run `gemini` and trust the workspace. | Print the URL, revision and absolute image path. Ask the owner to open the page in their browser. | Use local Chromium or a configured browser extension. Check for an image provider and enabled subagents before assigning work. | Start a new `gemini` process in the printed folder and use manual review. |
+| Gemini CLI | Run `gemini` and trust the workspace. | Print the URL, revision and absolute image path. Ask the owner to open the page in their browser. | Use local Chromium or a configured browser extension. Check for an image provider and enabled subagents before assigning work. | Run with `--host gemini --run --trusted-package`. Sign in by running `gemini` once, or set `GEMINI_API_KEY`. |
 | Cursor | Open the folder and start an Agent session. | Open the review URL in Agent's browser if available. Share the link and show or open the still in the editor. | Check for browser, image generation and subagents in the current Cursor client. Use local Chromium when the harness needs it. | Open a new Agent chat in the printed folder and use manual review. |
 | OpenCode | Run `opencode` and describe the game in chat. | Give the URL and image path in the terminal. Open the page in a local browser. | Try local Chromium or a configured browser tool. Check for a working image provider and whether the task tool can start a subagent. | Start a new `opencode` session in the printed folder and use manual review. |
+| DeepSeek Harness | Run `dsh web` in the folder, or `dsh --profile headless "task"` for one task. Set `DEEPSEEK_API_KEY`. | Give the URL and image path. Open the page in a local browser. | Use local Chromium. Check whether the model reads images before using it for visual review. | Run with `--host deepseek --run --trusted-package`. The headless session runs with full access because it cannot ask for approval. |
 | GitHub Copilot | Open the workspace as a Git repo in a Copilot client that reads project skills. | Give the review URL and PNG path. Open the page and still in the editor or browser where available. | Try local Chromium or a connected browser. Image and delegation tools depend on the Copilot client and workspace. | Open a new Copilot chat or CLI session in the printed folder and use manual review. |
 | nanobot | Open the folder as the nanobot project. | Give the review URL and absolute image path. Open the page in a local browser. | Use local Chromium or a configured browser tool. Check which image and subagent tools the nanobot session exposes before assigning work. | Start a new nanobot topic with the printed folder as its project and use manual review. |
 
