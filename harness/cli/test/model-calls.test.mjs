@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -28,14 +28,17 @@ async function stubHost(t, script, host = 'codex') {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const calls = path.join(dir, 'calls.jsonl');
   await writeFile(calls, '');
-  await writeFile(path.join(dir, host), `#!${process.execPath}
-import { appendFileSync, readFileSync } from 'node:fs';
+  // A shebang line cannot hold a path with a space, so a shell wrapper starts Node.
+  const sh = (value) => `'${value.replaceAll("'", `'\\''`)}'`;
+  await writeFile(path.join(dir, host), `#!/bin/sh\nexec ${sh(process.execPath)} ${sh(path.join(dir, 'stub.mjs'))} "$@"\n`,
+    { mode: 0o755 });
+  await writeFile(path.join(dir, 'stub.mjs'), `import { appendFileSync, readFileSync } from 'node:fs';
 const log = process.env.GA_MODEL_TEST_CALLS;
 const attempt = readFileSync(log, 'utf8').trim().split('\\n').filter(Boolean).length + 1;
 const prompt = readFileSync(0, 'utf8');
 appendFileSync(log, JSON.stringify({ prompt, args: process.argv.slice(2), started: Date.now() }) + '\\n');
 ${script}
-`, { mode: 0o755 });
+`);
   return {
     dir,
     calls: async () => rows(await readFile(calls, 'utf8')),
@@ -44,6 +47,16 @@ ${script}
     }),
   };
 }
+
+test('host stubs shadow the real CLI on PATH wherever Node is installed', async (t) => {
+  const stub = await stubHost(t, 'process.stdout.write("stub");');
+  const result = spawnSync('codex', ['--version'], {
+    input: '', encoding: 'utf8',
+    env: { ...process.env, PATH: stub.dir + path.delimiter + process.env.PATH, GA_MODEL_TEST_CALLS: path.join(stub.dir, 'calls.jsonl') },
+  });
+  assert.equal(result.stdout, 'stub', `node at ${JSON.stringify(process.execPath)}: ${result.stderr || result.error}`);
+  assert.equal((await stub.calls()).length, 1);
+});
 
 test('arena model policy retries one timed-out host with backoff and preserves JSON stdout', async (t) => {
   const stub = await stubHost(t, `
