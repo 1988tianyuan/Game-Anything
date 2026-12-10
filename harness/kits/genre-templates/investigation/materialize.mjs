@@ -44,7 +44,7 @@ function validate(config, theme, pack) {
       || !['belfry', 'glasshouse', 'coldroom'].includes(theme.art?.setting) || (pack && pack.dimension === '3d')
       || !langs.every((lang) => {
         const table = theme.locales?.[lang];
-        return table && ['title', 'subtitle', 'goal', 'first', 'confirm', 'next'].every((key) => text(table[key]))
+        return table && ['title', 'subtitle', 'about', 'goal', 'first', 'confirm', 'next'].every((key) => text(table[key]))
           && list(table.objects, 4, text) && list(table.names, 3, text) && list(table.locations, config.rounds, text);
       })) throw new Error('Investigation needs a 2D-compatible pack, scene slot and complete zh-CN and English copy.');
 }
@@ -61,6 +61,9 @@ export function investigationFiles(root, config, theme, options, styleFiles, { c
   const locales = Object.fromEntries(langs.map((lang) => [
     lang, { ...shared[lang], ...family[lang], ...theme.locales[lang] },
   ]));
+  for (const table of Object.values(locales)) {
+    table.rules = table.rules.replace('{lower}', config.window[0]).replace('{upper}', config.window[1]);
+  }
   if (options.title) locales.en.title = options.title;
   if (options.titleZh) locales['zh-CN'].title = options.titleZh;
 
@@ -87,6 +90,7 @@ export function investigationFiles(root, config, theme, options, styleFiles, { c
     template: 'investigation', workflow: 'investigation', genre: 'Investigation / deduction',
     entry: 'game/index.html', domain: theme.world, knowledgeGoal: goal, minutes: 5,
     viewport: { width: 1280, height: 800 }, look,
+    life: { cast: 'solo' },
     art: { line: 'code', staging: { cases: [
       { id: 'lift-strip', seed: 1, actor: 'keeper', prefix: [], action: 'inspect-0' },
       { id: 'pull-thread', seed: 1, actor: 'keeper', prefix: start.slice(0, 3), action: 'link-1' },
@@ -97,7 +101,7 @@ export function investigationFiles(root, config, theme, options, styleFiles, { c
     perf: { seed: 1, actions: [...start, answer, 'next'] },
     firstlook: Object.fromEntries(langs.map((lang) => {
       const t = locales[lang];
-      return [lang, { about: [t.title, t.subtitle], goal: [t.goal.replace('{target}', config.targets[config.browserTier])],
+      return [lang, { about: t.about, goal: [t.goal.replace('{target}', config.targets[config.browserTier])],
         firstAction: [t.first, t.objects[0]], confirmed: [t.confirm], nextAction: [t.next, t.objects[1]] }];
     })),
     baselines: { informed: 'agents/informed.mjs' },
@@ -154,11 +158,14 @@ export function investigationFiles(root, config, theme, options, styleFiles, { c
     ...Object.fromEntries(['knowledge.json', 'rulebook.md', 'provenance.md', 'art.md', 'references.md'].map((file) => [
       'design/' + file, read('design/' + file),
     ])),
-    'game/index.html': readShared('index.html').replace('<html lang="zh-CN">', `<html lang="zh-CN" data-pack="${pack?.id || 'template-default'}">`),
+    'game/index.html': readShared('index.html').replace('<html lang="zh-CN">',
+      `<html lang="zh-CN" data-ga-turn="round" data-pack="${pack?.id || 'template-default'}">`),
     'game/graybox.css': css, 'game/assets/manifest.json': json({ assets: [] }),
     'game/presentation.js': 'export default ' + JSON.stringify({ tutorial, cues: null }) + ';\n',
     'game/art-settings.js': 'export default ' + JSON.stringify({ slots: theme.art, pack: theme.pack }) + ';\n',
-    'game/shell.js': readShared('shell.js').replace('Math.min(2, devicePixelRatio || 1)', 'devicePixelRatio || 1'),
+    'game/shell.js': readShared('shell.js')
+      .replace('Math.min(2, devicePixelRatio || 1)', 'devicePixelRatio || 1')
+      .replace("S.review || S.mode === 'reward' ? 0 : 1", "status === 'playing' ? 1 : 0"),
     'game/tutorial.mjs': readFileSync(path.join(repo, 'harness/skills/ga-ux-flow/kit/tutorial.mjs'), 'utf8'),
     'game/data/rules.json': json(config), 'game/data/environment.source.txt': common, 'game/data/domain.source.txt': domain,
     'game/rules.js': compile(config, common, domain),

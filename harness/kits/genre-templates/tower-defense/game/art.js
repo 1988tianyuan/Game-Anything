@@ -5,17 +5,18 @@ const mix = (a, b, percent) => '#' + [1, 3, 5].map((start) => {
 }).join('');
 
 export function makeProjector({ w, h, phone }) {
-  const compact = h < 550;
+  // A short landscape screen moves the mast into the ledger column so the yard gets the full height.
+  const compact = !phone && h < 550;
   const left = phone ? 13 : Math.max(24, (w - 1530) / 2);
-  const top = phone ? Math.min(216, h * .245) : compact ? 116 : Math.max(150, h * .205);
+  const top = phone ? Math.min(216, h * .245) : compact ? 16 : Math.max(150, h * .205);
   const ledgerWidth = phone ? w - 40 : Math.min(290, Math.max(220, w * .211));
   const width = phone ? w - left * 2 : w - 3 * left - ledgerWidth;
-  const height = phone ? Math.max(205, h - top - 226) : Math.max(205, h - top - (compact ? 54 : 80));
+  const height = phone ? Math.max(205, h - top - 226) : compact ? h - 2 * top : Math.max(205, h - top - 80);
   const at = (x, y) => ({ x: left + x * width / 100, y: top + y * height / 100 });
   const panel = phone ? { x: w * .5, y: top + height + 82, w: ledgerWidth }
     : { x: left * 2 + width + ledgerWidth / 2, y: top, w: ledgerWidth };
   return { left, top, width, height, at, panel, scale: Math.max(6, Math.min(width / 69, height / 60, 12)),
-    action: at(phone ? 76 : 87, phone ? 95 : 84), phone };
+    action: at(phone ? 76 : 87, phone ? 95 : 84), phone, compact };
 }
 
 function path(ctx, points, fill, stroke, width = 1) {
@@ -250,9 +251,13 @@ function setDressing(ctx, project, c, look) {
   }
 }
 
+// The shift lead's bench; a phone yard lowers it below the belt control's tutorial prompt,
+// clear of the feed hand's call-outs on the left.
+export const benchSpot = (phone) => phone ? [53, 89] : [53, 86];
+
 function operator(ctx, project, c, time, gesture) {
   const { scale: s } = project;
-  const { x, y } = project.at(53, 86);
+  const { x, y } = project.at(...benchSpot(project.phone));
   const lean = s * gesture * .29;
   const bob = Math.sin(time * 3) * s * .1;
   rect(ctx, x - s * 1.42, y - s * .49, s * 3.05, s * 1.95, c.shadow);
@@ -278,6 +283,37 @@ function operator(ctx, project, c, time, gesture) {
   };
 }
 
+// A standing crew member in hard hat and overalls. Pose follows the life state.
+function crewMember(ctx, project, c, time, { x: ux, y: uy, facing, state, index }) {
+  const s = project.scale * CREW_SIZE;
+  const { x, y } = project.at(ux, uy);
+  const cheer = state === 'celebrate';
+  const slump = state === 'fail';
+  const busy = state === 'work';
+  const hop = cheer ? Math.abs(Math.sin(time * 9)) * s * .45 : 0;
+  const bob = Math.sin(time * 3 + index * 2) * s * .07;
+  const top = y - s * 2.5 - hop + bob + (slump ? s * .18 : 0);
+  disc(ctx, x, y + s * .08, s * .78, s * .26, c.shadow);
+  rect(ctx, x - s * .42, y - s * .9 - hop, s * .3, s * .9, c.outline);
+  rect(ctx, x + s * .12, y - s * .9 - hop, s * .3, s * .9, c.outline);
+  shape(ctx, x, top + s * .95, s, [[-.62, 0], [.62, 0], [.68, 1.05], [-.68, 1.05]], index ? c.rock : c.motor, c.outline, 1);
+  rect(ctx, x - s * .3, top + s * 1.12, s * .6, s * .5, c.light);
+  const shoulder = { x: x + facing * s * .55, y: top + s * 1.1 };
+  const reach = cheer ? { x: shoulder.x + facing * s * .2, y: top - s * .2 }
+    : busy ? { x: shoulder.x + facing * s * .9, y: top + s * .55 + Math.sin(time * 14) * s * .2 }
+      : slump ? { x: shoulder.x + facing * s * .2, y: top + s * 2.0 }
+        : { x: shoulder.x + facing * s * .25, y: top + s * 1.85 };
+  path(ctx, [shoulder, reach], null, c.outline, s * .26);
+  const other = { x: x - facing * s * .55, y: top + s * 1.1 };
+  path(ctx, [other, cheer ? { x: other.x - facing * s * .2, y: top - s * .2 } : { x: other.x - facing * s * .15, y: top + s * 1.85 }],
+    null, c.outline, s * .26);
+  const tilt = slump ? s * .12 : 0;
+  disc(ctx, x + tilt, top + s * .55, s * .42, s * .44, c.light, c.outline, 1);
+  disc(ctx, x + facing * s * .14 + tilt, top + s * .55, s * .06, s * .07, c.outline);
+  shape(ctx, x + tilt, top + s * .36, s, [[-.5, 0], [-.4, -.32], [.4, -.32], [.5, 0], [.62, .06], [-.62, .06]], c.lamp, c.outline, 1);
+  return { x, y: top, height: y - top, root: { x, y } };
+}
+
 function colors(p, look) {
   const pixel = look === 'parcel';
   const comic = look === 'quarry';
@@ -294,7 +330,17 @@ function colors(p, look) {
   };
 }
 
-export function drawYard(ctx, project, { p, settings, layout, lanes, sites, stations, time, gesture, running, initial, finished, won }) {
+const crewSpots = (phone) => [{ x: 10, y: 95, facing: 1 }, phone ? { x: 93, y: 79, facing: -1 } : { x: 89, y: 67, facing: -1 }];
+const CREW_SIZE = 1.45;
+
+// Where a crew member's head sits at rest, for keeping their speech clear of buttons.
+export function crewAnchor(project, index) {
+  const spot = crewSpots(project.phone)[index];
+  const { x, y } = project.at(spot.x, spot.y);
+  return { x, y: y - project.scale * CREW_SIZE * 2.5 };
+}
+
+export function drawYard(ctx, project, { p, settings, layout, lanes, sites, stations, time, gesture, running, initial, finished, won, crew = [] }) {
   const look = settings.look;
   const c = colors(p, look);
   const { left, top, width, height, scale, at } = project;
@@ -359,8 +405,9 @@ export function drawYard(ctx, project, { p, settings, layout, lanes, sites, stat
   const out = at(...lanes[0].at(-1));
   silo(ctx, out.x - scale * 1.1, out.y, scale * 1.04, c, look, finished, won);
   const actor = operator(ctx, project, c, time, gesture);
+  const hands = crewSpots(layout.phone).map((spot, index) => crewMember(ctx, project, c, time, { ...spot, index, state: crew[index] ?? 'idle' }));
   ctx.restore();
-  return actor;
+  return { actor, hands };
 }
 
 export function drawCargo(ctx, { x, y }, kind, p, project, look) {

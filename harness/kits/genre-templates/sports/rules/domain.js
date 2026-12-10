@@ -173,6 +173,7 @@
     S.mode = 'aim';
     S.energy = config.stamina;
     S.throws = 0;
+    S.left = config.stones;
     S.rivalThrows = 0;
     S.selected = null;
     const { aim, bias, spread } = fixture.profile;
@@ -220,6 +221,7 @@
       : delivery(S.stones, S.ice, S.selected, cost, 100 + S.throws, 0, true);
     S.energy -= cost;
     S.throws++;
+    S.left = config.stones - S.throws;
     S.stones = result.stones;
     S.lastShots = result.shot ? [result.shot] : [];
     S.selected = null;
@@ -301,17 +303,40 @@
   }
 
   function tags(S, action) {
-    // Unopposed takeout weight runs through the back, even when the sweeper rests.
+    const levels = brushes.filter(({ cost }) => cost <= S.energy);
+    if (S.mode === 'brush') {
+      // K2: the sweep level that places the released rock best follows; a clearly worse level violates.
+      const values = levels.map(({ id, cost }) => [id, value(delivery(S.stones, S.ice, S.selected, cost, 100 + S.throws, 0).stones)]);
+      const best = Math.max(...values.map(([, v]) => v));
+      const worst = Math.min(...values.map(([, v]) => v));
+      const chosen = values.find(([id]) => id === action.id)?.[1];
+      if (chosen === undefined || best - worst < .05) return [];
+      return chosen >= best - .05 ? ['K2:follow'] : best - chosen > .5 ? ['K2:violate'] : [];
+    }
+    if (S.mode !== 'aim') return [];
+    const out = [];
+    // K3: with the hammer on the end's last stone, a shot that scores or blanks keeps the end; one that
+    // leaves the rivals counting gives them a steal when another legal shot avoided it.
+    if (S.hammer === 0 && S.throws === config.stones - 1) {
+      const outcome = (stroke) => stroke.idle ? [score(S.stones)]
+        : levels.map(({ cost }) => score(delivery(S.stones, S.ice, stroke, cost, 100 + S.throws, 0).stones));
+      const safe = (results) => results.some(({ rival }) => rival === 0);
+      const own = safe(outcome(action));
+      const escape = actions(S).some((stroke) => safe(outcome(stroke)));
+      if (own) out.push('K3:follow');
+      else if (escape) out.push('K3:violate');
+    }
+    // K1: unopposed takeout weight runs through the back, even when the sweeper rests.
     // A scoring draw and a takeout that contacts opposition are valid solutions.
-    if (S.mode !== 'aim' || action.idle) return [];
+    if (action.idle) return out;
     let useful = false;
-    let out = true;
-    for (const { cost } of brushes.filter(({ cost }) => cost <= S.energy)) {
+    let through = true;
+    for (const { cost } of levels) {
       const projected = delivery(S.stones, S.ice, action, cost, 100 + S.throws, 0);
       useful ||= projected.call === 'inHouse' || (projected.hit && value(projected.stones) > value(S.stones));
-      out &&= removed(projected.call);
+      through &&= removed(projected.call);
     }
-    return useful ? ['K1:follow'] : out ? ['K1:violate'] : [];
+    return useful ? [...out, 'K1:follow'] : through ? [...out, 'K1:violate'] : out;
   }
 
   function verify(S) {

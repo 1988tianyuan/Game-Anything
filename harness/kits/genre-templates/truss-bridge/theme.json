@@ -17,12 +17,18 @@
     "en": {
       "title": "Kiln Crossing",
       "goal": "Build the span. Get the clay cart to the kiln.",
+      "about": "Build truss bridges over kiln firing trenches: pick members for pull and push, then roll the clay cart across.",
       "first": "Tap to fit an end brace.",
       "next": "Fit the other end brace.",
       "materials": {
         "timber": "Ceramic rod",
         "steel": "Kiln rail",
         "cable": "Woven tie"
+      },
+      "short": {
+        "timber": "Rod",
+        "steel": "Rail",
+        "cable": "Tie"
       },
       "sites": {
         "drying-yard": "Drying yard",
@@ -40,12 +46,18 @@
     "zh-CN": {
       "title": "窑场过桥",
       "goal": "搭好桥，把泥坯运进窑房。",
+      "about": "在窑场烧制沟上搭桁架桥：按受拉、受压选构件，再让泥坯车开过去。",
       "first": "点这里装上端撑。",
       "next": "再装另一侧端撑。",
       "materials": {
         "timber": "陶撑杆",
         "steel": "窑轨",
         "cable": "编织拉索"
+      },
+      "short": {
+        "timber": "陶杆",
+        "steel": "窑轨",
+        "cable": "拉索"
       },
       "sites": {
         "drying-yard": "晾坯场",

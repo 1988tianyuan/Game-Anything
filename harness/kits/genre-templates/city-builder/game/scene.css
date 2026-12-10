@@ -56,19 +56,49 @@
 #news[data-tone] { border-color: var(--ga-ink); }
 #news[data-tone="danger"] { border-color: var(--ga-danger); }
 .target.project {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  padding: 8px 10px;
+  gap: 1px 6px;
+  padding: 5px 10px 6px;
   font-size: 18px;
   font-weight: 730;
   min-height: 44px;
+  text-align: start;
 }
-.price {
-  border-inline-start: 1px solid currentColor;
-  padding-inline-start: 6px;
+.target.project > span:first-child { grid-column: 1 / -1; }
+.target.project .facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.target.project .price::before,
+.target.project .runoff::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 3px;
+  vertical-align: -1px;
+}
+.target.project .price::before { border: 2px solid currentColor; border-radius: 50%; width: 6px; height: 6px; }
+.target.project .runoff::before {
+  background: currentColor;
+  border-radius: 0 50% 50% 50%;
+  rotate: 45deg;
+  opacity: .75;
+}
+.target.project .runoff.over { text-decoration: underline 2px; text-underline-offset: 2px; }
+.target.project .slot {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.05;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
 }
 .target.settle { font-size: 18px; font-weight: 740; }
 .annotation.map-sign,
@@ -99,14 +129,14 @@
 }
 #end:not([hidden]) {
   display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 4px 8px;
-  width: min(388px, calc(100% - 26px));
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  width: min(330px, calc(100% - 26px));
   left: var(--safe);
   top: auto;
   bottom: var(--safe);
   translate: none;
-  padding: 8px;
+  padding: 7px;
   text-align: start;
 }
 #end::before { content: none; }
@@ -114,13 +144,17 @@
 #end .seal::before { inset: 7px 8px 11px; }
 [data-status="lost"] #end .seal::before { inset: 14px 7px; }
 #end :is(h2,p) { margin: 0; }
-#end h2 { font-size: clamp(24px, 3vw, 32px); align-self: center; }
-#end p[data-ga-cause] { font-size: 17px; }
-#end .recap { grid-column: 1 / -1; font-weight: 600; font-size: 17px; }
+#end h2 { grid-column: 2 / -1; font-size: clamp(24px, 3vw, 30px); align-self: center; }
+#end p[data-ga-cause] { grid-column: 2 / -1; font-size: 17px; line-height: 1.2; }
+#end .recap { grid-column: 1 / -1; font-weight: 600; font-size: 17px; line-height: 1.2; }
 #end :is(.measure,button), #menu button { font-size: 18px; }
-#tally { grid-column: 1 / -1; margin: 0; }
-#tally .measure { border-block: 1px solid var(--city-rule); padding-block: 3px; }
-#end #restart { grid-column: 1 / -1; width: 100%; min-height: 48px; text-align: center; }
+#tally { grid-column: 1 / -1; margin: 0; gap: 0 6px; }
+#tally .measure { border-block: 1px solid var(--city-rule); padding: 2px 0; background: none; }
+/* The kernel adds the last five results to the panel; keep them in one compact block. */
+#end :is([data-ga-history-label], [data-ga-history]) { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+#end [data-ga-history] li { padding: 0; background: none; }
+#end #restart { grid-column: 1 / 3; width: 100%; min-height: 46px; text-align: center; }
+#end #end-reset { grid-column: 3; min-height: 46px; white-space: nowrap; }
 [data-pack="cozy-pixel"] #mast :is(h1,.subtitle,.goal) { color: var(--ga-surface); }
 [data-pack="cozy-pixel"] #mast h1 {
   font-family: ui-monospace, "Courier New", "PingFang SC", monospace;
@@ -146,7 +180,9 @@
   #stats .measure { font-size: 14px; white-space: nowrap; padding: 5px 3px; text-align: center; }
   #stats .round { letter-spacing: .015em; }
   #news { font-size: 14px; padding: 5px 7px; max-width: calc(100% - 170px); bottom: 20px; }
-  .target.project { min-height: 44px; font-size: 15px; flex-wrap: nowrap; padding: 5px 7px; }
+  .target.project { min-height: 44px; font-size: 15px; padding: 4px 7px 5px; column-gap: 4px; }
+  .target.project .facts { gap: 4px; font-size: 14px; }
+  .target.project .slot { font-size: 14px; padding: 0 2px; }
   .target.settle { font-size: 15px; padding: 7px; }
   .annotation.map-sign, .annotation.plan-note { font-size: 14px; }
   .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: 15px; max-inline-size: 205px; }
@@ -188,3 +224,6 @@
 @media (max-width: 679px) {
   .ga-tutorial__prompt { max-inline-size: min(205px, calc(100vw - 16px)); }
 }
+.annotation.speech { width: max-content; max-width: min(260px, 72vw); padding: 3px 7px; gap: 5px; line-height: 1.15; }
+/* The tagline belongs to the opening; once the town is under way the meters and map carry the state. */
+.past-tutorial #mast .subtitle { display: none; }

@@ -62,12 +62,13 @@ export function layoutFor({ w, h, phone }) {
   const mapWidth = phone ? w * 1.07 : Math.min(1110, w - 120);
   const mapHeight = phone ? Math.min(390, h * (compact ? .225 : .39)) : Math.min(480, h * .59);
   const left = (w - mapWidth) / 2;
-  const top = phone ? (compact ? 184 : Math.max(164, h * .205)) : Math.max(105, h * .145);
+  const top = phone ? (compact ? 170 : Math.max(156, h * .185)) : Math.max(105, h * .145);
   const sx = mapWidth / 1000, sy = mapHeight / 430;
   const map = (x, y) => [left + sx * x, top + sy * y];
   const dashW = Math.min(w - (phone ? 22 : 90), 840);
   const base = phone ? (compact ? h - 156 : h * .70) : Math.min(h * .775, top + mapHeight + 22);
-  const pitch = phone ? Math.min(66, h * .083) : 58;
+  // Rows leave room for two-line pedals: the pedal name over the split time it adds.
+  const pitch = phone ? Math.min(76, h * .09) : 70;
   const xs = phone ? [.31, .55, .79] : [.32, .49, .66];
   return { w, h, phone, compact, mapWidth, mapHeight, left, top, sx, sy, map, dashW, base, pitch,
     control: (col, row) => ({
@@ -350,7 +351,7 @@ function kart(c, p, x, y, angle, scale, boost) {
 function dashboard(c, V, p, S, time) {
   const { w, h, phone, dashW, base, pitch } = V;
   const left = (w - dashW) / 2, top = base - (phone ? 58 : 46);
-  const bottom = Math.min(h - 48, base + pitch * (phone ? 2.32 : 1.62));
+  const bottom = Math.min(h - 40, base + pitch * (phone ? 2.4 : 1.62));
   const corner = p.pack === 'flat-vector' ? 15 : 2;
   rect(c, left + 4, top + 6, dashW, bottom - top, p.ink + '85', corner);
   rect(c, left, top, dashW, bottom - top, p.night, corner);
@@ -382,14 +383,17 @@ function dashboard(c, V, p, S, time) {
     line(c, [[x, y], [x + Math.cos(a) * 28, y + Math.sin(a) * 28]], art.mark, 3);
     oval(c, x, y, 4, 4, p.surface);
   }
-  const y = top + 10;
-  const mid = (phone ? left + dashW * .70 : left + dashW * .83);
+  // Boost reserve: a bolt and three cells on the cockpit, lit by recovered charge.
+  const y = top + 7;
+  const mid = (phone ? left + dashW * .68 : left + dashW * .82);
+  const bolt = [[2, -8], [-5, 1], [-1, 1], [-3, 9], [5, -1], [1, -1], [4, -8]];
+  poly(c, bolt.map(([bx, by]) => [mid - 13 + bx, y + 6 + by]), S.charge ? art.mark : p.mid, p.ink, 1.2);
   for (let i = 0; i < 3; i++) {
     const lit = i < S.charge;
-    const x = mid + i * (phone ? 17 : 19);
-    rect(c, x, y, 13, 6, p.ink, 1);
-    rect(c, x + 1, y + 1, 11, 4, lit ? art.mark : p.mid, 1);
-    if (lit && i === S.charge - 1) oval(c, x + 7, y + 3, 2, 2, p.surface + (time % 2 > 1 ? '94' : '55'));
+    const x = mid + i * 26;
+    rect(c, x, y, 22, 12, p.ink, 2);
+    rect(c, x + 2, y + 2, 18, 8, lit ? art.mark : p.mid, 1);
+    if (lit && i === S.charge - 1) oval(c, x + 11, y + 6, 3, 3, p.surface + (time % 2 > 1 ? '94' : '55'));
   }
 }
 
@@ -429,8 +433,9 @@ export function drawWorld(c, V, S, p, { time, age, motion, status, effect }) {
   const reacting = effect && age >= 0 && age < duration;
   const boost = reacting && effect.id.startsWith('boost');
   kart(c, p, x, y + idle, heading, carScale, moved && boost ? Math.sin(t * Math.PI) : 0);
+  // Witness poses: a slide is a fail, the winning lap a celebration, any other move is the kart driving on.
   recordKart(c.canvas, x, y + idle, heading, carScale, S.turn, effect,
-    reacting ? !effect.good ? 'skid' : boost ? 'boost' : 'roll' : 'idle');
+    reacting ? !effect.good ? 'fail' : status === 'won' ? 'celebrate' : 'walk' : 'idle');
   if (moved && !effect.good) {
     line(c, [[x + 6, y + 4], [x + 15 + drift, y + 10], [x + 25 + drift, y + 6]], p.surface, 2);
     sparks(c, x, y, age, art.mark, V.phone ? .25 : .4);
@@ -465,6 +470,34 @@ function recordKart(layer, x, y, angle, scale, revision, effect, state) {
     face: { x: helmet.x - 5 * scale, y: helmet.y - 5 * scale, width: 10 * scale, height: 10 * scale },
     contact: { point: tire, surface: tire },
   };
+}
+
+const roadSamples = segments.flatMap((_, index) => Array.from({ length: 16 }, (_, k) => pose(index, k / 16)));
+
+// The nearest spot to the waiting kart where a w×h note sits on open ground: off the road
+// (so the kart never drives under it), inside the map and clear of every rect in avoid.
+export function noticeSpot(V, S, w, h, avoid) {
+  const [kx, ky] = V.map(...offset(S.round % size, .13, 0));
+  const [ix, iy] = V.map(500, 215);
+  const road = roadSamples.map(({ x, y }) => V.map(x, y));
+  const clear = trackWidth / 2 * Math.max(V.sx, V.sy) + 8;
+  const fits = (cx, cy) => {
+    const left = cx - w / 2, right = cx + w / 2, top = cy - h / 2, bottom = cy + h / 2;
+    if (left < 8 || right > V.w - 8 || top < V.top || bottom > V.top + V.mapHeight) return false;
+    if (avoid.some((r) => left < r.right + 6 && right > r.left - 6 && top < r.bottom + 6 && bottom > r.top - 6)) return false;
+    return road.every(([x, y]) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) >= clear);
+  };
+  // Try the infield side first, then sweep round the kart, widening the ring each pass.
+  const toward = Math.atan2(iy - ky, ix - kx);
+  const angles = Array.from({ length: 16 }, (_, k) => toward + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8);
+  for (let ring = 0; ring < 10; ring++) {
+    for (const a of angles) {
+      const cos = Math.cos(a), sin = Math.sin(a), reach = clear + ring * 16;
+      const x = kx + cos * (reach + w / 2 * Math.abs(cos)), y = ky + sin * (reach + h / 2 * Math.abs(sin));
+      if (fits(x, y)) return { x, y };
+    }
+  }
+  return { x: ix, y: iy };
 }
 
 export function kartWitness() {

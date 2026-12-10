@@ -158,7 +158,8 @@ export function gridTacticsFiles(name, options = {}) {
   const firstlook = Object.fromEntries(languages.map((lang) => {
     const c = locales[lang];
     return [lang, {
-      about: [c.title, c.site], goal: [c.goal.replaceAll('{target}', config.targets[config.browserTier])],
+      // The intent leads: a user's own title rarely says what the activity is.
+      about: [...(c.about ? [c.about] : []), c.title, c.site], goal: [c.goal.replaceAll('{target}', config.targets[config.browserTier])],
       firstAction: [c.first], confirmed: [c.confirm], nextAction: [c.next],
     }];
   }));
@@ -183,6 +184,9 @@ export function gridTacticsFiles(name, options = {}) {
       layout: 'overhead-tactical-survey', paletteFamily: pack.id },
     onboarding: { firstAction: openingMoves[0] }, firstlook,
     anim: { cases: animationCases(rules, kernel) },
+    // The cast is the player's own survey crew: two rovers that drive, hold, cheer and slump on the
+    // board. There are no other characters and no dialogue, and the board is a flat top-down map.
+    life: { cast: 'solo' },
     i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', switchKeys: ['language'], viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },
     env: {
@@ -235,7 +239,8 @@ export function gridTacticsFiles(name, options = {}) {
     'agents/geometry.mjs': geometry, 'game/ga-kernel.js': kernel,
     'game/index.html': shared('index.html')
       .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-pack="' + pack.id + '">')
-      .replace('<div class="seal" aria-hidden="true"></div>', '')
+      // The result card draws its own stamp and site log in #site-results.
+      .replaceAll('<div class="seal" aria-hidden="true"></div>', '')
       .replace('<div id="tally"></div>', '<div id="tally"></div>\n      <canvas id="site-results" role="img"></canvas>'),
     ...Object.fromEntries(['shell.css', 'sound.js', 'draw.js', 'tutorial.css'].map((file) => ['game/' + file, shared(file)])),
     'game/shell.js': shared('shell.js')
@@ -256,6 +261,9 @@ export function gridTacticsFiles(name, options = {}) {
       const { x, y, width, height } = bounds;
       header.push({ left: x - 4, top: y - 4, right: x + width + 4, bottom: y + height + 4 });
     }
+    // Also keep the screen, its landing square, the move squares and the scene labels readable.
+    header.push(...(window.__GA_KEEP_CLEAR__?.() ?? []),
+      ...[...doc.querySelectorAll('#scenery .annotation')].map((node) => node.getBoundingClientRect()));
     let promptRect;`),
     'game/graybox.css': styleCss(pack),
     'game/presentation.js': 'export default ' + JSON.stringify({ tutorial, cues: null }) + ';\n',

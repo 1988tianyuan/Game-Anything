@@ -19,7 +19,7 @@ node harness/kits/genre-templates/traffic-3d/materialize.mjs glasshouse .ga-tmp/
 node harness/kits/genre-templates/traffic-3d/materialize.mjs parade .ga-tmp/lantern-marshal
 ```
 
-Use the green-share buttons on each gate, the angle buttons to move downstream offsets and the cycle control in the console. **Run window** or Space applies the plan. Escape pauses. The top bar switches languages during play and toggles sound. Use `?seed=17&lang=zh-CN` for a repeatable opening. Use `?fast=1` for synchronous replay and captured tests. Play requires a WebGL 2 browser.
+Each gate has a sign above its signal post and pads on its kerb: the route pads give that route more green, and the −/+ pads under the later gates move their offsets. The pads beside the dispatch post shorten or lengthen the common cycle. **Run window** or Space applies the plan. Escape pauses. The top bar switches languages during play and toggles sound. A marshal at each gate waves the move through and reacts to the window's result. Use `?seed=17&lang=zh-CN` for a repeatable opening. Use `?fast=1` for synchronous replay and captured tests. Play requires a WebGL 2 browser.
 
 ## Make a variant
 

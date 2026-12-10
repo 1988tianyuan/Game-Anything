@@ -13,7 +13,7 @@ import { resolvePolicyTrust, withVerifiedPolicies } from './policy-trust.mjs';
 const MIN_DIFFICULTIES = 3;
 const WINDOW_BAND = [0.2, 0.8];
 const WINDOW_SEEDS = 16;
-const TRAIN_SEEDS = 12;
+const TRAIN_SEEDS = 48;
 const WINDOW_POLICIES = ['random', 'greedy', 'informed'];
 
 function declarationProblems(decl) {
@@ -69,7 +69,8 @@ async function playTask(env, task, maxSteps, {
         const observation = id === view.seat ? view.observation : env.observe(id);
         moves[id] = await declaredPolicy.act({ observation, legal });
       } else {
-        moves[id] = id === seat && policy ? policy.act(legal, random)
+        moves[id] = id === seat && policy
+          ? policy.act(legal, random, id === view.seat ? view.observation : env.observe(id))
           : randomMove(legal, id === seat ? random : opponent);
       }
     }
@@ -81,40 +82,53 @@ async function playTask(env, task, maxSteps, {
   return { result, inputs, seat };
 }
 
-// Freeze two small action-value tables from the same train-only random play.
-// Greedy credits immediate reward. Informed also sees delayed verifier success
-// on those training trajectories. Neither can fork held-out state or run package code.
+// Freeze two small action-value tables from train-only play. Both key on what the player can see (the
+// declared enum, boolean and small-integer observation fields) plus the legal moves, so a policy can
+// answer the state in front of it. Training runs a few rounds of Monte-Carlo control: the first round
+// plays at random, later rounds follow the informed table with shrinking exploration.
+const ROUNDS = 5;
+export function observationFeatures(observationSpace) {
+  return Object.entries(observationSpace?.properties ?? {}).filter(([, s]) => s && (Array.isArray(s.enum) || s.type === 'boolean'
+    || (s.type === 'integer' && Number.isFinite(s.minimum) && Number.isFinite(s.maximum) && s.maximum - s.minimum <= 12)))
+    .map(([field]) => field);
+}
 export async function trainWindowPolicies(env, tasks, maxSteps) {
   const values = new Map();
-  const maskKey = (legal) => JSON.stringify(legal.map(({ id }) => id).sort());
-  for (const [index, task] of tasks.entries()) {
-    const history = [];
-    let key;
-    const { result } = await playTask(env, task, maxSteps, { position: index, seed: 0x17f3b0 + index * 47, policy: {
-      act(legal, random) {
-        const choices = candidates(legal);
-        const choice = choices[Math.floor(random() * choices.length)];
-        key = maskKey(legal) + valueKey(choice);
-        return choice.move;
-      },
-      record(reward) { history.push({ key, reward }); },
-    } });
-    if (!result) throw new Error(`training seed ${task.seed} exceeded ${maxSteps} steps or lacked a verifier result`);
-    let outcome = result.success ? 1 : result.outcome === 'draw' ? 0 : -1;
-    for (const { key, reward } of history.reverse()) {
-      const sample = values.get(key) ?? { count: 0, greedy: 0, informed: 0 };
-      sample.count++;
-      sample.greedy += (reward - sample.greedy) / sample.count;
-      sample.informed += (outcome - sample.informed) / sample.count;
-      values.set(key, sample);
-      outcome *= 0.95;
+  const features = observationFeatures(env.manifest.env?.observationSpace);
+  const stateOf = (legal, observation) => JSON.stringify(features.map((f) => observation?.[f] ?? null))
+    + JSON.stringify(legal.map(({ id }) => id).sort());
+  const choose = (name, choices, state, random) =>
+    selectCandidate(choices, (choice) => values.get(state + valueKey(choice))?.[name] ?? 0, random);
+  for (let round = 0; round < ROUNDS; round++) {
+    const explore = round === 0 ? 1 : Math.max(0.1, 0.5 - 0.1 * round);
+    for (const [index, task] of tasks.entries()) {
+      const history = [];
+      let key;
+      const { result } = await playTask(env, task, maxSteps, { position: index, seed: 0x17f3b0 + (round * tasks.length + index) * 47, policy: {
+        act(legal, random, observation) {
+          const choices = candidates(legal);
+          const state = stateOf(legal, observation);
+          const choice = random() < explore ? choices[Math.floor(random() * choices.length)] : choose('informed', choices, state, random);
+          key = state + valueKey(choice);
+          return choice.move;
+        },
+        record(reward) { history.push({ key, reward }); },
+      } });
+      if (!result) throw new Error(`training seed ${task.seed} exceeded ${maxSteps} steps or lacked a verifier result`);
+      let outcome = result.success ? 1 : result.outcome === 'draw' ? 0 : -1;
+      for (const { key, reward } of history.reverse()) {
+        const sample = values.get(key) ?? { count: 0, greedy: 0, informed: 0 };
+        sample.count++;
+        sample.greedy += (reward - sample.greedy) / sample.count;
+        sample.informed += (outcome - sample.informed) / sample.count;
+        values.set(key, sample);
+        outcome *= 0.95;
+      }
     }
   }
   return Object.fromEntries(WINDOW_POLICIES.slice(1).map((name) => [name, {
-    act(legal, random) {
-      const choices = candidates(legal);
-      const mask = maskKey(legal);
-      return selectCandidate(choices, (choice) => values.get(mask + valueKey(choice))?.[name] ?? 0, random).move;
+    act(legal, random, observation) {
+      return choose(name, candidates(legal), stateOf(legal, observation), random).move;
     },
   }]));
 }
@@ -161,7 +175,7 @@ function assessWindow(curves, outcomes, problems) {
   return witnesses;
 }
 
-async function checkWindow(env, difficulties, maxSteps, scenario, problems, { pkg, trust, ran }) {
+async function checkWindow(env, difficulties, maxSteps, scenario, problems, { pkg, trust, ran, main = true }) {
   const start = performance.now();
   const { splits } = env.manifest.env.tasks;
   const count = (split, cap) => Math.min(cap, splits[split].to - splits[split].from + 1);
@@ -175,6 +189,7 @@ async function checkWindow(env, difficulties, maxSteps, scenario, problems, { pk
   const seats = new Set();
   const initialProblemCount = problems.length;
   let witnesses = [];
+  let competence = null;
   async function measure([declaredPolicy]) {
     const trainingTasks = sampleTasks(env, { split: 'train', n: train, scenario, difficulty: difficulties[0] });
     // Compare frozen policies, not separately fitted policies with different skills.
@@ -206,13 +221,24 @@ async function checkWindow(env, difficulties, maxSteps, scenario, problems, { pk
       }
     }
     witnesses = assessWindow(curves, outcomes, problems);
+    // The declared informed policy is the game's competent player: other checks lean on it, so it must
+    // beat legal-random play on the same seeds across the ladder (paired sign test, p < 0.05). Only on the
+    // main (first) scenario: later scenarios may be ablations, such as shuffled rules, where it should not.
+    if (useDeclared && main) {
+      const mine = outcomes.informed.flat(), theirs = outcomes.random.flat();
+      const informedOnly = mine.filter((win, i) => win && !theirs[i]).length;
+      const randomOnly = theirs.filter((win, i) => win && !mine[i]).length;
+      const pValue = informedOnly > randomOnly ? pairedDecline(informedOnly, randomOnly) : 1;
+      competence = { informedOnly, randomOnly, pValue };
+      if (pValue >= 0.05) problems.push(`baseline: the declared informed policy does not beat random play on the same seeds (${informedOnly} seeds only it wins, ${randomOnly} only random wins, p=${pValue.toFixed(3)}); fix the policy or the rules before trusting checks that use it`);
+    }
   }
   try {
     await withVerifiedPolicies(pkg, env, useDeclared ? ['informed'] : [], { allowed: trust.allowed, ran }, measure);
   } catch (error) {
     problems.push(`window: ${String(error.message || error).split('\n')[0]}`);
   }
-  return { pass: problems.length === initialProblemCount, scenario: scenario ?? null, split: 'heldout', seats: [...seats], curves, witnesses,
+  return { pass: problems.length === initialProblemCount, scenario: scenario ?? null, split: 'heldout', seats: [...seats], curves, witnesses, competence,
     policySources: { random: 'legal-random', greedy: 'train-only immediate rewards',
       informed: useDeclared ? file : 'train-only verifier outcomes',
       ...(useDeclared && { trainedInformed: 'train-only verifier outcomes' }) },
@@ -393,7 +419,7 @@ export async function envSuite(ctx) {
     const ran = new Map();
     for (const scenario of scenarios) {
       const issues = [];
-      const window = await checkWindow(env, difficulties, maxSteps, scenario, issues, { pkg, trust, ran });
+      const window = await checkWindow(env, difficulties, maxSteps, scenario, issues, { pkg, trust, ran, main: scenario === scenarios[0] });
       problems.push(...issues.map((issue) => scenario === undefined ? issue : `scenario ${scenario}: ${issue}`));
       details.windows.push(window);
     }

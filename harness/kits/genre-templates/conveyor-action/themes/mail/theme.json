@@ -47,7 +47,7 @@
       "title": "Night Mail",
       "subtitle": "Pick a sack before the item crosses the stripe.",
       "goal": "Sort {target} items into the right sacks.",
-      "score": "{good}/{target} sorted · Item {shown}/{total}",
+      "score": "{good}/{target} · Item {shown}/{total}",
       "size": "{size} g",
       "cutLow": "≤ {top} g",
       "cutMid": "{low}–{last} g",
@@ -58,7 +58,7 @@
       "won": "Sacks ready",
       "lost": "Sacks short",
       "wonReason": "Every sack holds enough mail in the right weight band.",
-      "lostReason": "Too few items reached the right sacks.",
+      "lostReason": "Too few items sorted into the right sacks.",
       "finalScore": "{good}/{target} items sorted",
       "prompts": [
         "Tap Sack 1.",
@@ -70,7 +70,11 @@
         "bin-2": "Sack 2",
         "bin-3": "Sack 3",
         "wait": "Let roll"
-      }
+      },
+      "quota": "Sorted",
+      "quotaTight": "Tight",
+      "quotaNoSlack": "No misses left",
+      "quotaOut": "Out of reach"
     },
     "zh-CN": {
       "switchLanguage": "英语",
@@ -86,7 +90,7 @@
       "title": "夜班邮车",
       "subtitle": "邮件滚过横线前，选好邮袋。",
       "goal": "把 {target} 件邮件分进正确的邮袋。",
-      "score": "已分拣 {good}/{target} · 第 {shown}/{total} 件",
+      "score": "{good}/{target} · 第 {shown}/{total} 件",
       "size": "{size} 克",
       "cutLow": "≤ {top} 克",
       "cutMid": "{low}–{last} 克",
@@ -97,7 +101,7 @@
       "won": "邮袋装好了",
       "lost": "邮袋没装够",
       "wonReason": "各邮袋都装进了足量的合重量段邮件。",
-      "lostReason": "进对邮袋的邮件太少。",
+      "lostReason": "已分拣的合格邮件太少。",
       "finalScore": "分对了 {good}/{target} 件邮件",
       "prompts": [
         "点 1 号邮袋。",
@@ -109,7 +113,11 @@
         "bin-2": "2 号邮袋",
         "bin-3": "3 号邮袋",
         "wait": "继续走"
-      }
+      },
+      "quota": "已分拣",
+      "quotaTight": "吃紧",
+      "quotaNoSlack": "不能再错",
+      "quotaOut": "配额已落空"
     }
   },
   "firstlook": {

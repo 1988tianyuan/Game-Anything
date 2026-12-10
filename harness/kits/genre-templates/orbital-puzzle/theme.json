@@ -21,7 +21,7 @@
         "summit": "Crown Light"
       },
       "win": "The basin is lit.",
-      "reentry": "The skiff crossed the hot field. Aim to keep the whole path outside the hatched ring."
+      "reentry": "Altitude fell into the hot field. Keep the whole path outside the hatched ring."
     },
     "zh-CN": {
       "title": "照峡灯运",
@@ -36,7 +36,7 @@
         "summit": "峰顶灯"
       },
       "win": "峡谷亮起来了。",
-      "reentry": "运灯舟闯入了灼热区。让整条航线留在斜纹圈外。"
+      "reentry": "高度跌进了灼热区。让整条航线留在斜纹圈外。"
     }
   }
 }

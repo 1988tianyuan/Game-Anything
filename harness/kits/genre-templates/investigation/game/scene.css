@@ -4,14 +4,20 @@
 body { color: var(--ga-ink); background: var(--ga-surface); }
 #mast h1 { font-size: clamp(30px, 4.25vw, 64px); letter-spacing: -.04em; }
 #mast h1, #mast .goal { background: var(--ga-surface); }
+.past-tutorial #mast :is(h1, .goal),
+[data-ga-state="ready"] #mast :is(h1, .goal, #stats) { display: none; }
 #mast .goal { margin-top: 6px; }
-#stats { margin-top: 4px; }
+#stats { width: max-content; max-width: 100%; margin-top: 4px; }
 #stats .measure { padding: 3px 9px; background: var(--ga-ink); color: var(--ga-surface); }
 #stats .move-meter[data-ga-level="danger"] { background: var(--ga-danger); }
 #news { bottom: 13px; left: max(13px, var(--safe)); }
 #news[data-tone="danger"], #news[data-tone="success"] { display: none; }
-#objects .idle { max-width: 84px; margin: 0; padding: 4px 8px; background: var(--ga-surface); color: var(--ga-ink); }
+#objects .idle {
+  min-width: 44px; min-height: 44px; max-width: 66px; margin: 0; padding: 4px 8px;
+  background: var(--ga-surface); color: var(--ga-ink);
+}
 .annotation.incident {
+  width: max-content; max-width: min(39vw, 405px);
   padding: 8px 10px; font-size: var(--ga-type-label); line-height: 1.1;
   color: var(--ga-surface); background: var(--ga-ink);
   border-block: 1px solid var(--ga-surface);
@@ -19,7 +25,7 @@ body { color: var(--ga-ink); background: var(--ga-surface); }
 .annotation.location { padding: 4px 7px; font-size: 18px; font-weight: 650; }
 .annotation.specimen {
   font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 650;
-  background: var(--ga-surface); border-bottom: 2px solid var(--ga-ink);
+  background: var(--ga-surface); border-bottom: 2px solid var(--ga-ink); white-space: nowrap;
 }
 .evidence {
   display: block; min-height: 103px; padding: 13px 10px 9px; text-align: center;
@@ -49,25 +55,43 @@ body { color: var(--ga-ink); background: var(--ga-surface); }
   display: block; margin-top: 6px; font-size: 18px; font-weight: 540; line-height: 1.08;
 }
 .evidence .stamps { font-variant-numeric: tabular-nums; white-space: pre; }
-.evidence .seal-word { font-weight: 550; }
+.last-use { font-size: 18px; font-weight: 560; white-space: nowrap; }
+.evidence .last-use { display: block; margin-top: 4px; }
+.file-tab { margin-inline-start: .45em; }
+.pin-control .last-use { display: block; }
+.evidence .field-source { text-decoration: underline; text-underline-offset: 3px; }
+.evidence .copied-source { text-decoration: underline dotted; text-underline-offset: 3px; }
 .target.pin-control {
   min-height: 44px; padding: 4px 8px; border-radius: 3px;
   border-top: 5px solid var(--ga-success);
 }
 .annotation.pinned { border: 2px solid var(--ga-ink); color: var(--ga-surface); background: var(--ga-ink); }
 .annotation.discarded { background: var(--ga-danger); }
-.annotation.tray-heading { font-size: 18px; font-weight: 720; }
+.annotation.cost-row {
+  display: flex; align-items: center; justify-content: center; column-gap: .65em;
+  width: max-content; max-width: calc(100% - 24px); padding: 3px 7px;
+  font-size: 18px; font-weight: 650; white-space: nowrap;
+}
+.preview-delta { font-variant-numeric: tabular-nums; }
+.preview-delta + .preview-delta { border-inline-start: 1px solid currentColor; padding-inline-start: .65em; }
 .suspect {
   display: flex; align-items: center; justify-content: center; flex-direction: row-reverse;
   gap: 8px; min-height: 45px; padding: 4px 7px; border: 2px solid var(--ga-ink);
   background: var(--ga-surface); color: var(--ga-ink); line-height: 1.12;
   border-radius: 3px; box-shadow: 2px 3px 0 var(--ga-ink);
 }
-.suspect-locked { background: var(--ga-ground); box-shadow: none; }
+.suspect-locked {
+  background: color-mix(in srgb, var(--ga-surface) 62%, var(--ga-ground));
+  border-style: dashed; box-shadow: none;
+}
 .suspect.crossed { text-decoration: line-through; }
 .suspect .mark {
   border: 1px solid currentColor; border-radius: 50%; width: 24px; flex: 0 0 24px;
   line-height: 22px; font-size: 18px; text-align: center;
+}
+.suspect .last-use {
+  position: absolute; inset-block-start: calc(100% + 4px); left: 50%; translate: -50% 0;
+  padding: 1px 5px; color: var(--ga-ink); background: var(--ga-surface);
 }
 .annotation.ruling {
   padding: 15px 12px; border: 3px double var(--ga-ink);
@@ -76,14 +100,18 @@ body { color: var(--ga-ink); background: var(--ga-surface); }
 .ruling-head { display: block; font-size: var(--ga-type-title); font-weight: 720; line-height: 1.02; margin-bottom: 8px; }
 .ruling-text { display: block; }
 .target.next-file { min-width: 144px; }
-.annotation.desk-note, .annotation.objection { font-size: 18px; line-height: 1.12; }
-.annotation.desk-note { background: transparent; }
-.annotation.objection { color: var(--ga-on-accent); background: var(--ga-danger); padding: 7px; }
+.annotation.objection { font-size: 18px; line-height: 1.12; color: var(--ga-on-accent); background: var(--ga-danger); padding: 7px; }
 .ga-tutorial__prompt, .ga-tutorial__confirmed {
   font-weight: 650; padding: 5px 10px; background: var(--ga-surface); color: var(--ga-ink);
 }
 #menu { color: var(--ga-ink); background-color: var(--ga-surface); }
-#end { color: var(--ga-ink); background: none; border: 0; box-shadow: none; }
+#ready .goal { margin-inline: auto; }
+#ready .seal { border-radius: 3px; background: var(--ga-ink); }
+#ready .seal::before {
+  inset: 17px 12px; border: 0; rotate: 0;
+  background: repeating-linear-gradient(90deg, var(--ga-surface) 0 2px, transparent 2px 5px);
+}
+#end { top: 64%; color: var(--ga-ink); background: none; border: 0; box-shadow: none; }
 #end::before { content: none; }
 #end #tally .measure { background: transparent; }
 [data-pack="monochrome-dither"] .evidence { border-radius: 0; }
@@ -103,16 +131,23 @@ body { color: var(--ga-ink); background: var(--ga-surface); }
   #stats { gap: 3px; }
   #stats .measure { padding-inline: 5px; font-size: 15px; }
   .annotation.location { font-size: 15px; line-height: 1; }
-  .annotation.incident { padding: 4px 6px; font-size: 18px; }
+  .annotation.incident { max-width: 55vw; padding: 4px 6px; font-size: 18px; }
   .annotation.specimen, .annotation.tray-heading { font-size: 15px; line-height: 1; }
+  .annotation.cost-row, .last-use, .file-tab { font-size: 15px; }
   .evidence { min-height: 78px; padding: 7px 4px; line-height: 1.04; font-size: 17px; }
   .evidence::before { margin-bottom: 4px; }
   .evidence :is(.card-detail, .stamps) { font-size: 14px; margin-top: 4px; }
   .suspect { font-size: 15px; gap: 4px; }
   .suspect .mark { font-size: 13px; width: 17px; flex-basis: 17px; line-height: 16px; }
-  .annotation.desk-note, .annotation.objection { font-size: 15px; }
+  .annotation.objection { font-size: 15px; }
   #news { bottom: 9px; max-width: calc(100% - 106px); font-size: 15px; }
 }
+@media (max-height: 499px) and (min-width: 680px) {
+  .evidence { min-height: 65px; padding: 5px 8px; }
+  .evidence .card-detail, .evidence .stamps { margin-top: 3px; }
+  .ga-tutorial__controls { top: 93px; }
+}
+@media (max-height: 499px) { #end { top: 50%; } }
 @media (max-width: 679px) and (max-height: 680px) {
   #mast { top: 54px; }
   #settings { top: -49px; }

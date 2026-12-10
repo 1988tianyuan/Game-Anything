@@ -19,6 +19,9 @@
   body[data-staging="behind"] #stage, body[data-staging="behind"] #effects { z-index: 1; }
   body[data-staging="clear"] #actor-cover { background: transparent; }
   body[data-staging="target"] #actor-cover { left: calc(50% + 25px); }
+  #socket-el { position: absolute; top: 100px; left: calc(50% + 42px); width: 14px; height: 14px; background: #5d1442; }
+  #socket-el[hidden] { display: none; }
+  #socket-plate { position: absolute; inset: 0; background: #301d2e; }
   @media (min-width: 321px) {
     body[data-staging="cover"] #actor-cover { display: none; }
   }
@@ -28,6 +31,7 @@
   <canvas id="effects" aria-hidden="true"></canvas>
   <canvas id="hidden" hidden style="display:none"></canvas>
   <div id="actor-cover" data-ga-hud hidden></div>
+  <div id="socket-el" data-ga-action="socket" hidden><span id="socket-plate"></span></div>
 </section>
 <footer id="controls">
   <button data-ga-action="advance">Advance</button>
@@ -39,6 +43,8 @@
   document.body.dataset.mode = mode;
   document.body.dataset.staging = staging;
   document.querySelector('#actor-cover').hidden = !['cover', 'behind', 'clear', 'target'].includes(staging);
+  const socketEl = document.querySelector('#socket-el');
+  socketEl.hidden = staging !== 'self';
   const stage = document.getElementById('stage');
   const effects = document.getElementById('effects');
   const box = stage.getBoundingClientRect();
@@ -89,7 +95,7 @@
     presentation = { scene: 'bench', subjects: [{ id: 'worker', kind: 'actor', layer: stage,
       bounds: { x: x - 8, y, width: 26, height: 40 }, face: { x: x - 7, y, width: 14, height: 10 },
       root: { x: jump, y: 120 }, height: 40, contact: { point: { x, y: y + 40 }, surface: { x, y: 120 } } },
-    { id: 'socket', kind: 'target', layer: stage, bounds: target }] };
+    { id: 'socket', kind: 'target', layer: staging === 'self' ? socketEl : stage, bounds: target }] };
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

@@ -144,10 +144,17 @@
     if (S.mode === 'debate' && replies.includes(action.id)) {
       return [action.id === replies[S.intent] ? 'K4:follow' : 'K4:violate'];
     }
-    if (S.mode !== 'vote' || S.round !== 2) return [];
-    if (action.id === 'recall') return ['K1:follow'];
-    if (action.id === 'vote' || action.id === 'wait') return [S.present < S.quorum ? 'K1:violate' : 'K1:follow'];
-    return [];
+    if (S.mode !== 'vote') return [];
+    if (action.id === 'recall') return S.round === 2 ? ['K1:follow'] : [];
+    if (action.id !== 'vote' && action.id !== 'wait') return [];
+    const tags = [];
+    if (S.round === 2) tags.push(S.present < S.quorum ? 'K1:violate' : 'K1:follow');
+    // K2: the ballot fraction, not the raw headcount, decides whether this call carries.
+    const carries = S.present >= S.quorum && wins(rule(S), S.yes, S.no, S.present);
+    tags.push(carries ? 'K2:follow' : 'K2:violate');
+    // K3: the hearing vote decides whether Ila's endorsement reaches the final sitting.
+    if (S.round === 1 && S.pledge === 'witness') tags.push(carries ? 'K3:follow' : 'K3:violate');
+    return tags;
   }
 
   register({

@@ -24,7 +24,9 @@
     "finale": "Final pace",
     "tutorial.skip": "Hide tips",
     "tutorial.replay": "Replay opening",
-    "reportMisses": "{early} early · {late} late · {missed} missed"
+    "reportMisses": "{early} early · {late} late · {missed} missed",
+    "gain": "+{n}",
+    "dueSoon": "Almost out of time"
   },
   "zh-CN": {
     "pause": "暂停",
@@ -51,6 +53,8 @@
     "finale": "最后冲刺",
     "tutorial.skip": "隐藏提示",
     "tutorial.replay": "重玩开场",
-    "reportMisses": "过早 {early} 次 · 过晚 {late} 次 · 错过 {missed} 次"
+    "reportMisses": "过早 {early} 次 · 过晚 {late} 次 · 错过 {missed} 次",
+    "gain": "+{n}",
+    "dueSoon": "时间快到了"
   }
 }

@@ -1,7 +1,7 @@
 {
   "en": {
     "wave": "Surge {round}/{total}",
-    "deadline": " {good}/{target}",
+    "deadline": " {good}/{target} by surge {round}",
     "dryCrossings": "Dry",
     "supplies": "Parts {n}",
     "surgeIn": "Surge in {time}s",
@@ -47,7 +47,7 @@
     "signalCopy": "I see it!",
     "signalDispatch": "On my way.",
     "seconds": "Surge in {time}s",
-    "subtitle": "Gather parts. Deploy the crew.",
+    "subtitle": "A road crew races the runoff.",
     "names": [
       "Lin",
       "Mo",
@@ -61,10 +61,10 @@
   },
   "zh-CN": {
     "wave": "洪峰 {round}/{total}",
-    "deadline": " {good}/{target}",
+    "deadline": " {good}/{target} · {round}峰",
     "dryCrossings": "保住",
     "supplies": "零件 {n}",
-    "surgeIn": "{time}秒后水到",
+    "surgeIn": "水到 {time}秒",
     "flow": "排量 {available}/{needed}",
     "left": "西侧",
     "right": "东侧",
@@ -88,7 +88,7 @@
     "oneSpill": "一边漫水了。",
     "bothSpill": "两边都漫水了。",
     "overflowReason": "来水超过了一处路口的排量。",
-    "first": "点近料堆，派车取料。",
+    "first": "点近料堆取料。",
     "confirm": "零件到了。",
     "next": "修好西侧涵洞。",
     "openingDone": "工班出发。",
@@ -106,8 +106,8 @@
     "signalHeadsUp": "水涨了！",
     "signalCopy": "看到了！",
     "signalDispatch": "马上到。",
-    "seconds": "{time}秒后水到",
-    "subtitle": "收零件，派车队。",
+    "seconds": "水到 {time}秒",
+    "subtitle": "养路车队抢洪峰。",
     "names": [
       "小林",
       "阿莫",

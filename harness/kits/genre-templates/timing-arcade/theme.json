@@ -50,30 +50,36 @@
     "en": {
       "title": "Lantern Swing",
       "subtitle": "Orchard at dusk",
+      "about": "A timing game: nudge a swinging lantern as it passes the center to light an orchard at dusk.",
       "goal": "Light {target} lanterns before the shift ends.",
       "score": "Lamps {good}/{target}",
       "act": "Nudge",
       "first": "In the band, tap Nudge.",
       "confirm": "One lantern lit.",
+      "secondConfirm": "Two lit. Now the lantern swings on its own.",
       "next": "Nudge the next lantern in the band.",
       "win": "The orchard is lit",
       "loss": "The orchard is still dark",
       "winReason": "The row is ready for the evening.",
-      "lossReason": "The row needed {target} lit lanterns. Watch for the center crossing."
+      "lossReason": "Lamps short of {target}. Watch for the center crossing.",
+      "gain": "+{n} lamp"
     },
     "zh-CN": {
       "title": "摇灯入夜",
       "subtitle": "黄昏果园",
+      "about": "时机游戏：灯摆经过中央时推一下，点亮黄昏的果园。",
       "goal": "收工前点亮 {target} 盏灯。",
       "score": "亮灯 {good}/{target}",
       "act": "推一下",
       "first": "灯摆入区，点「推一下」。",
       "confirm": "第一盏灯亮了。",
+      "secondConfirm": "亮了两盏。灯摆开始自己摆了。",
       "next": "下一盏进入标记区时，再推一下。",
       "win": "果园亮起来了",
       "loss": "果园还没亮",
       "winReason": "今晚的果园亮起了灯。",
-      "lossReason": "还没点够 {target} 盏灯。留意灯摆经过中央的时机。"
+      "lossReason": "亮灯不到 {target} 盏。留意灯摆经过中央的时机。",
+      "gain": "+{n} 盏"
     }
   }
 }

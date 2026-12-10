@@ -133,9 +133,18 @@
   }
 
   function actionTags(S, { id }) {
-    // Tag preventable peak outages. An unbuilt basin is not assumed to exist.
+    // K2: paving adds runoff. The low road paves more ground than the ridge road, so laying it
+    // when that extra paving already floods the low crossing at the forecast peak ignores K2.
+    if (id === 'road-ridge') return ['K2:follow'];
+    if (id === 'road-low') {
+      return [water(S, S.peak, config.roadRunoff[0]) > S.limit ? 'K2:violate' : 'K2:follow'];
+    }
+    // K3: the seasonal grant is paid only for a season that ends with a delivery.
+    if (id === 'wait') {
+      return S.stage === 2 ? ['K3:follow'] : actions(S).length > 1 ? ['K3:violate'] : [];
+    }
+    // K1: tag preventable peak outages. An unbuilt basin is not assumed to exist.
     if (id === 'zone-basin') return ['K1:follow'];
-    if (id !== 'zone-homes') return [];
     const lot = S.lots[S.plot];
     const homesFlood = water(S, S.peak, config.roofRunoff) > S.limit;
     return tags(!(S.basinAllowed && (S.lowCount || lot.road === 1) && homesFlood));

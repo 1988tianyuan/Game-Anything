@@ -9,7 +9,8 @@
     "en": {
       "title": "Last Bell at Alder",
       "subtitle": "The tower rang after curfew.",
-      "goal": "Find the cause in {target} files.",
+      "about": "Check the clock logs to find why the bell rang.",
+      "goal": "Solve {target} cases.",
       "objects": [
         "Bell strip",
         "Log A",
@@ -31,12 +32,13 @@
       ],
       "first": "Open the bell strip.",
       "confirm": "Bell time pinned.",
-      "next": "Open Log A for the trigger times."
+      "next": "Open Log A."
     },
     "zh-CN": {
       "title": "奥尔德的末班钟",
       "subtitle": "宵禁后，钟楼又响了。",
-      "goal": "查明 {target} 份档案的起因。",
+      "about": "核对证物上的时间，查明钟楼为何在宵禁后响起。",
+      "goal": "查明 {target} 案起因。",
       "objects": [
         "钟声纸带",
         "档案甲",
@@ -58,7 +60,7 @@
       ],
       "first": "打开钟声纸带。",
       "confirm": "钟响时间已钉上。",
-      "next": "打开档案甲，找触发时间。"
+      "next": "打开档案甲。"
     }
   }
 }

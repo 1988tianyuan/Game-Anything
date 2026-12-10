@@ -10,7 +10,7 @@
   "locales": {
     "en": {
       "title": "Courtyard Reel",
-      "subtitle": "Mulberry Court",
+      "subtitle": "A courtyard film night · clear the reel’s licence",
       "goal": "Screen the film tonight.",
       "names": [
         "Jo",
@@ -42,7 +42,7 @@
         },
         "call": {
           "cue": "Jo is on the stairs. The porter can bring a spare spool.",
-          "left": "Call Jo · 1 min",
+          "left": "Call Jo",
           "right": "Book the porter"
         },
         "copy": {
@@ -52,7 +52,7 @@
         },
         "file": {
           "cue": "The source note makes the credit slide easier to fix.",
-          "left": "File source · 1 min",
+          "left": "File source",
           "right": "Hang a poster"
         },
         "carry": {
@@ -67,7 +67,7 @@
         },
         "credit": {
           "cue": "The credit slide goes in front of the feature.",
-          "left": "Set full credits · 1 min",
+          "left": "Set full credits",
           "right": "Keep the screen free"
         },
         "terms": {
@@ -87,12 +87,12 @@
         },
         "side-room": {
           "cue": "Jo stayed to sign for this screening.",
-          "left": "Take signed permission · 2 min",
+          "left": "Take signed permission",
           "right": "Ask Jo to help run"
         },
         "front-desk": {
           "cue": "Jo has left. The porter can still set aside a slot.",
-          "left": "Book side slot · 1 min",
+          "left": "Book side slot",
           "right": "Advertise the show"
         },
         "repair": {
@@ -107,7 +107,7 @@
         },
         "crew": {
           "cue": "A neighbour offers to carry the reel down the stairs.",
-          "left": "Take a volunteer · 1 min",
+          "left": "Take a volunteer",
           "right": "Hang another poster"
         },
         "check": {
@@ -118,7 +118,7 @@
         "size": {
           "cue": "Your spare slot fits the small crowd. Open more seats for time.",
           "left": "Use the booked slot",
-          "right": "Open seats · 2 min"
+          "right": "Open seats"
         },
         "sign": {
           "cue": "Tess is locking tonight’s venue on the cue card.",
@@ -144,7 +144,7 @@
     },
     "zh-CN": {
       "title": "小院放映",
-      "subtitle": "桑树小院 · 放映间",
+      "subtitle": "小院放映 · 影片授权",
       "goal": "把今晚的电影放上银幕。",
       "names": [
         "小乔",
@@ -176,7 +176,7 @@
         },
         "call": {
           "cue": "小乔还在楼梯口，门房能帮你拿备用卷轴。",
-          "left": "叫小乔 · 1 分钟",
+          "left": "叫小乔",
           "right": "预订门房"
         },
         "copy": {
@@ -186,7 +186,7 @@
         },
         "file": {
           "cue": "先存好来源，后面补署名会省事。",
-          "left": "存档 · 1 分钟",
+          "left": "存档",
           "right": "挂海报"
         },
         "carry": {
@@ -201,7 +201,7 @@
         },
         "credit": {
           "cue": "主片前面可以加一张完整署名。",
-          "left": "插署名 · 1 分钟",
+          "left": "插署名",
           "right": "留出银幕"
         },
         "terms": {
@@ -221,12 +221,12 @@
         },
         "side-room": {
           "cue": "小乔留下来，签了这场的许可。",
-          "left": "拿许可 · 2 分钟",
+          "left": "拿许可",
           "right": "请小乔当跑腿"
         },
         "front-desk": {
           "cue": "小乔已经走了，门房还能留一个档。",
-          "left": "留侧门档期 · 1 分钟",
+          "left": "留侧门档期",
           "right": "打放映广告"
         },
         "repair": {
@@ -241,7 +241,7 @@
         },
         "crew": {
           "cue": "邻居愿意帮忙抱着卷轴下楼。",
-          "left": "叫志愿者 · 1 分钟",
+          "left": "叫志愿者",
           "right": "再挂张海报"
         },
         "check": {
@@ -252,7 +252,7 @@
         "size": {
           "cue": "预留场地只能坐一小群人，加座要花时间。",
           "left": "用预留档期",
-          "right": "加座 · 2 分钟"
+          "right": "加座"
         },
         "sign": {
           "cue": "苔丝正要在放映单上定下场地。",

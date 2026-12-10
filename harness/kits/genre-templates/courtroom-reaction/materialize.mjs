@@ -27,9 +27,15 @@ function validateTheme(theme, config, pack) {
   if (typeof theme.id !== 'string' || !idPattern.test(theme.id) || !theme.world?.trim() || !theme.domain?.trim() || !['2d', '2.5d'].includes(pack.dimension) ||
       !['press', 'rail', 'vault'].includes(theme.art?.machine) || theme.art.symbols?.length !== grounds.length ||
       !theme.art.symbols.every((symbol) => typeof symbol === 'string' && symbol.trim())) throw new Error('Invalid courtroom reaction theme');
-  const strings = ['title', 'room', 'speaker', 'sheet', 'wire', 'subject', 'hold', 'sent', 'stalled', 'lost', 'stopped', 'goal'];
+  const strings = ['title', 'subtitle', 'room', 'speaker', 'sheet', 'wire', 'subject', 'hold', 'sent', 'stalled', 'lost', 'stopped', 'goal'];
+  const answers = ['about', 'goal', 'firstAction', 'confirmed', 'nextAction'];
   for (const lang of languages) {
     const copy = theme.locales?.[lang];
+    const key = theme.firstlook?.[lang];
+    if (!answers.every((field) => Array.isArray(key?.[field]) && key[field].length >= 1 && key[field].length <= 8 &&
+        key[field].every((phrase) => typeof phrase === 'string' && phrase.trim() && phrase.length <= 120))) {
+      throw new Error('Incomplete courtroom reaction first-look key: ' + lang);
+    }
     if (!copy || !strings.every((key) => copy[key]?.trim()) || !copy.goal.includes('{target}') ||
         !grounds.every((key) => copy.fields?.[key]?.trim() && copy.grounds?.[key]?.trim()) ||
         !phases.every((phase) => copy.acts?.[phase]?.trim()) ||
@@ -83,7 +89,7 @@ function knowledgeMap(theme, config) {
     { id: 'K9', kind: 'fact', section: 'browserTier and scenarios[].acts',
       statement: 'Interruptions depend on the spoken prefix. A silent decision ends in release when its clock expires.',
       misconception: 'Call a contradiction before that part of the claim is spoken, or wait until the release fires.',
-      verification: 'Test the advanced first-clause boundary and the standard 3.5-second timeout.' },
+      verification: 'A hold on a clause not yet heard is ruled early; a hold on air after the conflicting clause earns the bonus. Test the standard 3.5-second timeout.' },
     { id: 'K10', kind: 'fact', section: 'scenarios[].acts[].turns[].record and readRecord',
       statement: 'Correcting the archived reference retains the full record, which adds three points at the closing review.',
       misconception: 'Let the wrong reference into the archive and expect an intact record.',
@@ -135,13 +141,9 @@ export function courtroomFiles(name = 'default', options = {}) {
     practice: { type: 'boolean' }, secondsLeft: { type: 'number', minimum: 0, maximum: 5 },
     jury: int, patience: int, record: enumeration(['none', 'full', 'crop']),
   });
-  const firstlook = Object.fromEntries(languages.map((lang) => {
-    const t = locales[lang];
-    return [lang, {
-      about: [t.title, t.room, t.openHelp], goal: [t.goal.replace('{target}', config.scenarios[0].thresholds.acquit)],
-      firstAction: [t.pickUp, t.first], confirmed: [t.confirm, t.onAir], nextAction: [t.hearRest, t.next],
-    }];
-  }));
+  const target = String(config.scenarios[0].thresholds.acquit);
+  const firstlook = Object.fromEntries(languages.map((lang) => [lang, Object.fromEntries(Object.entries(theme.firstlook[lang])
+    .map(([field, phrases]) => [field, phrases.map((phrase) => phrase.replaceAll('{target}', target))]))]));
   const manifest = {
     id, title: locales.en.title, version: '0.1.0', pipeline: 2, entry: 'game/index.html',
     genre: 'Courtroom reaction', workflow: 'timing-arcade', template: 'courtroom-reaction', engine: 'realtime',
@@ -150,19 +152,36 @@ export function courtroomFiles(name = 'default', options = {}) {
     catalogue: { setting: theme.id, era: 'contemporary', coreVerb: 'stop-contradiction',
       layout: 'dispatch-desk', paletteFamily: pack.id },
     look: { dimension: pack.dimension, style: pack.style, palette: Object.values(pack.tokens.palette),
-      stylisation: pack.description.en, camera: 'Across the dispatch desk, with machinery to one side and the intercom and signed record to the other.', conceit: theme.world },
-    art: { line: 'code' }, style: { pack: pack.id },
+      stylisation: pack.description.en, camera: 'Across the dispatch room: the machine floor and its crew on one side, the comparison slip pinned beside them, the handset and clear stamp on the counter in front.', conceit: theme.world },
+    // Staging: the clerk is the player's figure; the painted feet stand on the counter line that
+    // __GA_ART_STAGE__ publishes as each actor's root and contact.
+    art: { line: 'code', staging: { cases: [
+      { id: 'pick-up', actor: 'clerk', seed: 1, prefix: [], action: 'wait' },
+      { id: 'clear-opening', actor: 'clerk', seed: 1, prefix: ['pass'], action: 'pass' },
+      { id: 'hold-mismatch', actor: 'clerk', seed: 1, prefix: ['pass', 'pass', 'pass'], action: 'leading' },
+    ] } },
+    // Cast: the runner on the phone and the clerk at the counter are both painted and both react to
+    // every move. Dialogue: the call arrives as values on the slip, never as speech lines. Depth: one side-on room.
+    life: { cast: 'ensemble', dialogue: 'none', depth: 'flat' },
+    // Turn limits: each call allows one listen per clause plus one (shown on the handset tag), and the
+    // decision clock on the slip releases the call when it runs out. Loss: the warnings meter reaching
+    // zero or the trust meter short of its target at the last call ends the shift.
+    ux: { turnLimits: true, loss: 'meter' },
+    style: { pack: pack.id },
     i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     onboarding: { firstAction: 'wait' }, firstlook, playtest: { maxSteps: 120 },
-    anim: { cases: [{ id: 'clear-opening', seed: 1, prefix: ['pass'], action: 'pass' },
-      { id: 'block-mismatch', seed: 1, prefix: ['pass', 'pass', 'pass'], action: 'leading' }] },
-    inputWitness: { version: 2, cases: ['click', 'key'].map((kind) => ({
-      id: 'clear-opening-' + kind, seed: 1, events: kind === 'click' ? [
-        { kind, target: '[data-ga-action="wait"]' },
-        { kind, target: '[data-ga-action="pass"]' }, { kind, target: '[data-ga-action="pass"]' },
-      ] : [{ kind, key: 'Space' }, { kind, key: 'Enter' }, { kind, key: 'Enter' }],
-      expect: { source: 'state', path: ['jury'], equals: 21 },
-    })) },
+    anim: { cases: [{ id: 'pick-up', seed: 1, prefix: [], action: 'wait' },
+      { id: 'clear-opening', seed: 1, prefix: ['pass'], action: 'pass' },
+      { id: 'block-mismatch', seed: 1, prefix: ['pass', 'pass', 'pass'], action: 'leading' },
+      { id: 'false-hold-source', seed: 1, prefix: ['pass'], action: 'hearsay' },
+      { id: 'wrong-ground', seed: 1, prefix: ['pass', 'pass', 'pass'], action: 'hearsay' }] },
+    inputWitness: { version: 2, cases: ['click', 'key'].map((kind) => {
+      const decide = { source: 'state', path: ['phase'], equals: 'decide' };
+      return { id: 'clear-opening-' + kind, seed: 1, events: kind === 'click'
+        ? [{ kind, target: '[data-ga-action="wait"]' }, { kind, target: '[data-ga-action="pass"]', when: decide }]
+        : [{ kind, key: 'Space' }, { kind, key: 'Enter', when: decide }],
+      expect: { source: 'state', path: ['jury'], equals: 21 } };
+    }) },
     baselines: { informed: 'agents/informed.mjs' },
     env: {
       version: 1, observationSpace, actionSpace: Object.fromEntries(actions.map((key) => [key, {}])),
@@ -222,8 +241,7 @@ export function courtroomFiles(name = 'default', options = {}) {
     'game/sound.js': shared('sound.js'), 'game/tutorial.css': shared('tutorial.css'),
     'game/tutorial.mjs': read('../../../skills/ga-ux-flow/kit/tutorial.mjs'),
     'game/env-runtime.mjs': read('../../../agent-api/js/env-runtime.mjs'),
-    'game/presentation.js': 'export default ' + json({ art: theme.art, manifest, identity, tutorial,
-      keys: Object.fromEntries(grounds.map((key, i) => [i + 1, key])) }),
+    'game/presentation.js': 'export default ' + json({ art: theme.art, manifest, identity, tutorial }),
     ...Object.fromEntries(languages.map((lang) => ['game/i18n/' + lang + '.json', json(locales[lang])])),
   };
 }

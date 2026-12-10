@@ -21,12 +21,12 @@
         [
           "Bo",
           "Lamplighter",
-          "Vouch for the work"
+          "Vouch for us"
         ],
         [
           "Sol",
           "Steward",
-          "Offer a concession"
+          "Offer a deal"
         ]
       ],
       "chapter": [
@@ -70,19 +70,19 @@
         ]
       ],
       "went": [
-        "Ila promised her testimony. Her vote follows the hearing if it passes.",
-        "Renn is counting on an escort. He can bring both delegates back.",
-        "The crew heads in without a promise.",
-        "That answered the objection. One delegate signs on.",
+        "Ila will testify: +1 vote at the hearing.",
+        "Renn will bring two delegates back at the bell.",
+        "No promise made.",
+        "Answered. One delegate signs on.",
         "The objection stands.",
-        "The shift bell rang. Two abstaining delegates stepped out.",
-        "Ila has brought her signed testimony.",
-        "Ila kept her word. Her vote stays with you.",
-        "Renn has saved a place by the door.",
-        "The runner brought back one delegate.",
-        "Renn returns with both delegates.",
-        "The hearing backed your crew.",
-        "The hearing went against you. You can still take the next vote."
+        "The shift bell rang. Two delegates left.",
+        "Ila brought her signed testimony.",
+        "Ila kept her word. Her vote stays.",
+        "Renn waits by the door.",
+        "The runner brought one delegate back.",
+        "Renn brought both delegates back.",
+        "The motion passed.",
+        "The motion failed. The next vote still counts."
       ],
       "result": [
         "The lamps stay lit",
@@ -104,7 +104,7 @@
     },
     "zh-CN": {
       "title": "末盏灯",
-      "goal": "赢得最后一票，让街坊的灯继续亮着。",
+      "goal": "赢下最后一票，留住街灯。",
       "first": "打开讲台上的请愿书。",
       "confirm": "请愿书打开了。",
       "next": "邀请伊拉作证，或答应送雷恩回家。",
@@ -146,7 +146,7 @@
       "concerns": [
         "开支",
         "信用",
-        "灯火分配"
+        "分配"
       ],
       "lines": [
         [
@@ -166,19 +166,19 @@
         ]
       ],
       "went": [
-        "伊拉答应作证。听证通过，她会继续投赞成票。",
-        "雷恩在等你护送。他能把两位代表请回来。",
-        "灯队没许下承诺，直接进了会场。",
-        "疑虑解开了。一位代表投向你们。",
-        "代表的疑虑还在。",
-        "换班钟响了。两位弃权的代表离开了会场。",
-        "伊拉带来了她签过字的证词。",
-        "伊拉履行了承诺，继续投赞成票。",
-        "雷恩在门边留了位置。",
-        "传话人请回了一位代表。",
-        "雷恩带着两位代表回来了。",
-        "听证会支持了你们。",
-        "听证没通过。下一场表决仍可争取。"
+        "伊拉会作证：听证会上 +1 票。",
+        "钟响后，雷恩能请回两位代表。",
+        "没有许诺。",
+        "答上了，一位代表投赞成。",
+        "异议没解开。",
+        "换班钟响，两位代表离场。",
+        "伊拉带来了证词。",
+        "伊拉守约，继续投赞成。",
+        "雷恩在门边等着。",
+        "请回了一位代表。",
+        "雷恩请回了两位代表。",
+        "动议通过。",
+        "动议没通过，下一场还能争取。"
       ],
       "result": [
         "灯火长明",

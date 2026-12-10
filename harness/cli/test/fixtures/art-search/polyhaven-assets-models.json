@@ -1,0 +1,151 @@
+{
+ "ArmChair_01": {
+  "name": "Arm Chair 01",
+  "type": 2,
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "gothic",
+   "vintage",
+   "chair",
+   "furniture",
+   "victorian",
+   "couch",
+   "wood",
+   "varnished",
+   "classic"
+  ],
+  "authors": {
+   "Kirill Sannikov": "All"
+  },
+  "download_count": 33660,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/ArmChair_01.png?width=256&height=256&format=webp&v=abbc4732",
+  "description": "Free (CC0) vintage Victorian armchair 3D model - varnished carved wood frame, upholstered seat; gothic/classic styling ideal for interiors, period scenes, and renders."
+ },
+ "wooden_crate_01": {
+  "name": "Wooden Crate 01",
+  "type": 2,
+  "categories": [
+   "containers",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "vintage",
+   "wood",
+   "old",
+   "wooden",
+   "fancy",
+   "colonial",
+   "chest",
+   "box",
+   "prop",
+   "antique",
+   "farmhouse",
+   "crate",
+   "maritime",
+   "commercial",
+   "container"
+  ],
+  "authors": {
+   "James Ray Cock": "All"
+  },
+  "download_count": 27745,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_crate_01.png?width=256&height=256&format=webp&v=3b8df674",
+  "description": "Free 8K model of a vintage wooden crate - weathered colonial chest with rope handles, metal rivets and latch; ideal as maritime, farmhouse or prop container."
+ },
+ "wooden_crate_02": {
+  "name": "Wooden Crate 02",
+  "type": 2,
+  "categories": [
+   "containers",
+   "props",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "vintage",
+   "wood",
+   "old",
+   "wooden",
+   "worn",
+   "colonial",
+   "commercial",
+   "maritime",
+   "chest",
+   "box",
+   "container",
+   "prop",
+   "farmhouse",
+   "crate",
+   "farm"
+  ],
+  "authors": {
+   "James Ray Cock": "modeling",
+   "Jurita Burger": "graphic design"
+  },
+  "download_count": 13834,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_crate_02.png?width=256&height=256&format=webp&v=067477fc",
+  "description": "Free 8K model of a vintage wooden crate with worn planks, dovetail joins, brass corner plates and rope handles - ideal for maritime, colonial or farmhouse props."
+ },
+ "treasure_chest": {
+  "name": "Treasure Chest",
+  "type": 2,
+  "categories": [
+   "props",
+   "containers",
+   "decorative",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "old",
+   "wooden",
+   "chest",
+   "treasure",
+   "pirates",
+   "gold",
+   "crate",
+   "maritime",
+   "colonial",
+   "worn",
+   "antique",
+   "wood",
+   "prop",
+   "container",
+   "metal",
+   "box",
+   "ornate"
+  ],
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "download_count": 43027,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/treasure_chest.png?width=256&height=256&format=webp&v=0a748403",
+  "description": "Free 8K model of a worn wooden treasure chest with ornate iron straps, rivets and a weathered, antique maritime look."
+ },
+ "plastic_crate_01": {
+  "name": "Plastic Crate 01",
+  "type": 2,
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "containers"
+  ],
+  "tags": [
+   "beverage crate",
+   "milk crate",
+   "storage",
+   "crate",
+   "box",
+   "garage",
+   "workshop",
+   "retail"
+  ],
+  "authors": {
+   "PierreB3D": "All"
+  },
+  "download_count": 2400,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/plastic_crate_01.png?width=256&height=256&format=webp&v=4a201d8b",
+  "description": "Free 4K model of a deep red plastic crate with lattice sides, cutout handles, and a worn GALLER STORAGE print. Realistic scuffs, grime, and sturdy ribs."
+ }
+}

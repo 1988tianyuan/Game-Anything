@@ -33,8 +33,19 @@ body { color: var(--ga-ink); font-size: var(--ga-type-readable); }
   box-shadow: 0 4px 0 var(--ga-ink);
   text-align: center;
   text-wrap: balance;
+  /* The mark sits beside the label, so a wrapped label never runs over it. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ga-space-xs);
 }
-.docket .symbol { font-size: var(--ga-type-readable); }
+.docket { flex-wrap: wrap; row-gap: var(--ga-space-xs); }
+.docket .symbol { flex: none; margin: 0; font-size: var(--ga-type-readable); }
+.docket .cost { flex-basis: 100%; display: flex; justify-content: center; gap: var(--ga-space-sm);
+  font-size: var(--ga-type-readable); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.docket .cost > span { border-bottom: 2px solid var(--ga-success); }
+.docket .cost .time { border-bottom-color: var(--ga-danger); }
+.docket .cost .time[data-ga-value="0"] { border-bottom-color: transparent; }
 #objects .idle { width: max-content; max-width: none; min-height: 44px; padding: var(--ga-space-xs) var(--ga-space-sm); }
 .scene-line {
   width: max-content;
@@ -123,6 +134,7 @@ body { color: var(--ga-ink); font-size: var(--ga-type-readable); }
   .ga-tutorial__toggle { min-height: 44px; }
   .docket { width: 44vw; min-height: 58px; padding: var(--ga-space-xs) var(--ga-space-sm); font-size: var(--ga-type-readable); }
   .scene-line { max-width: 94vw; padding: var(--ga-space-xs) var(--ga-space-sm); }
+  .annotation.speech { max-width: min(280px, 66vw); }
   #news { bottom: 8px; left: 50%; translate: -50% 0; width: max-content; text-align: center; }
 }
 @media (max-height: 620px) {
@@ -132,5 +144,5 @@ body { color: var(--ga-ink); font-size: var(--ga-type-readable); }
   #stats { margin-top: 2px; }
   .docket { min-height: 46px; font-size: var(--ga-type-body); }
   #news { bottom: 5px; font-size: var(--ga-type-small); }
-  #objects .idle { min-height: 36px; }
+  #objects .idle { min-height: 44px; }
 }

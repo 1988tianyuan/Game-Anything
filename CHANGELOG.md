@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A one-line request now gets a design before any template. The workflow designs the experience first (the moment a player would retell, the dynamics behind it, then the rules) and scores the concepts on an eight-part rubric with a separate reviewer, after checking that the obvious design for the topic fails. A design that walks the player through the topic's procedure, or marks the next move on screen, is vetoed. The same rubric is scored again on the playable slice.
+- Every genre template passes `ga verify` as created: actions on things in the world, outcome previews, meters with deadlines, a cast that reacts, staged results and phone layouts. The tutorial and run panels no longer cover the play space, and an open panel is modal.
+- Generated art is the default art path: each game writes its own art bible, makes key art first and derives backdrops, cast, props and interface pieces from it (`ga art bible|prompt|gen|add`). Without an image tool or key the order is a local image model, then one coherent open asset family (`ga art search|use`), and code-drawn art last, and the owner is told which route the game uses. `ga art tier` reports what the machine can make; `ga art make` covers cutouts, local images, models, sound and voice.
+- The OpenAI image provider defaults to `gpt-image-2.5-sunburst`; `gpt-image-1` was shut down on 2026-10-23.
+- `ga verify` fails a game whose turns are mostly a worded choice menu (U28), and the declared competent player must beat random play on the same seeds.
+
 - One install now works in every supported coding agent: `install.sh <workspace>` takes no host flag. It writes `AGENTS.md`, one-line `CLAUDE.md` and `GEMINI.md` files that import it, and copies of the skills in `.agents/skills`, `.claude/skills` and `.codebuddy/skills`. Copies, not links, so nanobot (newly supported) loads them too.
 - Supported agents are one list, `harness/cli/lib/hosts.json`, read by the installer, `ga doctor`, review sessions and model hosts; the host tables in the docs are generated from it. The README shows which tools support automated review and model hosts.
 - Remove the Claude Code, Codex, CodeBuddy and Gemini plugin manifests. They installed the skills without the `ga` CLI the skills need; `install.sh` sets up every agent instead.

@@ -38,14 +38,14 @@
     return Math.min(...(previous === undefined ? suffix : suffix.slice(Math.max(0, previous - 1), previous + 2)));
   }
   function finish(S, id) {
-    const { pass, why, stars } = grade(S);
-    const failed = id !== 'test' && !pass && S.path.length < config.length;
+    // Only a test signs a job off. Running out of moves leaves the route untested.
+    const { pass, why, stars } = id === 'test' ? grade(S) : { pass: false, why: 'crewMovedOn', stars: 0 };
     S.lastGrade = { stars, cost: S.cost, weak: S.weak, length: S.path.length, path: clone(S.path) };
     S.good += Number(pass);
     S.bad += Number(!pass);
     S.stars += stars;
     S.round++;
-    result(S, id, failed ? 'crewMovedOn' : why, pass);
+    result(S, id, why, pass);
     S.review = S.round < config.rounds;
   }
   register({

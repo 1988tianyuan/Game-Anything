@@ -1,7 +1,8 @@
-.ga-tutorial { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
+/* A zero-size anchor: the prompts are placed in viewport pixels, and no full-screen layer sits over the scene. */
+.ga-tutorial { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; z-index: 9; pointer-events: none; }
 .ga-tutorial__goal, .ga-tutorial__prompt, .ga-tutorial__confirmed {
   position: absolute; margin: 0; inline-size: max-content;
-  max-inline-size: min(18rem, calc(100% - 16px));
+  max-inline-size: min(18rem, calc(100vw - 16px));
   overflow-wrap: anywhere;
 }
 .ga-tutorial__goal { display: none; }

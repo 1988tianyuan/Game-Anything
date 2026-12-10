@@ -1,6 +1,6 @@
 import { line, oval, poly, rect, seeded } from './draw.js';
 import art from './art-settings.js';
-import { person } from './cast.js';
+import { createCast, depth, person } from './cast.js';
 
 export const winKey = 'townWin';
 export const lossKey = 'townLoss';
@@ -34,8 +34,8 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 function controls(layout, lot, g, stage) {
   const [x, y] = lot.center;
-  const width = g.phone ? 116 : 157;
-  const gap = g.phone ? 62 : 86;
+  const width = g.phone ? 116 : 172;
+  const gap = g.phone ? 62 : 92;
   const midpoint = clamp(x, gap + width / 2 + 12, layout.w - gap - width / 2 - 12);
   return [
     { x: midpoint - gap, y: y + (stage === 1 ? 11 : 28) * g.unit, w: width },
@@ -43,54 +43,110 @@ function controls(layout, lot, g, stage) {
   ];
 }
 
+// What sending supplies now would deliver: the same settlement the rules apply at season end.
+function settlement(S, config) {
+  let served = 0;
+  for (const lot of S.lots) {
+    if (lot.use !== 1) continue;
+    const supplied = lot.road === 2 || (lot.road === 1 && !S.flood);
+    if (supplied) served += Math.min(config.room, lot.people + config.growth);
+  }
+  const cash = S.cash + (S.stage === 2 ? config.grant : 0) + Math.floor(served / config.taxDivisor) - S.upkeep;
+  return { served, cash };
+}
+
+const barks = {
+  roadReady: ['surveyor', 'barkRoad'], homesReady: ['courier', 'barkHomes'], basinReady: ['surveyor', 'barkBasin'],
+  washedOut: ['courier', 'barkFlood'], familiesArrive: ['courier', 'barkDelivered'], seasonReady: ['surveyor', 'barkLot'],
+};
+let speak = null;
+
 export function view({ S, config, layout, status, t, button, label, stat, legal, tutorial }) {
   document.querySelector('.subtitle').textContent = t('subtitle');
   const g = map(layout);
   const active = g.lots[S.plot];
+  // The run ends after the last season's settlement, so warn from what that settlement would give.
+  const finalSeason = status === 'playing' && S.round === config.rounds - 1;
+  const outlook = settlement(S, config);
+  const round = document.querySelector('#stats .round');
+  const score = document.querySelector('#stats [data-ga-meter="good"]');
+  if (round && score) {
+    round.id = 'season-clock';
+    score.setAttribute('aria-describedby', round.id);
+    if (finalSeason && outlook.served < S.target && score.dataset.gaLevel !== 'danger') {
+      score.dataset.gaLevel = 'danger';
+      const mark = document.createElement('b');
+      mark.dataset.gaWarning = '';
+      mark.textContent = t('dueSoon');
+      score.append(mark);
+    }
+  }
+  const cashWarn = S.cash < S.reserve || (finalSeason && outlook.cash < S.reserve);
   stat(t('cash', S), { style: 'cash', meter: { max: 200, threshold: S.reserve, now: S.cash,
-    key: 'cash', title: t('cashLabel'), warn: S.cash < S.reserve ? '!' : '' } });
+    key: 'cash', title: t('cashLabel'), warn: cashWarn ? '!' : '' } });
   const water = stat(t('water', S), { style: 'water', meter: { max: 240, threshold: S.limit, now: S.pressure,
-    key: 'water', title: t('waterLabel'), warn: S.flood ? '!' : '', fail: 'above' } });
+    key: 'pressure', title: t('waterLabel'), warn: S.flood ? '!' : '', fail: 'above' } });
   water.style.setProperty('--water-fill', Math.min(100, S.pressure / S.limit * 100) + '%');
   stat(t('weather', S), { style: 'weather' });
   stat(t('upkeep', S), { style: 'upkeep' });
 
-  if (status !== 'playing') return;
+  if (status !== 'playing') {
+    speak = null;
+    return;
+  }
+  const bark = barks[S.notice];
+  speak = createCast(label, null, t, {
+    opening: [
+      { speaker: 'surveyor', to: 'courier', line: 'talkPlan', group: 'depot-yard' },
+      { speaker: 'courier', to: 'surveyor', line: 'talkCart', group: 'depot-yard' },
+    ],
+    bark: bark ? { speaker: bark[0], line: bark[1] } : { speaker: 'surveyor', line: 'barkLot' },
+  });
   const lot = S.lots[S.plot];
   const spots = controls(layout, active, g, S.stage);
   const forecastFlood = (extraPaved, extraStorage) => Number(S.peak * (S.paved + extraPaved) - S.storage - extraStorage > S.limit);
+  // Water at the crossing after a project, by the same runoff sum the rules use.
+  const pressure = (paved, storage) => Math.max(0, S.rain * (S.paved + paved) - S.storage - storage);
   const picks = S.stage === 0 ? [
-    ['road-low', 'lowRoad', lot.lowCost, t('roadForecast', { water: config.roadRunoff[0] })],
-    ['road-ridge', 'ridgeRoad', lot.highCost, t('ridgePreview', { water: config.roadRunoff[1] })],
+    ['road-low', 'lowRoad', lot.lowCost, t('roadForecast', { water: config.roadRunoff[0] }), pressure(config.roadRunoff[0], 0)],
+    ['road-ridge', 'ridgeRoad', lot.highCost, t('ridgePreview', { water: config.roadRunoff[1] }), pressure(config.roadRunoff[1], 0)],
   ] : S.stage === 1 ? [
-    ['zone-homes', 'homes', config.zoneCost[0], t('homesPreview', { water: config.roofRunoff })],
-    ['zone-basin', 'basin', config.zoneCost[1], t('basinPreview', { storage: lot.storage })],
+    ['zone-homes', 'homes', config.zoneCost[0], t('homesPreview', { water: config.roofRunoff }), pressure(config.roofRunoff, 0)],
+    ['zone-basin', 'basin', config.zoneCost[1], t('basinPreview', { storage: lot.storage }), pressure(0, lot.storage)],
   ] : [];
-  for (const [i, [id, key, cost, preview]] of picks.entries()) {
+  // A season builds one road and then one zone on the open lot.
+  document.documentElement.dataset.gaTurn = 'round';
+  const chip = (parent, className, text, data) => {
+    const el = document.createElement('span');
+    el.className = className;
+    el.textContent = text;
+    Object.assign(el.dataset, data);
+    parent.append(el);
+    return el;
+  };
+  const signed = (n) => (n < 0 ? '−' : '+') + Math.abs(n);
+  for (const [i, [id, key, cost, preview, after]] of picks.entries()) {
     if (!legal.has(id)) continue;
     const title = t(key);
     const press = button(id, title, spots[i], {
       hot: i === 0, style: 'project', label: t('actionCost', { name: title, cost, preview }),
     });
     press.title = preview;
-    const price = document.createElement('span');
-    price.className = 'price';
-    price.dataset.gaPreview = '';
-    price.dataset.gaDelta = 'cash';
-    price.textContent = '−' + cost;
-    press.append(price);
+    const facts = chip(press, 'facts', '', { gaPreview: '' });
+    chip(facts, 'price', '−' + cost, { gaDelta: 'cash', gaValue: String(-cost) });
+    const rise = after - S.pressure;
+    chip(facts, 'runoff' + (after > S.limit ? ' over' : ''), signed(rise), { gaDelta: 'pressure', gaValue: String(rise) });
+    chip(press, 'slot', '1/1', { gaLimit: '1/1' });
   }
 
-  // Explain the selected plot in place. The tutorial owns the opening space.
-  if ((!tutorial || (S.stage === 1 && S.last !== 'road-low')) && picks.length) {
+  // Speak up in place only when the plot needs a warning or a new option opens.
+  if (!tutorial && picks.length) {
     const both = S.basinAllowed && (S.lowCount || lot.road === 1) && forecastFlood(config.roofRunoff, 0) && !forecastFlood(0, lot.storage);
-    let tip = t('shortOfCash');
-    if (picks.some(([id]) => legal.has(id))) {
-      tip = S.stage === 0 ? t('chooseRoad') : both ? t('basinWarning')
-        : S.basinAllowed ? t('chooseZone', { storage: lot.storage }) : t('homesOnly');
-    }
+    const buildable = picks.some(([id]) => legal.has(id));
+    const tip = !buildable ? t('shortOfCash') : S.stage === 1 && both ? t('basinWarning')
+      : S.stage === 1 && S.round === config.basinFrom ? t('chooseZone', { storage: lot.storage }) : '';
     const px = clamp((spots[0].x + spots[1].x) / 2, g.phone ? 118 : 150, layout.w - (g.phone ? 118 : 150));
-    label(tip, { x: px, y: spots[0].y - 49, w: g.phone ? 223 : 295 }, { style: 'plan-note' });
+    if (tip) label(tip, { x: px, y: spots[0].y - 56, w: g.phone ? 223 : 295 }, { style: 'plan-note' });
   }
 
   const waitX = g.phone ? layout.w - 77 : layout.w - 126;
@@ -100,8 +156,8 @@ export function view({ S, config, layout, status, t, button, label, stat, legal,
       label: S.stage === 2 ? t('grantHint', { grant: config.grant }) : t('pass') });
 
   const [bx, by] = g.crossing;
-  if (!g.phone || S.floodLast || S.flood) {
-    label(t(S.flood ? 'floodRisk' : S.floodLast ? 'floodCleared' : 'crossing'),
+  if (S.floodLast || S.flood) {
+    label(t(S.flood ? 'floodRisk' : 'floodCleared'),
       toBox([bx + (g.phone ? -58 : 2), by + (g.phone ? -27 : 24)], g.phone ? 136 : 159),
       { style: 'map-sign' + (S.flood ? ' alert' : '') });
   }
@@ -421,27 +477,46 @@ function motionMark(c, xy, g, p, time, age, effect, S, motion) {
   c.restore();
 }
 
-let surveyor;
-window.__GA_ART_STAGE__ = () => ({ scene: 'borough', subjects: surveyor ? [surveyor.subject] : [] });
-window.__GA_LIFE__ = () => ({ actors: surveyor ? [surveyor.life] : [] });
+let crew = [];
+let yard = null;
+window.__GA_ART_STAGE__ = () => ({ scene: 'borough', subjects: crew.map(({ subject }) => subject) });
+window.__GA_LIFE__ = () => ({ actors: crew.map(({ life }) => life), ...(yard && { depth: yard }) });
 
+// The surveyor lays out each project; the courier drives the supply cart.
+// Both stand in the depot yard and answer every move.
 function surveyCrew(c, layer, g, p, time, effect, age, S) {
   const [hx, hy] = g.hall;
-  const x = hx + (g.phone ? -53 : 43) * g.unit;
-  const feet = hy + (g.phone ? 15 : 27) * g.unit;
-  const height = 31 * g.unit;
-  const state = effect && age >= 0 && age < 720 ? (effect.good ? 'work' : 'fail') : 'idle';
-  const actor = person(c, x, feet, height, p, { index: 0, time, state });
-  const id = 'surveyor';
-  surveyor = {
-    subject: {
-      id, kind: 'actor', layer, height,
-      bounds: { x: x - height * .22, y: actor.y, width: height * .51, height: feet - actor.y + 1 },
-      face: { x: x - height * .11, y: actor.y + height * .03, width: height * .31, height: height * .26 },
-      root: { x, y: feet }, contact: { point: { x, y: feet }, surface: { x, y: feet } },
-    },
-    life: { id, role: 'npc', x, y: actor.y, height, state, revision: S.turn, action: effect?.id ?? '' },
-  };
+  const s = g.unit;
+  const height = 31 * s;
+  const feet = hy + (g.phone ? 52 : 27) * s;
+  const fresh = effect && age >= 0 && age < 720;
+  const delivery = effect?.id === 'wait';
+  const spots = [
+    ['surveyor', hx + (g.phone ? -62 : 43) * s, fresh ? (effect.good ? 'work' : 'fail') : 'idle', 1],
+    ['courier', hx + (g.phone ? 62 : -46) * s,
+      fresh ? (!effect.good ? 'fail' : delivery ? 'celebrate' : 'react') : 'idle', g.phone ? -1 : 1],
+  ];
+  // The courier's handcart, loaded with the season's supplies.
+  const cx = spots[1][1] - spots[1][3] * 21 * s;
+  const lift = spots[1][2] === 'celebrate' ? Math.abs(Math.sin(time * 9)) * 2 * s : 0;
+  oval(c, cx, feet, 15 * s, 3.5 * s, p.ink + '40');
+  rect(c, cx - 13 * s, feet - 16 * s - lift, 26 * s, 10 * s, art.road, 2 * s);
+  rect(c, cx - 11 * s, feet - 22 * s - lift, 9 * s, 7 * s, art.lamp, 1.5 * s);
+  rect(c, cx + 1 * s, feet - 21 * s - lift, 9 * s, 6 * s, art.secondRoof, 1.5 * s);
+  for (const wx of [-7, 7]) oval(c, cx + wx * s, feet - 4 * s, 3.6 * s, 3.6 * s, p.ink);
+  crew = spots.map(([id, x, state, facing], index) => {
+    const actor = person(c, x, feet, height, p, { index, time, state, facing });
+    return {
+      subject: {
+        id, kind: 'actor', layer, height,
+        bounds: { x: x - height * .22, y: actor.y, width: height * .51, height: feet - actor.y + 1 },
+        face: { x: x - height * .11, y: actor.y + height * .03, width: height * .31, height: height * .26 },
+        root: { x, y: feet }, contact: { point: { x, y: feet }, surface: { x, y: feet } },
+      },
+      life: { id, role: 'npc', x, y: actor.y, height, state, revision: S.turn, action: effect?.id ?? '' },
+    };
+  });
+  yard = depth(hx, feet);
 }
 
 let backdrop;
@@ -457,6 +532,11 @@ function buffer(w, h, scale) {
 }
 
 export function paint(c, { S, p, layout, time, motion, status, effect, age }) {
+  paintScene(c, { S, p, layout, time, motion, status, effect, age });
+  speak?.({ S, time, age, width: layout.w, actors: crew.map(({ life }) => life), palette: p, status });
+}
+
+function paintScene(c, { S, p, layout, time, motion, status, effect, age }) {
   const g = map(layout);
   if (fast) { time = 0; motion = false; }
   const { w, h } = layout;

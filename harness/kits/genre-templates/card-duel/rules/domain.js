@@ -137,7 +137,10 @@
     const hand = handFor(bench);
     const bands = bandsFor(S);
     const best = line(bench.reading, hand, bench.work, target, bands).score;
-    if (action.id === lock.id) return [grade(bench.reading, target, bands) === best ? 'K1:follow' : 'K1:violate'];
+    if (action.id === lock.id) {
+      const points = grade(bench.reading, target, bands);
+      return [points === best ? 'K1:follow' : 'K1:violate', points > 0 ? 'K2:follow' : 'K2:violate'];
+    }
     const slot = Number(action.id.slice(-1));
     const card = hand[slot];
     const plan = line(connect(bench.reading, card), hand.with(slot, null), bench.work - card.cost, target, bands);

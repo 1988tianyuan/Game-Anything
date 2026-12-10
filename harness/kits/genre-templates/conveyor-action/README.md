@@ -17,11 +17,11 @@ node harness/cli/ga.mjs serve .ga-tmp/apple-sort
 node harness/cli/ga.mjs arena .ga-tmp/apple-sort --split heldout --n 64 --policies informed,random
 ```
 
-Tap a bin or press keys 1–3. The latest press is sampled at the next fixed tick. Escape toggles pause. Select the language in the top bar or append `?lang=en` or `?lang=zh-CN`. Append `?seed=17` for a seeded run. With `?fast=1`, the clock is manual and each click advances one deterministic tick.
+Tap a bin or press keys 1–3. The latest press is sampled at the next fixed tick. The belt runs on its own only while a person plays; a Game API caller that steps or restores the game drives the clock itself until the next tap or key. Escape toggles pause. Select the language in the top bar or append `?lang=en` or `?lang=zh-CN`. Append `?seed=17` for a seeded run. With `?fast=1`, the clock is manual and each click advances one deterministic tick.
 
 ## What the scene shows
 
-A feed hopper drops stock onto the belt. A dial above the belt reads the current item's value, with the three bands painted in the bin colours and ticks at both boundaries; the exact number sits in the dial window. The gate lamp shows whether the route is set, switching or locked. Items slide down the active chute and pile up in their bin; a badge counts correct items per bin. Three workers react to every landing: they cheer a correct sort, wince at a wrong bin and scramble when an item falls off a closed gate. The belt speeds up and a beacon turns in the second half.
+A feed hopper drops stock onto the belt. A dial above the belt reads the current item's value, with the three bands painted in the bin colours and ticks at both boundaries; the exact number sits in the dial window. The gate lamp shows whether the route is set, switching or locked. Items slide down the active chute and pile up in their bin; a badge counts correct items per bin. Three workers react to every landing: they cheer a correct sort, wince at a wrong bin and scramble when an item falls off a closed gate. The belt speeds up and a beacon turns in the second half. The signboard tally is the quota meter: it warns when the items left leave little or no room for a miss, and a short result card names the missed quota.
 
 ## Make a theme
 

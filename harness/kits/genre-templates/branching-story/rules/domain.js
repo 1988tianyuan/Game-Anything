@@ -74,6 +74,10 @@
     if (beat === 'credit' || (beat === 'release' && S.material !== 'house')) {
       return [id === 'left' ? 'K2:follow' : 'K2:violate'];
     }
+    // A creator promise is kept only by bringing the proof back; that alone can open the side room.
+    if (beat === 'proof' && S.promise === 'creator') {
+      return [id === 'left' ? 'K3:follow' : 'K3:violate'];
+    }
     if (beat === 'sign' && S.material === 'feature' && !S.permission) {
       return [id === 'left' ? 'K1:follow' : 'K1:violate'];
     }

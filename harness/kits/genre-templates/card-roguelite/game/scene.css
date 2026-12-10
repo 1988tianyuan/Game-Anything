@@ -1,15 +1,55 @@
 #mast h1 { color: var(--ga-ink); text-shadow: var(--ga-space-xs) var(--ga-space-xs) var(--ga-surface); }
-.annotation.intent { border: var(--ga-border) solid var(--ga-ink); box-shadow: var(--ga-shadow); font-weight: var(--ga-weight); }
-.target.playing-card { min-height: clamp(98px, 15vh, 135px); }
+#mast :is(.goal, .run-subtitle) { color: var(--ga-ink); background: var(--ga-surface); padding: 1px var(--ga-space-sm); }
+.run-subtitle { width: fit-content; max-width: 100%; margin-top: var(--ga-space-xs); font-weight: var(--ga-weight); }
+#ready .run-subtitle { margin: 0 auto var(--ga-space-sm); }
+html:not([data-ga-state="playing"]) #mast :is(.goal, .run-subtitle) { visibility: hidden; }
+
+/* The tutorial layer is a positioning frame only: give it no box so it never sits over the HUD or the scene. */
+.ga-tutorial { display: contents; }
+.ga-tutorial > * { z-index: 9; }
+.ga-tutorial__prompt { font-size: var(--ga-type-readable); color: var(--ga-ink); background: var(--ga-surface); }
+
+.annotation.intent { width: max-content; white-space: nowrap; border: var(--ga-border) solid var(--ga-ink); box-shadow: var(--ga-shadow); font-weight: var(--ga-weight); }
+.annotation.stack { min-width: 2.2em; border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-edge);
+  font-weight: var(--ga-weight); font-variant-numeric: tabular-nums; }
+.annotation.map-title { border: var(--ga-border) solid var(--ga-ink); font-weight: var(--ga-weight); }
+.annotation.speech { width: auto; max-width: min(200px, 52vw); padding: 2px var(--ga-space-xs); line-height: 1.15; }
+
+.target.playing-card { min-height: clamp(112px, 16vh, 140px); padding-inline: var(--ga-space-xs); }
 .playing-card .symbol { display: block; font-size: var(--ga-type-label); margin: 0; }
-.annotation.stack { border: var(--ga-border) solid var(--ga-ink); box-shadow: var(--ga-shadow); }
-.annotation.map-title { font-size: var(--ga-type-label); }
-@media (max-width: 679px) { .playing-card { overflow-wrap: anywhere; } }
 .card-figure { display: block; width: 100%; height: 40px; }
-.card-matchup { display: block; font-size: max(var(--ga-type-small), var(--ga-type-body)); }
-.playing-card .action-sub { font-size: max(var(--ga-type-small), var(--ga-type-body)); }
+.playing-card :is(span, .action-sub) { font-size: var(--ga-type-readable); }
+.playing-card .action-sub { color: var(--ga-danger); font-weight: var(--ga-weight); }
+.playing-card[data-primary] .action-sub, .playing-card:hover .action-sub { color: inherit; }
+.move-preview { display: block; font-variant-numeric: tabular-nums; }
+.target.trail-sign { min-height: 86px; padding: var(--ga-space-xs); font-size: var(--ga-type-readable); }
+.trail-sign .card-figure { height: 40px; }
+
+#news { width: fit-content; padding: var(--ga-space-xs) var(--ga-space-sm); }
+
+#end {
+  width: min(320px, calc(100% - 34px));
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#end::before { inset: -100vmax; background: var(--veil-local); box-shadow: none; z-index: -1; }
+#end :is(p, h2) { width: fit-content; max-width: 100%; margin-inline: auto; margin-bottom: 4px; padding: 3px 8px; background: var(--ga-surface); }
+#end .seal { width: 44px; height: 44px; }
+#end .seal::before { inset: 9px 12px 15px; }
+[data-status="lost"] #end .seal::before { inset: 19px 9px; }
+#end #tally { margin-block: var(--ga-space-xs); }
+#end button { width: 100%; }
+#end-reset { margin-top: var(--ga-space-xs); }
+
 @media (max-width: 679px) {
+  :root { --tutorial-top: 198px; }
+  #news { max-width: calc(100% - 172px); }
+  .playing-card { overflow-wrap: anywhere; padding-inline: 2px; }
+  .playing-card :is(span, .action-sub) { font-size: var(--ga-type-body); }
   .card-figure { height: 27px; }
-  .playing-card { min-block-size: 106px; }
-  .card-matchup { display: none; }
+  .target.playing-card { min-block-size: 112px; }
+  .target.trail-sign { min-height: 74px; }
+  .annotation.stack { min-width: 1.8em; }
 }

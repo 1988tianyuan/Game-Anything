@@ -1,0 +1,110 @@
+{
+ "aerial_asphalt_01": {
+  "name": "Aerial Asphalt 01",
+  "type": 1,
+  "categories": [
+   "asphalt",
+   "outdoor",
+   "floor",
+   "road",
+   "man made",
+   "aerial"
+  ],
+  "tags": [
+   "road",
+   "flat",
+   "cracked"
+  ],
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "download_count": 150425,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/aerial_asphalt_01.png?width=256&height=256&format=webp&v=151f24f1",
+  "description": "Free 8K asphalt texture of a flat, worn road with subtle cracks, faint tire marks and gritty surface - ideal for aerial, outdoor, road and floor scenes."
+ },
+ "wood_floor_deck": {
+  "name": "Wood Floor Deck",
+  "type": 1,
+  "categories": [
+   "man made",
+   "wood",
+   "floor",
+   "outdoor"
+  ],
+  "tags": [
+   "brown",
+   "worn",
+   "chipped",
+   "stained",
+   "wood",
+   "scratched",
+   "planks",
+   "floor",
+   "deck",
+   "varnished",
+   "wooden"
+  ],
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "download_count": 149861,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wood_floor_deck.png?width=256&height=256&format=webp&v=b9d44e92",
+  "description": "Free 8K texture of varnished brown wooden deck planks, showing worn, scratched, chipped and stained surfaces with visible grain and seams."
+ },
+ "wood_floor": {
+  "name": "Wood Floor",
+  "type": 1,
+  "categories": [
+   "floor",
+   "wood",
+   "man made",
+   "clean"
+  ],
+  "tags": [
+   "wood",
+   "floor",
+   "wooden",
+   "wooden flooring ",
+   "grain",
+   "wood grain",
+   "interior design",
+   "interior",
+   "flooring"
+  ],
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "download_count": 299376,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wood_floor.png?width=256&height=256&format=webp&v=4c14fcdb",
+  "description": "Free 8K material: warm medium-brown wood floor texture with narrow planks, visible oak grain, subtle seams and a smooth satin finish."
+ },
+ "old_wood_floor": {
+  "name": "Old Wood Floor",
+  "type": 1,
+  "categories": [
+   "outdoor",
+   "man made",
+   "floor",
+   "wood",
+   "dirty"
+  ],
+  "tags": [
+   "wood",
+   "wooden",
+   "deck",
+   "planks",
+   "old",
+   "uneven",
+   "weathered",
+   "worn",
+   "brown",
+   "floor"
+  ],
+  "authors": {
+   "Guillaume Monsergent": "All"
+  },
+  "download_count": 38581,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/old_wood_floor.png?width=256&height=256&format=webp&v=630dd57b",
+  "description": "Free 8K texture of old, weathered brown wooden floor planks with uneven, worn boards, deep grain, cracks and dirt-filled gaps."
+ }
+}

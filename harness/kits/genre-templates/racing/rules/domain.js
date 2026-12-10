@@ -27,7 +27,7 @@
     const [sector, next, ...future] = generate(S.tier, random);
     Object.assign(S, {
       sector, next, future, speed: config.startSpeed, charge: 0, elapsed: 0,
-      limit: config.limits[S.tier], penalty: 0, lapOne: 0, lastCost: 0, lastPenalty: 0,
+      limit: config.limits[S.tier], penalty: 0, lapOne: 0, lastCost: 0, lastPenalty: 0, clock: 0,
       previousLine: 0, previousSpeed: config.startSpeed, ms: '0.00', limitLabel: seconds(config.limits[S.tier]),
     });
     S.pressure = pressure(S);
@@ -47,6 +47,7 @@
     S.lastCost = move.cost;
     S.lastPenalty = move.penalty;
     S.elapsed += move.cost;
+    S.clock = S.elapsed / 1000;
     S.penalty += move.penalty;
     S.good += Number(!move.slide);
     S.bad += Number(move.slide);
@@ -68,13 +69,22 @@
       ...(sector && { sector }), ...(next && { next }),
     });
 
-  function cornerTags(S, { id }) {
-    if (!S.sector.radius) return [];
-    return [predict(S.sector, S.speed, S.charge, id).slide ? 'K1:violate' : 'K1:follow'];
+  // K1 grades the corner entry, K2 the energy loop (a brake that recovers charge or a boost
+  // that spends it, against a brake that wastes it) and K3 the adjudication of the move that ends
+  // the run: the last gate inside the target, or the clock passing the target first.
+  function ruleTags(S, { id }) {
+    const move = predict(S.sector, S.speed, S.charge, id);
+    const tags = [];
+    if (S.sector.radius) tags.push(move.slide ? 'K1:violate' : 'K1:follow');
+    if (move.pedal === 'brake') tags.push(move.regen ? 'K2:follow' : 'K2:violate');
+    if (move.pedal === 'boost') tags.push('K2:follow');
+    const inside = S.elapsed + move.cost <= S.limit;
+    if (S.round === rounds - 1 || !inside) tags.push(inside ? 'K3:follow' : 'K3:violate');
+    return tags;
   }
 
   register({
-    start, actions, apply, observe, tags: cornerTags, predict, speedLimit, maxCharge,
+    start, actions, apply, observe, tags: ruleTags, predict, speedLimit, maxCharge,
     phase: (S) => S.round < 3 ? 'opening' : S.round < lapSize ? 'first-lap' : 'final-lap',
     alternate: (sector) => sector.radius ? {
       ...sector,
@@ -83,9 +93,10 @@
     } : { ...sector, grip: sector.grip === 120 ? 119 : sector.grip + 1 },
   });
   const rules = window.GAME_RULES;
-  rules.status = (S) => S.round < rounds ? 'playing' : S.elapsed <= S.limit ? 'won' : 'lost';
+  // Time up: once the clock passes the posted target no finish can win, so the run ends at that gate.
+  rules.status = (S) => S.elapsed > S.limit ? 'lost' : S.round < rounds ? 'playing' : 'won';
   rules.progress = (S) => {
-    if (S.round === rounds) return Number(rules.status(S) === 'won');
+    if (rules.status(S) !== 'playing') return Number(rules.status(S) === 'won');
     // Estimate remaining time from the next two visible sectors, then assume normal race pace.
     const options = legalIds(S.charge).map((id) => {
       const first = predict(S.sector, S.speed, S.charge, id);

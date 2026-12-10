@@ -11,6 +11,11 @@ const array = (items) => ({ type: 'array', items });
 const object = (properties) => ({ type: 'object', properties });
 const LANGS = ['zh-CN', 'en'];
 const MOVES = ['straight', 'cross-top', 'cross-bottom', 'undo', 'wait', 'test'];
+// Interface copy shared by every theme: the move price and the fresh moves a board change brings.
+const UI_COPY = {
+  en: { stepCost: '−1 per move', nextBoard: 'Next board {n} moves' },
+  'zh-CN': { stepCost: '每步 −1', nextBoard: '换板 {n} 步' },
+};
 const GOAL = 'Compose adjacent wire swaps while keeping every visible probe connected to its marked input.';
 const STEPS = [
   { action: 'cross-top', prompt: 'first', confirm: 'confirm' },
@@ -83,7 +88,7 @@ export function logicFiles(family, root, config, theme, options, styleFiles, { c
   if (!logicTemplates.includes(family)) throw new Error('Unrecognized wire-map template');
   const files = (name) => readFileSync(path.join(root, name), 'utf8');
   validateTheme(theme, JSON.parse(files('theme.json')));
-  const locales = structuredClone(theme.locales);
+  const locales = Object.fromEntries(LANGS.map((lang) => [lang, { ...UI_COPY[lang], ...structuredClone(theme.locales[lang]) }]));
   if (options.title) locales.en.title = options.title;
   if (options.titleZh) locales['zh-CN'].title = options.titleZh;
   const { css, pack, look } = styleFiles(theme, {
@@ -102,10 +107,17 @@ export function logicFiles(family, root, config, theme, options, styleFiles, { c
       .filter(({ id }) => ['opening-cross-top', 'opening-straight', 'transfer-cross-bottom', 'dispatch-test'].includes(id))
       .map((item) => ({ ...item, actor: 'tester' })) } },
     ...(pack && { templateStyle: { pack: pack.id, version: pack.version, status: 'preview' } }),
+    // One bench tester stands in the lamp window and reacts to every plug and test; nobody else is on stage.
+    life: { cast: 'solo' },
+    // Moves are spent from one per-board budget; no action has its own per-turn use limit. A shift is lost
+    // when a board fails (a wrong wire at a mark, or an open bay when its moves run out), named on the result.
+    ux: { turnLimits: false, loss: 'event' },
     onboarding: { firstAction: STEPS[0].action },
     firstlook: Object.fromEntries(LANGS.map((lang) => {
       const copy = locales[lang];
-      return [lang, { about: [copy.title, copy.subtitle], goal: [copy.goal],
+      // The intent sentence comes first; the shipped title and subtitle are accepted alternatives.
+      const intent = theme.firstlook?.[lang]?.about;
+      return [lang, { about: [...new Set([intent, copy.title, copy.subtitle].filter(Boolean))], goal: [copy.goal],
         firstAction: [copy['cross-top']], confirmed: [copy.confirm], nextAction: [copy['cross-bottom']] }];
     })),
     anim: { cases },

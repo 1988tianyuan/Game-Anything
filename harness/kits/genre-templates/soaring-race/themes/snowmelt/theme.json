@@ -79,7 +79,6 @@
         "Long course",
         "Headwind cup"
       ],
-      "keyHint": "Arrow keys to fly · Space to hold",
       "tutorial.skip": "Hide tips",
       "tutorial.replay": "Replay tips",
       "tutorial.faster": "Speed up to cross the sinking air.",
@@ -96,7 +95,9 @@
       "brief": "Catch the rise off dark rock. Save height for the ridge.",
       "finishRecorded": "The Orange Arch logged your crossing.",
       "goalShort": "Reach Orange Arch before time runs out.",
-      "cruise": "Hold your course"
+      "cruise": "Hold your course",
+      "subtitle": "Climb off the dark slopes and race to the Orange Arch.",
+      "lowClearance": "Low"
     },
     "zh-CN": {
       "language": "English",
@@ -162,7 +163,6 @@
         "长赛道",
         "逆风杯赛"
       ],
-      "keyHint": "方向键操纵 · 空格保持",
       "tutorial.skip": "隐藏提示",
       "tutorial.replay": "重看提示",
       "tutorial.faster": "加速穿过下沉气流。",
@@ -179,7 +179,9 @@
       "brief": "借向阳岩坡爬升，留足高度越过山脊。",
       "finishRecorded": "橙色雪门记录了你的冲线。",
       "goalShort": "在计时结束前飞过橙色雪门。",
-      "cruise": "保持航向"
+      "cruise": "保持航向",
+      "subtitle": "借向阳岩坡的升力爬升，冲过橙色雪门。",
+      "lowClearance": "过低"
     }
   },
   "firstlook": {

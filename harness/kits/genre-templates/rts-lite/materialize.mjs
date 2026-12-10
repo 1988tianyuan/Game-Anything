@@ -90,9 +90,11 @@ export function rtsFiles(name = 'default', options = {}) {
     templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
     playtest: { maxSteps: 48 },
     onboarding: { firstAction: 'gather-0' },
+    // Every order spends one step of the surge clock; no order has a per-turn use limit to disclose.
+    ux: { turnLimits: false },
     firstlook: Object.fromEntries(langs.map((lang) => {
       const c = locales[lang];
-      return [lang, { about: [...new Set([c.title, theme.locales[lang].title])], goal: [c.goal.replace('{target}', target)],
+      return [lang, { about: [...new Set([theme.firstlook?.[lang]?.about, c.title, theme.locales[lang].title].filter(Boolean))], goal: [c.goal.replace('{target}', target)],
         firstAction: [c.near, c.first], confirmed: [c.confirm], nextAction: [c.next] }];
     })),
     anim: { cases: actions.filter((id) => id !== 'wait').map((action) => ({

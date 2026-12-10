@@ -1,11 +1,118 @@
-.measure.order-ticket {
-  box-sizing: border-box; max-width: 100%; border: var(--ga-border) solid var(--ga-ink);
+#mast h1 { font-size: clamp(30px, 4.2vw, var(--ga-type-display)); }
+/* The shop sign reads straight off the wall colour; the live counts are hanging tags. */
+#mast h1, #mast .goal, .shop-subtitle { color: var(--ga-ink); }
+#mast h1 { text-shadow: 0 2px 0 var(--ga-surface); }
+/* A style pack repaints the wall but not the sign colours, so the sign gets its own plate there. */
+html[data-pack] #mast :is(h1, .goal) { background: var(--ga-surface); padding-inline: var(--ga-space-xs); width: fit-content; }
+#mast :is(.goal, .shop-subtitle) { font-weight: 600; }
+#stats .measure { border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-edge); box-shadow: 2px 2px 0 var(--ga-ink); }
+.shop-subtitle { width: fit-content; margin-top: var(--ga-space-xs); }
+#settings { gap: 8px; }
+#stats { gap: 5px; }
+#clock { margin-inline-start: .45em; }
+#news {
+  max-width: calc(100% - 135px);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#ready :is(.goal, .shop-subtitle) { margin-inline: auto; }
+/* The shift result is one paper receipt beside the shop; the scene slides right so the crew stays visible. */
+#end {
+  left: var(--safe);
+  width: min(260px, calc(100% - 34px));
+  translate: 0 -50%;
+  box-sizing: border-box;
+  padding: var(--ga-space-sm);
+  text-align: start;
+  color: var(--ga-ink);
+  background: var(--ga-surface);
+  border: var(--ga-border) solid var(--ga-ink);
+  border-radius: var(--ga-radius-edge);
   box-shadow: var(--ga-shadow);
 }
-.annotation.name { border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-edge); }
-.annotation.current { background: var(--ga-ink); color: var(--ga-surface); }
-.station { min-height: 50px; }
-.measure.clock { border-radius: var(--ga-radius-edge); }
-#mast h1, #mast .goal { color: var(--ga-ink); background: var(--ga-surface); }
-.ga-tutorial__live { left: -10000px; }
+#end::before { --veil: color-mix(in srgb, var(--ga-night) 24%, transparent); }
+#end .seal { position: absolute; right: var(--ga-space-sm); top: var(--ga-space-sm); width: 30px; height: 30px; margin: 0; }
+#end .seal::before { inset: 5px 8px 8px; }
+[data-status="lost"] #end .seal::before { inset: 12px 6px; }
+#end :is(p, h2) { margin-bottom: 2px; }
+#end h2 { margin-bottom: var(--ga-space-xs); }
+#end h2 { max-width: calc(100% - 44px); }
+[data-status="lost"] #end .recap { display: none; }
+#end #tally {
+  margin-block: var(--ga-space-xs) 2px;
+  padding-top: var(--ga-space-xs);
+  border-top: 2px dashed color-mix(in srgb, var(--ga-ink) 45%, transparent);
+}
+#end #tally { grid-template-columns: auto auto; justify-content: space-between; }
+#end #tally .measure { padding-inline: 0; white-space: nowrap; font-weight: 700; background: none; }
+#end .history-label { margin-top: 0; }
+#end #run-history { margin-bottom: var(--ga-space-xs); }
+#end button { width: 100%; min-height: 50px; }
+#end-reset { margin-top: var(--ga-space-xs); }
+
+html:not([data-ga-state="playing"]) :is(#scenery, #objects, #stats, #mast h1, #mast .goal, #mast .shop-subtitle) {
+  visibility: hidden;
+}
 .past-tutorial .ga-tutorial { visibility: hidden; }
+
+.annotation.order-ticket {
+  display: flex;
+  gap: var(--ga-space-sm);
+  align-items: center;
+  padding: var(--ga-space-xs) var(--ga-space-sm);
+  border: var(--ga-border) solid var(--ga-ink);
+  box-shadow: var(--ga-shadow);
+  font-weight: var(--ga-weight);
+}
+.ticket-step {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 1px solid currentColor;
+  border-radius: var(--ga-radius-edge);
+}
+.ticket-step.current { background: var(--ga-ink); color: var(--ga-surface); }
+.annotation.speech {
+  width: max-content;
+  max-width: min(132px, 41vw);
+  margin-top: -8px;
+  padding: 4px;
+}
+
+.station {
+  padding: 7px 5px;
+  min-height: 70px;
+  border-radius: var(--ga-radius-edge);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 680px) and (min-height: 500px) {
+  /* Each work order hangs from its own counter. */
+  .station::before {
+    content: ""; position: absolute; left: 50%; top: -8px; width: 13px; height: 13px; translate: -50% 0; rotate: 45deg;
+    background: inherit; border: solid var(--ga-ink); border-width: var(--ga-border) 0 0 var(--ga-border);
+  }
+}
+.station-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 7px; margin-top: 5px; }
+.station-preview, .move-limit { white-space: nowrap; font-size: var(--body-size); }
+.move-limit { font-weight: normal; }
+
+@media (max-width: 679px) {
+  #mast { top: var(--safe); }
+  #end { left: 50%; top: calc(var(--safe) + 54px); translate: -50% 0; }
+  #settings { position: static; justify-content: flex-end; margin-bottom: var(--ga-space-sm); }
+  #settings .setting { padding-inline: 8px; }
+  .station { min-height: 82px; }
+  #stats .measure { padding: 4px 6px; }
+  .ga-tutorial__controls { inset: auto auto 23px var(--safe); }
+  #news { bottom: 78px; }
+}
+@media (max-width: 679px) and (max-height: 679px) {
+  #news { bottom: 12px; }
+  body:not(.past-tutorial) #news { bottom: 76px; }
+}
+@media (max-height: 560px) {
+  #end :is(.history-label, #run-history) { display: none; }
+}

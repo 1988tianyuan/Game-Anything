@@ -66,7 +66,7 @@ function render() {
     ${state.status === 'won' ? '<p>Desk funded.</p>' : ''}
     ${state.status === 'playing' ? `<nav>
       <button data-ga-action="build">Build${buildPreview}${oneActionTurn ? limit : ''}</button>
-      <button data-ga-action="wait">Wait</button>
+      <button data-ga-action="wait">${variant === 'menu-loop' ? 'Wait for the next customer' : 'Wait'}</button>
       ${sale}
     </nav>` : ''}
     <div id="intruder"></div>

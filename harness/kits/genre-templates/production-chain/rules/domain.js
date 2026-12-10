@@ -134,11 +134,20 @@
     return cap((estimate + 45) / (S.target + 55), 0.99);
   }
 
+  // K2: a stage can only work on what the stage before it has made. A screen needs raw stone on
+  // or coming to the queue; a bay needs stock of its own grade on the rack or on the linked screen.
+  function stageTags(S, id) {
+    const grade = Number(id.at(-1));
+    if (id.startsWith('process-')) return [S.raw > 0 || S.feedOn ? 'K2:follow' : 'K2:violate'];
+    if (id.startsWith('ship-')) return [S.stock[grade] > 0 || S.press === grade ? 'K2:follow' : 'K2:violate'];
+    return [];
+  }
+
   function actionTags(S, action) {
     const id = action.id;
     if (id.startsWith('process-') || id.startsWith('ship-')) {
       const grade = Number(id.at(-1));
-      if (sum(S.remaining) > 0) return tags(S.remaining[grade] > 0);
+      return [...(sum(S.remaining) > 0 ? tags(S.remaining[grade] > 0) : []), ...stageTags(S, id)];
     }
     if (id === pressBoost.id || id === dockBoost.id) {
       const accelerated = pulse(S, id).flow;
@@ -182,6 +191,12 @@
   const def = window.GAME_RULES;
   def.progress = progress;
   def.recommend = recommend;
+  // The browser previews each order: the profit change of the one tick it runs, fees included.
+  def.forecast = (S, id) => {
+    const T = JSON.parse(JSON.stringify(S));
+    apply(T, { id });
+    return T.good - S.good;
+  };
   def.env.reward = (S) => S.good - S.previousProfit;
   const verify = def.env.verify;
   def.env.verify = (S) => {

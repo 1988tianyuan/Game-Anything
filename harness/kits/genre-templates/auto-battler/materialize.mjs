@@ -80,7 +80,7 @@ function validate(config, theme, options) {
       !languages.every((lang) => {
         const copy = theme.locales?.[lang];
         return copy && triple(copy.posts, asText) && vector(copy.crew, 4, asText) &&
-          ['title', 'goal', 'first', 'confirm', 'nextPrompt'].every((key) => asText(copy[key]));
+          ['title', 'subtitle', 'about', 'goal', 'first', 'confirm', 'nextPrompt'].every((key) => asText(copy[key]));
       }) || [options.title, options.titleZh].some((title) => title !== undefined && !asText(title))) {
     throw new Error('The theme needs an id, domain, pack, art slot and complete en and zh-CN copy.');
   }
@@ -90,7 +90,7 @@ function firstLook(locales, config) {
   return Object.fromEntries(languages.map((lang) => {
     const copy = locales[lang];
     return [lang, {
-      about: [copy.title, copy.subtitle],
+      about: [copy.title, copy.about],
       goal: [copy.goal.replaceAll('{target}', config.targets[config.browserTier]).replaceAll('{rounds}', config.rounds)],
       firstAction: [copy.first, copy.crew[1]],
       confirmed: [copy.confirm],
@@ -122,8 +122,11 @@ function manifest(config, theme, pack, locales, options) {
       ...['place-0', 'place-1', 'place-2'].map((id) => caseFor(['hire-1'], id)),
       caseFor(sequence.slice(0, 6), 'release'),
       caseFor(sequence, 'next'),
+      caseFor([...sequence, 'next'], 'hire-0'),
     ] },
     onboarding: { firstAction: 'hire-1' },
+    // Every accepted action advances the turn counter, so no action family can run out within a turn.
+    ux: { turnLimits: false },
     firstlook: firstLook(locales, config),
     i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },

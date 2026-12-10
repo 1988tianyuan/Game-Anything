@@ -512,7 +512,11 @@ async function probeArtFrame({ lightingPhases }, { pixelsAt640, statistics, moti
   await new Promise(requestAnimationFrame);
   const first = geometry();
   const phase = window.__GA__?.phase?.() ?? null;
-  const measurements = layout(first);
+  // A18: a game built on the diorama kit exposes its scene audit (overlaps, cut-off or tiny subjects, hidden faces,
+  // bare floor). The probe records it for this frame and viewport.
+  let sceneAudit = null;
+  try { sceneAudit = typeof window.__GA_LAYOUT__ === 'function' ? window.__GA_LAYOUT__() : null; } catch (error) { sceneAudit = { ok: false, issues: [{ severity: 'fail', code: 'audit-error', message: String(error?.message ?? error) }] }; }
+  const measurements = { ...layout(first), sceneAudit };
   const capturedAt = performance.now();
   const before = capture(first);
   if (!before) return { ...measurements, phase, motion: null, motionReason: 'stage could not be captured', lighting: null };
@@ -591,9 +595,9 @@ function lightingReport(frames, pairs) {
 }
 
 export function evaluateArtFrames(frames, pairs = PHASE_PAIRS) {
-  const failures = { A1: [], A2: [], A8: [], A9: [] };
+  const failures = { A1: [], A2: [], A8: [], A9: [], A18: [] };
   const missing = { A1: [], A8: [] };
-  for (const { id, canvases, stageCanvases = canvases, outsideShare, motion, motionReason, motionAttempts, panels } of frames) {
+  for (const { id, canvases, stageCanvases = canvases, outsideShare, motion, motionReason, motionAttempts, panels, sceneAudit } of frames) {
     if (!stageCanvases.length) missing.A1.push(id);
     for (const canvas of stageCanvases) {
       if (canvas.widthRatio < 0.95 || canvas.heightRatio < 0.95) failures.A1.push({ id, ...canvas });
@@ -606,6 +610,9 @@ export function evaluateArtFrames(frames, pairs = PHASE_PAIRS) {
     for (const panel of panels) {
       if (panel.contentShare < 0.5) failures.A9.push({ id, ...panel });
     }
+    for (const issue of sceneAudit?.issues ?? []) {
+      if (issue.severity === 'fail') failures.A18.push({ id, code: issue.code, message: issue.message });
+    }
   }
   const checks = Object.fromEntries(Object.entries(failures).map(([id, problems]) => {
     const unavailable = missing[id] ?? [];
@@ -616,9 +623,10 @@ export function evaluateArtFrames(frames, pairs = PHASE_PAIRS) {
   const failed = Object.keys(checks).filter((id) => checks[id].status === 'FAIL');
   const incomplete = Object.keys(checks).filter((id) => checks[id].status === 'NOT_RUN');
   const details = { checks, A7, frames };
-  if (failed.length) return result('FAIL', `Live art checks failed: ${failed.join(', ')}`, details);
+  const layoutNotes = [...new Set(checks.A18.problems.map(({ message }) => message))].slice(0, 4);
+  if (failed.length) return result('FAIL', `Live art checks failed: ${failed.join(', ')}${layoutNotes.length ? ` (A18: ${layoutNotes.join('; ')})` : ''}`, details);
   if (incomplete.length) return result('NOT_RUN', `Live art checks need measurable frames: ${incomplete.join(', ')}`, details);
-  return result('PASS', `A1, A2, A8 and A9 pass on all ${frames.length} frames`, details);
+  return result('PASS', `A1, A2, A8, A9${frames.some((f) => f.sceneAudit) ? ' and A18' : ''} pass on all ${frames.length} frames`, details);
 }
 
 async function replayPlan(page, pkg, seed, planned, lightingPhases) {

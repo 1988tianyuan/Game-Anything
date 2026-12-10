@@ -6,11 +6,11 @@ import { createChart, flightView } from './scene.js';
 const playTime = window.GAPlayTime ?? (() => performance.now());
 const $ = (selector) => document.querySelector(selector);
 const ui = Object.fromEntries([
-  'stage', 'mast', 'settings', 'flight', 'chart', 'legend', 'console', 'stats', 'dispatch', 'delivery', 'steps', 'receiver',
-  'payload', 'fuel', 'coach', 'news', 'objects', 'end', 'result-title', 'tally', 'menu', 'pause-title', 'pause',
-  'resume', 'reset', 'restart', 'locale', 'sound',
+  'stage', 'chart', 'mast', 'stats', 'clock', 'fuel', 'altitude', 'moves', 'settings', 'objects', 'deck', 'coach',
+  'news', 'helm', 'end', 'result-title', 'tally', 'restart', 'locale', 'sound',
 ].map((id) => [id, $('#' + id)]));
 const rules = window.GAME_RULES;
+const { consts: c, mech } = rules;
 const kernel = window.GAKernel(rules);
 const G = kernel.api;
 const query = new URLSearchParams(location.search);
@@ -22,189 +22,259 @@ const strings = {};
 const paletteNames = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
 const style = getComputedStyle(document.documentElement);
 const palette = Object.fromEntries(paletteNames.map((name) => [name, style.getPropertyValue('--ga-' + name).trim()]));
-const chart = createChart(ui.chart.querySelector('canvas'), palette, presentation.art, rules);
+const chart = createChart(ui.chart, palette, presentation.art, rules);
 const tone = { basin: 'triangle', greenhouse: 'square', archive: 'sine' }[presentation.art.terrain];
+// Meter scales: altitude above the field's surface and the shift's moves.
+const ALT_MAX = c.R_MAX - c.R_CORE;
+const ALT_FLOOR = c.R_HAZARD - c.R_CORE;
+const MOVES_WARN = 40;
+const WARN_SECONDS = c.WARP * c.TICK;
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 let muted = true;
-let paused = false;
 let dirty = true;
 let guide;
 let guideStep = 0;
-let guideEvent = null;
+// Tutorial events since the last render, in order: several moves can land between two frames.
+let guideEvents = [];
 let guideHidden = false;
 let effect = null;
 let previous = null;
 let focusAction = null;
 let hovered = null;
 let currentView;
+let previews = new Map();
 let changedAt = 0;
 let paintAt = -Infinity;
 let needsFocus = false;
+let geometry = null;
+let placedFor = '';
+let lastNotice = '';
+// The skiff is the one actor: every move gets a visible pose (thrust, wake, delivery flash or failure).
+const pose = { state: 'idle', action: null, revision: 0, until: 0, length: 1, dir: null, size: 0 };
 
 window.__GA__ = G;
 window.__GA_READY__ = false;
 document.documentElement.dataset.terrain = presentation.art.terrain;
+const paused = () => document.documentElement.dataset.gaState === 'paused';
+const playing = () => G.status() === 'playing' && !paused();
 
 const t = (key, values = {}) => (strings[lang]?.[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
 const show = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+const set = (el, name, value) => { if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value)); };
 const goal = () => t('goal', { total: kernel.S.legs.length });
 const guideStrings = () => ({ ...strings[lang], goal: goal() });
-function button(id, glyph, group, withPreview) {
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = 'ga-button lever';
-  el.dataset.gaAction = id;
-  el.dataset.gaWorldObject = id;
-  const icon = document.createElement('span');
-  icon.className = 'lever-icon';
-  icon.textContent = glyph;
-  icon.setAttribute('aria-hidden', 'true');
-  const label = document.createElement('span');
-  label.className = 'lever-label';
-  el.append(icon, label);
-  let preview;
-  if (withPreview) {
-    preview = document.createElement('span');
-    preview.dataset.gaPreview = '';
-    preview.dataset.gaDelta = 'fuel';
-    preview.className = 'lever-preview';
-    el.append(preview);
-  }
-  el.addEventListener('click', () => apply(id));
-  const hover = () => { if (!el.disabled) { hovered = id; paintAt = -Infinity; } };
-  const clear = () => { if (hovered === id) { hovered = null; paintAt = -Infinity; } };
-  el.addEventListener('pointerenter', hover);
-  el.addEventListener('pointerleave', clear);
-  el.addEventListener('focus', hover);
-  el.addEventListener('blur', clear);
-  group.append(el);
-  return { el, label, preview };
-}
-function row(className, heading) {
-  const el = document.createElement('div');
-  el.className = className;
-  if (heading) {
-    const label = document.createElement('span');
-    label.className = 'lever-heading';
-    label.dataset.direction = heading;
-    el.append(label);
-  }
-  ui.objects.append(el);
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+
+function element(tag, className, parent, attrs = {}) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+  parent?.append(el);
   return el;
 }
+
+// Burn handles ring the skiff: speeding up sits ahead of it, slowing down behind it.
 const actions = new Map();
-for (const [dir, glyph] of [['pro', '⤴'], ['retro', '⤵']]) {
-  const group = row('burn-row', dir);
-  for (const size of rules.consts.BURNS) {
+const dial = [];
+for (const dir of ['pro', 'retro']) {
+  for (const [size, offset] of [[200, 0], [50, 52], [10, -52]]) {
     const id = `burn-${dir}-${size}`;
-    actions.set(id, { ...button(id, glyph, group, true), dir, size });
+    const el = element('button', 'ga-button chip burn', ui.objects, {
+      type: 'button', 'data-ga-action': id, 'data-ga-world-object': id, 'data-dir': dir,
+    });
+    element('i', 'chip-arrow', el, { 'aria-hidden': 'true' });
+    const label = element('span', 'chip-label', el);
+    const preview = element('span', 'chip-preview', el, { 'data-ga-preview': '' });
+    actions.set(id, { el, label, preview, dir, size });
+    dial.push({ id, angle: (dir === 'pro' ? 0 : 180) + (dir === 'pro' ? offset : -offset) });
   }
 }
-const timing = row('timing-row');
-for (const [id, icon] of [['coast', '▸'], ['warp', '▸▸'], ['dock', '⌑']]) {
-  actions.set(id, button(id, icon, timing, id === 'dock'));
+{
+  const el = element('button', 'ga-button chip dock', ui.objects, { type: 'button', 'data-ga-action': 'dock', 'data-ga-world-object': 'dock' });
+  element('i', 'dock-mark', el, { 'aria-hidden': 'true' });
+  const label = element('span', 'chip-label', el);
+  const preview = element('span', 'chip-preview', el, { 'data-ga-preview': '' });
+  actions.set('dock', { el, label, preview });
+}
+for (const id of ['coast', 'warp']) {
+  const el = element('button', 'ga-button helm-button', ui.helm, { type: 'button', 'data-ga-action': id, 'data-ga-world-object': id });
+  element('i', 'helm-mark', el, { 'aria-hidden': 'true', 'data-kind': id });
+  const label = element('span', 'chip-label', el);
+  const preview = element('span', 'chip-preview', el, { 'data-ga-preview': '' });
+  actions.set(id, { el, label, preview });
+}
+for (const [id, { el }] of actions) {
+  el.addEventListener('click', () => apply(id));
+  // The path preview follows a real pointer move or keyboard focus, so a handle that slides under a
+  // resting pointer after a move does not flash a preview on its own.
+  const hover = () => { if (!el.hidden && !el.disabled && hovered !== id) { hovered = id; paintAt = -Infinity; } };
+  const clear = () => { if (hovered === id) { hovered = null; paintAt = -Infinity; } };
+  el.addEventListener('pointermove', (event) => { if (event.movementX || event.movementY) hover(); });
+  el.addEventListener('pointerleave', clear);
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) hover(); });
+  el.addEventListener('blur', clear);
 }
 
 function apply(id) {
-  if (paused || G.status() !== 'playing') return;
+  if (!playing()) return;
   focusAction = document.activeElement?.matches(':focus-visible') ? id : null;
   if (!G.step(id)) return;
+  hovered = null;
   if (!muted) playCue(G.status() === 'won' ? 'won' : G.status() === 'lost' ? 'miss' : 'good', tone);
   render();
 }
 
-function minutes(seconds) {
-  return t('minutes', { n: Math.round(seconds / 60) });
+const minutes = (seconds) => t('minutes', { n: Math.round(seconds / 60) });
+
+// Every preview is measured by playing the move on a silent copy of the state, so the numbers on a
+// handle are exactly what the move will do.
+function measure(legal) {
+  const out = new Map();
+  const before = G.snapshot();
+  G.withoutNotifications(() => {
+    for (const id of legal) {
+      G.restore(before);
+      if (!G.step(id)) continue;
+      const after = G.state();
+      out.set(id, { fuel: Math.round(after.fuel - before.fuel), done: after.done - before.done,
+        alt: after.alt - before.alt, seconds: after.t - before.t, out: after.out });
+    }
+    G.restore(before);
+  });
+  return out;
+}
+
+function delta(parent, key, value, text) {
+  const el = element('span', 'delta', parent, { 'data-ga-delta': key, 'data-ga-value': String(value) });
+  el.dataset.sign = value < 0 ? 'down' : 'up';
+  el.textContent = text;
+  return el;
+}
+
+// A handle claims every meter its move shifts by a visible amount (2% of the meter's scale).
+function fillPreview(id, entry, S) {
+  const { preview, dir } = entry;
+  const result = previews.get(id);
+  preview.replaceChildren();
+  if (!result) return;
+  const scales = { fuel: Math.max(1, S.fuel0), done: S.legs.length, alt: ALT_MAX };
+  const shows = (key) => Math.abs(result[key]) >= Math.max(.5, .02 * scales[key]);
+  const parts = [];
+  if (!dir) {
+    const time = element('span', 'time', null);
+    time.textContent = '+' + minutes(result.seconds);
+    if (id !== 'dock') parts.push(time);
+  }
+  if (shows('done')) parts.push(delta(null, 'done', result.done, t('deliver', { n: signed(result.done) })));
+  if (dir || shows('fuel')) parts.push(delta(null, 'fuel', result.fuel, t('fuelDelta', { n: signed(result.fuel) })));
+  if (!dir && shows('alt')) parts.push(delta(null, 'alt', result.alt, t('altDelta', { n: signed(result.alt) })));
+  parts.forEach((part, i) => { if (i) preview.append(' '); preview.append(part); });
 }
 
 function updateActions(S, legal) {
-  for (const [id, { el, label, preview, dir, size }] of actions) {
+  for (const [id, entry] of actions) {
+    const { el, label, dir, size } = entry;
     const allowed = legal.has(id);
+    const inHelm = id === 'coast' || id === 'warp';
+    el.hidden = S.out !== null || (!allowed && (!inHelm || id === 'warp'));
     el.disabled = !allowed;
-    const number = dir === 'pro' ? '+' + size : '−' + size;
-    const text = dir ? number : id === 'warp'
-      ? t('warp', { time: minutes(rules.consts.TICK * rules.consts.WARP) }) : t(id);
-    show(label, text);
-    if (id === 'coast') el.setAttribute('aria-label', t('coast') + ' · ' + minutes(rules.consts.TICK));
-    if (preview) {
-      const cost = dir ? rules.mech.fuelFor(S, size / 1000) : rules.mech.dockInfo(S).cost;
-      const rounded = Math.round(cost);
-      preview.hidden = !allowed;
-      preview.dataset.gaValue = String(-rounded);
-      show(preview, t('fuelCost', { fuel: rounded }));
-      el.setAttribute('aria-label', dir ? t('thrust', { direction: t(dir), speed: size, fuel: rounded }) :
-        allowed ? text + ' · ' + preview.textContent : text);
-    }
-    const primary = allowed && ((id === 'dock') ||
+    if (dir) show(label, (dir === 'pro' ? '+' : '−') + size);
+    else show(label, id === 'warp' ? t('warp') : t(id));
+    if (allowed) fillPreview(id, entry, S);
+    else entry.el.querySelector('[data-ga-preview]').replaceChildren();
+    const result = previews.get(id);
+    const aria = dir ? t('thrust', { direction: t(dir), speed: size, fuel: Math.abs(result?.fuel ?? 0) })
+      : [label.textContent, entry.el.querySelector('[data-ga-preview]').textContent].filter(Boolean).join(' · ');
+    set(el, 'aria-label', aria);
+    const primary = allowed && (id === 'dock' ||
       (guideStep < 2 && !guideHidden && presentation.tutorial.steps[guideStep]?.action === id));
     el.toggleAttribute('data-primary', primary);
   }
-  for (const label of ui.objects.querySelectorAll('[data-direction]')) show(label, t(label.dataset.direction));
 }
 
-function updateStats(S, V) {
+function gauge(el, { label, value, sub, level, warning }) {
+  show(el.querySelector('[data-ga-meter-label]'), label);
+  show(el.querySelector('output'), value);
+  const extra = el.querySelector('.gauge-sub');
+  if (extra) show(extra, sub ?? '');
+  set(el, 'data-ga-level', level);
+  set(el, 'data-ga-meter-label', label);
+  const warn = el.querySelector('[data-ga-warning]');
+  warn.hidden = level !== 'danger';
+  show(warn, level === 'danger' ? warning : '');
+}
+
+function updateStats(S, legal) {
   const total = S.legs.length;
-  show(ui.delivery, t('job', { index: Math.min(total, S.leg + 1), total }));
-  if (ui.steps.childElementCount !== total) {
-    ui.steps.replaceChildren(...S.legs.map(() => document.createElement('i')));
+  const left = S.dl ? Math.max(0, S.dl - S.t) : Infinity;
+  set(ui.clock, 'data-ga-max', total);
+  set(ui.clock, 'data-ga-target', total);
+  set(ui.clock, 'data-ga-due', S.due);
+  gauge(ui.clock, { label: t('clock'), value: t('clockValue', { now: S.min, due: S.due }),
+    sub: t('delivered', { done: S.done, total }), level: left <= WARN_SECONDS ? 'danger' : 'ok', warning: t('hurry') });
+  const dry = !legal.has('dock') && S.fuel < mech.fuelFor(S, .01);
+  set(ui.fuel, 'data-ga-max', Math.max(1, S.fuel0));
+  gauge(ui.fuel, { label: t('fuel'), value: t('kg', { n: Math.round(S.fuel) }),
+    level: dry ? 'danger' : 'ok', warning: t('low') });
+  const level = ui.fuel.querySelector('.tank-level');
+  set(level, 'width', (100 * Math.max(0, Math.min(1, S.fuel / Math.max(1, S.fuel0)))).toFixed(1));
+  const dipping = mech.elements(S.tug).rp < c.R_HAZARD;
+  set(ui.altitude, 'data-ga-max', ALT_MAX);
+  set(ui.altitude, 'data-ga-threshold', ALT_FLOOR);
+  ui.altitude.hidden = !dipping;
+  gauge(ui.altitude, { label: t('altitude'), value: t('km', { n: S.alt }), level: dipping ? 'danger' : 'ok', warning: t('falling') });
+  set(ui.moves, 'data-ga-max', S.cap);
+  ui.moves.hidden = !(S.left <= MOVES_WARN);
+  gauge(ui.moves, { label: t('moves'), value: String(S.left), level: S.left <= MOVES_WARN ? 'danger' : 'ok', warning: t('hurry') });
+}
+
+function notice(S, view) {
+  const events = S.ev.map(({ kind }) => kind);
+  if (events.includes('tow')) {
+    const tow = S.ev.find(({ kind }) => kind === 'tow');
+    return { text: t('towed', { station: strings[lang].stations[tow.at] }), tone: 'danger' };
   }
-  [...ui.steps.children].forEach((el, i) => {
-    el.classList.toggle('done', i < S.done);
-    el.classList.toggle('active', i === S.done);
-  });
-  show(ui.receiver, strings[lang].stations[V.target.id]);
-  show(ui.payload, t('kg', { n: S.cargo }) + ' ' + t('load') + (S.dl ? ' · ' + t('due', {
-    n: Math.ceil(Math.max(0, S.dl - S.t) / 60),
-  }) : ''));
-  const label = ui.fuel.querySelector('[data-ga-meter-label]');
-  const meter = ui.fuel.querySelector('meter');
-  show(label, t('fuel'));
-  meter.setAttribute('aria-label', t('fuel'));
-  meter.max = Math.max(1, S.fuel0);
-  meter.value = S.fuel;
-  ui.fuel.dataset.gaMax = String(meter.max);
-  ui.fuel.dataset.gaMeterLabel = t('fuel');
-  show(ui.fuel.querySelector('output'), t('kg', { n: Math.round(S.fuel) }));
+  const docked = S.ev.find(({ kind }) => kind === 'dock');
+  const cue = t(view.cue.key, view.cue.values);
+  if (docked) return { text: t('docked', { station: strings[lang].stations[docked.at] }), tone: 'success' };
+  return { text: cue, tone: view.cue.key === 'unsafe' ? 'danger' : view.cue.key === 'dockable' ? 'success' : '' };
 }
 
 function render() {
   if (!dirty) return;
   dirty = false;
   paintAt = -Infinity;
+  placedFor = '';
   const S = kernel.S;
   const status = G.status();
   const legal = new Set(G.legalActions().map(({ id }) => id));
   currentView = flightView(S, rules, legal);
-  const cue = currentView.cue;
-  const docked = S.ev.find(({ kind }) => kind === 'dock');
+  previews = status === 'playing' ? measure(legal) : new Map();
   const hasGuide = S.mode === 'campaign' && !guideHidden && S.turn < 3;
-  const lastNotice = docked ? t('docked', { station: strings[lang].stations[docked.at] }) + ' ' : '';
-  const notice = lastNotice + t(cue.key, cue.values);
-  show(ui.news, notice);
+  const note = notice(S, currentView);
+  show(ui.news, note.text);
+  lastNotice = note.text;
   ui.news.hidden = hasGuide && (legal.has(presentation.tutorial.steps[guideStep]?.action) ||
     (S.turn === 2 && guideStep === 2));
-  ui.news.dataset.tone = cue.key === 'unsafe' ? 'danger' : cue.key === 'dockable' ? 'success' : '';
+  set(ui.news, 'data-tone', note.tone);
   ui.stage.dataset.status = status;
   document.documentElement.lang = lang;
   document.title = t('title');
   show(ui.mast.querySelector('h1'), t('title'));
   show(ui.mast.querySelector('[data-ga-goal]'), goal());
-  for (const key of ['locale', 'pause', 'resume', 'reset', 'restart', 'sound', 'pause-title']) {
-    show(ui[key], t({ locale: 'language', reset: 'restart', sound: muted ? 'sound' : 'mute', 'pause-title': 'paused' }[key] || key));
-  }
+  show(ui.locale, t('language'));
+  show(ui.sound, t(muted ? 'sound' : 'mute'));
+  show(ui.restart, t('restart'));
   ui.sound.setAttribute('aria-pressed', String(!muted));
-  ui.chart.setAttribute('aria-label', t('chart'));
   ui.objects.setAttribute('aria-label', t('controls'));
-  ['track', 'receiver', 'boundary'].forEach((key, i) => show(ui.legend.children[i], t(key)));
+  ui.helm.setAttribute('aria-label', t('controls'));
   ui.end.hidden = status === 'playing';
-  ui.menu.hidden = !paused;
-  ui.flight.inert = paused || status !== 'playing';
-  ui.mast.inert = paused || status !== 'playing';
-  updateStats(S, currentView);
+  updateStats(S, legal);
   updateActions(S, legal);
   if (status !== 'playing') {
     const cause = ui.end.querySelector('[data-ga-cause]');
-    cause.dataset.gaCause = S.cause || '';
+    // A missed deadline names the delivery meter it was measured against.
+    cause.dataset.gaCause = S.cause === 'late' ? 'done' : S.cause || '';
     show(ui['result-title'], t(status === 'won' ? 'win' : 'loss'));
     const delivered = t('delivered', { done: S.done, total: S.legs.length });
     show(cause, status === 'won' ? delivered : t(S.cause));
@@ -212,52 +282,272 @@ function render() {
     if (needsFocus) ui.restart.focus({ preventScroll: true });
     needsFocus = false;
   }
-  if (guideEvent === 'reset') guide?.start();
-  else if (guideEvent) guide?.actionApplied(guideEvent);
-  guideEvent = null;
+  for (const event of guideEvents) {
+    if (event === 'reset') guide?.start();
+    else guide?.actionApplied(event);
+  }
+  guideEvents = [];
   if ((S.mode !== 'campaign' || S.turn >= 3) && guideStep < 2 && !guideHidden) {
     guideHidden = true;
     guide?.skip();
   }
   document.body.classList.toggle('past-tutorial', S.turn > 2);
   if (focusAction && status === 'playing' && document.activeElement === document.body) {
-    const next = ui.objects.querySelector('[data-primary]') || ui.objects.querySelector(':enabled');
+    const next = [...actions.values()].map(({ el }) => el).find((el) => el.hasAttribute('data-primary') && !el.hidden)
+      || [...actions.values()].map(({ el }) => el).find((el) => !el.hidden && !el.disabled);
     next?.focus({ preventScroll: true });
   }
   focusAction = null;
 }
 
+// The chart fills the screen. The chart itself is framed between the header and the deck; the move
+// handles may use any open sky that no header, deck or other handle already occupies.
+function openFrame() {
+  const w = innerWidth, h = innerHeight;
+  const parts = [...document.querySelectorAll('#titling, #stats')].filter(shown).map(boxOf);
+  const settings = boxOf(ui.settings);
+  const deck = [...ui.deck.children].filter(shown).map(boxOf);
+  const mastBottom = Math.max(settings.bottom, ...parts.map((r) => r.bottom), 0);
+  const deckTop = Math.min(h, ...deck.map((r) => r.top));
+  // Either a band between the header and the deck, or (on short wide screens, where the header and
+  // deck sit in side columns) the full-height gap between them; the chart takes the roomier one.
+  const band = { left: 6, top: mastBottom + 6, right: w - 6, bottom: deckTop - 6 };
+  const column = { left: Math.max(0, ...parts.map((r) => r.right)) + 6, top: 6,
+    right: Math.min(w, settings.left, ...deck.map((r) => r.left)) - 6, bottom: h - 6 };
+  const room = (f) => Math.min(f.right - f.left, f.bottom - f.top);
+  const frame = room(column) > room(band) ? column : band;
+  return { ...frame, bottom: Math.max(frame.top + 120, frame.bottom) };
+}
+
+const rectOf = (x, y, w, h) => ({ left: x - w / 2, top: y - h / 2, right: x + w / 2, bottom: y + h / 2 });
+const gap = (a, b) => Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+const shift = (r, dx, dy) => ({ ...r, left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy });
+const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const boxOf = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+let hint = null;
+
+function chipRects() {
+  return [...actions.values()].filter(({ el }) => !el.hidden && el.closest('#objects'))
+    .map(({ el }) => { const r = boxOf(el); return { left: r.left - 4, top: r.top - 4, right: r.right + 4, bottom: r.bottom + 4 }; });
+}
+
+// Chart labels keep clear of the handles, the opening prompt and the result card.
+function labelBlocks() {
+  const panels = [hint, ui.end].filter((el) => el && !el.hidden && shown(el) && !el.hasAttribute('data-off')).map(boxOf);
+  return [...chipRects(), ...panels];
+}
+
+function obstacles() {
+  return [...document.querySelectorAll('#mast h1, #mast .goal, #stats .gauge, #settings button, #coach > *, #helm > button')]
+    .filter(shown).map(boxOf);
+}
+
+// Scores a layout: overlapping or crowded handles cost most, then hiding the skiff, the header or the
+// deck, then covering the receiver, then distance from the natural ring.
+function crowding(rects, { skiffBox, receiverBox, blocks, view }) {
+  let cost = 0;
+  rects.forEach((a, i) => {
+    if (a.left < 4 || a.top < 4 || a.right > view.w - 4 || a.bottom > view.h - 4) cost += 1000;
+    for (const b of rects.slice(i + 1)) if (gap(a, b) < 10) cost += 1000;
+    // A handle must never hide the skiff it steers.
+    if (gap(a, skiffBox) < 6) cost += 3000;
+    for (const b of blocks) if (gap(a, b) < 8) cost += 300;
+    if (gap(a, receiverBox) < 4) cost += 40;
+  });
+  return cost;
+}
+
+// The opening prompt sits beside the handle it names, on the first free side.
+function hintSpot(target, rects, context) {
+  if (!hint) return { cost: 0 };
+  const w = hint.offsetWidth, h = hint.offsetHeight;
+  const cx = (target.left + target.right) / 2, cy = (target.top + target.bottom) / 2;
+  let best = null;
+  for (const [x, y] of [
+    [target.right + 10, cy - h / 2], [target.left - 10 - w, cy - h / 2],
+    [cx - w / 2, target.bottom + 10], [cx - w / 2, target.top - 10 - h],
+    [target.right + 10, target.bottom - h / 2], [target.left - 10 - w, target.bottom - h / 2],
+    [target.right + 10, target.top - h / 2], [target.left - 10 - w, target.top - h / 2],
+  ]) {
+    const box = { left: x, top: y, right: x + w, bottom: y + h };
+    const fit = { dx: Math.max(0, 6 - box.left) - Math.max(0, box.right - (context.view.w - 6)), dy: 0 };
+    const moved = shift(box, fit.dx, fit.dy);
+    const reach = Math.hypot(Math.max(moved.left - cx, cx - moved.right, 0), Math.max(moved.top - cy, cy - moved.bottom, 0));
+    const cost = crowding([moved, ...rects], context) - crowding(rects, context) + (reach > 80 ? 500 : 0);
+    if (!best || cost < best.cost) best = { box: moved, cost };
+    if (!cost) break;
+  }
+  return best;
+}
+
+function placeChips() {
+  if (!geometry) return false;
+  const { skiff, receiver, center } = geometry;
+  const view = { w: innerWidth, h: innerHeight };
+  const blocks = obstacles();
+  const prompt = hint?.firstElementChild;
+  const promptFor = prompt && !prompt.hidden && prompt.textContent ? prompt.dataset.gaPrompt : null;
+  const sizesNow = [...actions.values()].flatMap(({ el }) => el.hidden ? [] : [el.offsetWidth, el.offsetHeight]);
+  const key = [skiff.x, skiff.y, skiff.heading * 100, receiver.x, receiver.y, view.w, view.h, ...sizesNow,
+    hint?.offsetWidth ?? 0, hint?.offsetHeight ?? 0,
+    ...blocks.flatMap((b) => [b.left, b.top, b.right, b.bottom])].map(Math.round).join() + promptFor + (prompt?.textContent ?? '');
+  if (key === placedFor) return false;
+  placedFor = key;
+  const visible = dial.filter(({ id }) => !actions.get(id).el.hidden);
+  const sizes = new Map(visible.map(({ id }) => [id, [actions.get(id).el.offsetWidth, actions.get(id).el.offsetHeight]]));
+  const context = { skiffBox: rectOf(skiff.x, skiff.y, 34, 34), receiverBox: rectOf(receiver.x, receiver.y, 40, 40), blocks, view };
+  let best = null;
+  if (visible.length) {
+    const base = Math.max(...[...sizes.values()].map(([w, h]) => Math.hypot(w, h) / 2)) + 30;
+    // Try the natural ring first, then wider or turned rings, until every handle (and the opening
+    // prompt) sits clear of the skiff, of each other and of the header and deck.
+    const consider = (rects, bias) => {
+      const target = rects.find(({ id }) => id === promptFor);
+      const spot = target ? hintSpot(target, rects, context) : { cost: 0 };
+      const cost = crowding(rects, context) + spot.cost + bias;
+      if (!best || cost < best.cost) best = { rects, spot, cost };
+    };
+    for (const extra of [0, 8, 16, 26, 38, 52, 70]) {
+      for (const turn of [0, 14, -14, 28, -28, 45, -45, 70, -70, 90, -90, 135, -135, 180]) {
+        const radius = base + extra;
+        let rects = visible.map(({ id, angle }) => {
+          const a = skiff.heading + (angle + turn) * Math.PI / 180;
+          const [w, h] = sizes.get(id);
+          return { id, ...rectOf(skiff.x + Math.cos(a) * radius, skiff.y + Math.sin(a) * radius, w, h) };
+        });
+        // A ring that runs off the screen slides back inside it as one piece.
+        const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
+        const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
+        const dx = Math.max(0, 6 - left) - Math.max(0, right - (view.w - 6));
+        const dy = Math.max(0, 6 - top) - Math.max(0, bottom - (view.h - 6));
+        rects = rects.map((r) => shift(r, dx, dy));
+        consider(rects, extra * .2 + Math.abs(turn) * .08);
+      }
+    }
+    // Near an edge the ring would slide over the skiff, so the handles may also open as a fan on the
+    // side facing the middle of the screen, in dial order.
+    const inward = Math.atan2(view.h / 2 - skiff.y, view.w / 2 - skiff.x);
+    const order = [...visible].sort((a, b) => a.angle - b.angle);
+    for (const extra of [0, 16, 38, 70]) {
+      for (const spread of [150, 190, 230]) {
+        for (const turn of [0, 25, -25, 50, -50]) {
+          const radius = base + extra;
+          const rects = order.map(({ id }, i) => {
+            const a = inward + (turn + (order.length > 1 ? i / (order.length - 1) - .5 : 0) * spread) * Math.PI / 180;
+            const [w, h] = sizes.get(id);
+            return { id, ...rectOf(skiff.x + Math.cos(a) * radius, skiff.y + Math.sin(a) * radius, w, h) };
+          });
+          consider(rects, 30 + extra * .2 + Math.abs(turn) * .08);
+        }
+      }
+    }
+    // On a crowded small screen the handles may also stack as a block beside the skiff: one line per
+    // thrust direction, the larger burn nearest the skiff.
+    const lines = ['pro', 'retro'].map((dir) => visible.filter(({ id }) => actions.get(id).dir === dir)
+      .sort((a, b) => actions.get(b.id).size - actions.get(a.id).size)).filter((line) => line.length);
+    const [cw, ch] = [Math.max(...[...sizes.values()].map(([w]) => w)), Math.max(...[...sizes.values()].map(([, h]) => h))];
+    for (const across of [true, false]) {
+      for (const side of [1, -1]) {
+        for (const reach of [28, 48, 72]) {
+          for (const slide of [0, 40, -40, 80, -80, 120, -120]) {
+            const rects = lines.flatMap((line, row) => line.map(({ id }, i) => {
+              const [w, h] = sizes.get(id);
+              // across: lines are columns to the left or right; otherwise rows above or below.
+              const x = across ? skiff.x + side * (reach + cw / 2 + row * (cw + 12)) : skiff.x + slide + (i - (line.length - 1) / 2) * (cw + 12);
+              const y = across ? skiff.y + slide + (i - (line.length - 1) / 2) * (ch + 12) : skiff.y + side * (reach + ch / 2 + row * (ch + 12));
+              return { id, ...rectOf(x, y, w, h) };
+            }));
+            consider(rects, 60 + reach * .2 + Math.abs(slide) * .05);
+          }
+        }
+      }
+    }
+  }
+  for (const { id } of dial) {
+    const { el, dir } = actions.get(id);
+    const rect = best?.rects.find((r) => r.id === id);
+    if (!rect) continue;
+    el.style.left = Math.round(rect.left) + 'px';
+    el.style.top = Math.round(rect.top) + 'px';
+    // The arrow shows the thrust: along the skiff's motion to speed up, against it to slow down.
+    el.querySelector('.chip-arrow').style.transform =
+      `rotate(${(skiff.heading * 180 / Math.PI + (dir === 'retro' ? 180 : 0)).toFixed(1)}deg)`;
+  }
+  if (hint) {
+    const box = best?.spot?.box;
+    hint.toggleAttribute('data-off', !box);
+    if (box) {
+      hint.style.left = Math.round(box.left) + 'px';
+      hint.style.top = Math.round(box.top) + 'px';
+    }
+  }
+  const dock = actions.get('dock').el;
+  if (!dock.hidden) {
+    // Dock sits on the receiver's far side from the field's centre, clear of the burn handles.
+    const w = dock.offsetWidth, h = dock.offsetHeight;
+    const out = Math.atan2(receiver.y - center.y, receiver.x - center.x);
+    const taken = [...(best?.rects ?? []), ...(best?.spot?.box ? [best.spot.box] : [])];
+    let pick = null;
+    for (const turn of [0, 35, -35, 70, -70, 110, -110, 180]) {
+      for (const reach of [34, 58, 86, 120, 160]) {
+        const a = out + turn * Math.PI / 180;
+        const rect = rectOf(receiver.x + Math.cos(a) * (reach + w / 2), receiver.y + Math.sin(a) * (reach + h / 2), w, h);
+        const cost = crowding([rect, ...taken], { ...context, receiverBox: rectOf(-99, -99, 0, 0) }) -
+          crowding(taken, { ...context, receiverBox: rectOf(-99, -99, 0, 0) }) + reach / 10;
+        if (!pick || cost < pick.cost) pick = { rect, cost };
+      }
+    }
+    dock.style.left = Math.round(pick.rect.left) + 'px';
+    dock.style.top = Math.round(pick.rect.top) + 'px';
+  }
+  return true;
+}
+
 kernel.on((event, action) => {
   dirty = true;
   changedAt = playTime();
+  const next = kernel.S;
   if (event === 'reset') {
     guideStep = 0;
     guideHidden = false;
-    guideEvent = 'reset';
+    guideEvents = ['reset'];
   }
   if (event === 'step' && !guideHidden && presentation.tutorial.steps[guideStep]?.action === action.id) {
     guideStep++;
-    guideEvent = action.id;
+    guideEvents.push(action.id);
   }
-  const next = kernel.S;
+  if (event === 'step') {
+    const id = action.id;
+    const burn = /^burn-(pro|retro)-(\d+)$/.exec(id);
+    const towed = next.ev.some(({ kind }) => kind === 'tow');
+    const state = next.out === 'lost' ? 'fail' : id === 'dock' || next.out === 'won' ? 'celebrate'
+      : burn ? 'work' : towed ? 'react' : 'walk';
+    const length = state === 'fail' ? 1e9 : state === 'celebrate' ? 900 : 620;
+    Object.assign(pose, { state, action: id, revision: pose.revision + 1, length, until: changedAt + length,
+      dir: burn?.[1] ?? null, size: Number(burn?.[2] ?? 0) });
+  } else {
+    Object.assign(pose, { state: next.out === 'lost' ? 'fail' : 'idle', action: null, until: next.out === 'lost' ? Infinity : 0 });
+  }
   effect = event === 'step' ? { action: action.id, from: previous, stamp: changedAt } : null;
-  previous = { tug: next.tug, t: next.t, leg: next.leg, status: G.status() };
+  previous = { tug: next.tug, t: next.t, leg: next.leg, tows: next.tows, status: G.status() };
   if (event === 'step' && previous.status !== 'playing') needsFocus = true;
 });
 
+function lifeState(now) {
+  if (pose.state === 'fail') return 'fail';
+  return pose.state !== 'idle' && pose.until > now ? pose.state : 'idle';
+}
+window.__GA_LIFE__ = () => {
+  if (!geometry) return { actors: [] };
+  const { skiff } = geometry;
+  return { actors: [{ id: 'skiff', role: 'player', state: lifeState(playTime()), action: pose.action,
+    revision: pose.revision, x: skiff.x, y: skiff.y - skiff.height / 2, height: skiff.height }] };
+};
+
 function restart() {
-  paused = false;
   hovered = null;
   G.reset(seed);
   render();
-  actions.get('burn-pro-200').el.focus({ preventScroll: true });
-}
-function pause(next) {
-  if (G.status() !== 'playing') return;
-  paused = next;
-  dirty = true;
-  render();
-  (paused ? ui.resume : ui.pause).focus({ preventScroll: true });
 }
 ui.locale.onclick = () => {
   lang = lang === 'en' ? 'zh-CN' : 'en';
@@ -273,22 +563,28 @@ ui.sound.onclick = () => {
   dirty = true;
   render();
 };
-ui.pause.onclick = () => pause(true);
-ui.resume.onclick = () => pause(false);
-ui.reset.onclick = ui.restart.onclick = restart;
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') pause(!paused);
-});
-window.addEventListener('resize', () => { dirty = true; paintAt = -Infinity; });
+ui.restart.onclick = restart;
+addEventListener('ga:run-state', () => { dirty = true; });
+addEventListener('resize', () => { dirty = true; paintAt = -Infinity; });
+// Handles are measured for layout, so lay them out again once the pack's typeface arrives.
+document.fonts.addEventListener('loadingdone', () => { placedFor = ''; paintAt = -Infinity; });
 reduced.addEventListener('change', () => { paintAt = -Infinity; });
 
 function frame(time) {
   render();
-  const motion = !reduced.matches && !fast && !paused;
-  if ((motion && time - paintAt >= 28) || paintAt < changedAt) {
-    chart.draw({ S: kernel.S, view: currentView, t, locale: strings[lang], time, motion,
-      effect, hovered: actions.get(hovered)?.el.disabled ? null : hovered });
-    paintAt = time;
+  const motion = !reduced.matches && !fast && !paused();
+  const acting = pose.state !== 'idle' && pose.until > time;
+  // Idle motion steps on a fixed 32 ms grid of the page clock, so a frame shows the same picture
+  // whatever frames came before it; an acting skiff paints every frame.
+  const beat = Math.floor(time / 32) * 32;
+  if ((motion && beat !== paintAt) || paintAt < changedAt || acting) {
+    const S = kernel.S;
+    const dialShown = dial.some(({ id }) => !actions.get(id).el.hidden);
+    geometry = chart.draw({ S, view: currentView, t, locale: strings[lang], time: acting ? time : beat, motion, effect, pose,
+      avoid: labelBlocks(),
+      hovered: actions.get(hovered)?.el.disabled ? null : hovered, frame: openFrame(), skiffLabel: !dialShown }) ?? geometry;
+    // When the handles move, paint once more so the chart's labels step out of their way.
+    paintAt = placeChips() ? -Infinity : acting ? time : beat;
   }
   requestAnimationFrame(frame);
 }
@@ -299,19 +595,19 @@ try {
     if (!response.ok) throw new Error('Could not load ' + code);
     strings[code] = await response.json();
   }));
+  // The chart paints its labels in the pack typeface, so wait for it before the first frame.
+  const family = getComputedStyle(document.documentElement).getPropertyValue('--ga-font').trim();
+  const weight = getComputedStyle(document.documentElement).getPropertyValue('--ga-weight').trim();
+  await Promise.race([Promise.all([document.fonts.load(`${weight} 16px ${family}`), document.fonts.ready]),
+    new Promise((resolve) => setTimeout(resolve, 3000))]);
   G.reset(seed);
   render();
   guide = createTutorial({ mount: ui.stage, script: presentation.tutorial, strings: guideStrings(), onReplay: restart });
-  const toggle = ui.stage.querySelector('[data-tutorial-control]');
-  ui.settings.prepend(toggle.parentElement);
+  // The prompt rides beside the handle it names; the confirmation joins the coaching line.
   const guideLayer = ui.stage.querySelector('.ga-tutorial');
-  ui.coach.prepend(guideLayer.querySelector('.ga-tutorial__confirmed'), guideLayer.querySelector('.ga-tutorial__prompt'));
-  toggle.addEventListener('click', () => {
-    if (toggle.dataset.tutorialControl === 'replay' && guideStep < 2) {
-      guideHidden = true;
-      dirty = true;
-    }
-  });
+  hint = element('div', '', ui.stage, { id: 'hint' });
+  hint.append(guideLayer.querySelector('.ga-tutorial__prompt'));
+  ui.coach.prepend(guideLayer.querySelector('.ga-tutorial__confirmed'));
   requestAnimationFrame((time) => {
     frame(time);
     window.__GA_READY__ = true;

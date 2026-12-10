@@ -4,21 +4,39 @@ const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const { BAY, positions, forcesAt } = window.GAME_RULES.lib;
 
-export function geometry({ w, h, phone }, site) {
-  const gap = phone ? w - (site.bays > 3 ? 74 : 98) : Math.min(w * .74, 970, (420 + site.bays * 86));
-  const left = (w - gap) / 2 + (phone ? 10 : 0);
+// Three framings share one model. Every editable member gets a marker a quarter of the way along
+// diagonals and end braces and at the middle of chords and uprights, so neighbouring markers stay a
+// thumb apart: on phones the rise is at least four target pitches and a bay at least one.
+export function geometry({ w, h, mode }, site) {
+  const phone = mode === 'phone', short = mode === 'short';
+  let gap, left, deck, rise;
+  if (phone) {
+    gap = Math.min(w - 52, site.bays * 128);
+    left = (w - gap) / 2;
+    deck = Math.round(h * .66);
+    rise = clamp(deck - 300, 150, 236);
+  } else if (short) {
+    gap = Math.min(w - 290, site.bays * 120, 640);
+    left = Math.max(96, (w - gap) / 2 - 50);
+    deck = h - 50;
+    rise = clamp(deck - 114, 150, 230);
+  } else {
+    gap = Math.min(w * .74, 970, 420 + site.bays * 86);
+    left = (w - gap) / 2;
+    deck = Math.round(h * .64);
+    rise = Math.min(h * .28, 98 + site.h * 30);
+  }
   const right = left + gap;
-  const deck = Math.round(h * (phone ? .60 : .64));
-  const rise = Math.min(h * .28, phone ? 118 + site.h * 9 : 98 + site.h * 30);
   const scale = gap / (site.bays * BAY);
   const at = (x) => left + x * scale;
   const points = site.nodes.map((n) => ({ x: at(n.x), y: deck - n.y / site.h * rise }));
   const markers = site.slots.map((s) => {
-    const a = points[s.a], b = points[s.b];
-    const fraction = s.kind === 'diag' ? (a.x < b.x ? .32 : .68) : .5;
+    const [a, b] = points[s.a].x <= points[s.b].x ? [points[s.a], points[s.b]] : [points[s.b], points[s.a]];
+    const fraction = s.kind === 'diag' || s.kind === 'end' ? .25 : .5;
     return { x: mix(a.x, b.x, fraction), y: mix(a.y, b.y, fraction) };
   });
-  return { w, h, phone, left, right, deck, rise, at, points, markers };
+  const crew = phone ? { x: Math.min(right + 17, w - 30), s: .59 } : short ? { x: left - 58, s: .72 } : { x: left - 111, s: .9 };
+  return { w, h, phone, short, compact: phone || short, left, right, deck, rise, at, points, markers, crew };
 }
 
 function line(ctx, a, b, color, width = 1) {
@@ -125,21 +143,28 @@ function relay(ctx, x, y, s, p, art) {
   ctx.restore();
 }
 
+// Backdrop props sit on the two banks. Kilns keep their chimney and door positions for the smoke and fire.
+function props(g) {
+  const { left, right, deck, phone, short } = g;
+  if (phone) return [{ x: left - 74, y: deck - 20, s: .47 }, { x: right - 13, y: deck - 27, s: .55, vent: true }];
+  if (short) return [{ x: left - 150, y: deck - 20, s: .68 }, { x: right - 40, y: deck - 27, s: .8, vent: true },
+    { x: right + 62, y: deck - 17, s: .58 }];
+  return [{ x: left - 210, y: deck - 20, s: .94 }, { x: right - 55, y: deck - 27, s: 1.11, vent: true },
+    { x: right + 81, y: deck - 17, s: .8 }];
+}
+
 function buildBackground(ctx, g, p, art) {
-  const { w, h, deck, left, right, phone } = g;
+  const { w, h, deck, left, right, compact } = g;
   const mono = art.backdrop === 'relay';
   rect(ctx, 0, 0, w, h, p.sky);
-  ellipse(ctx, w * .76, deck * .45, phone ? 41 : 74, phone ? 41 : 74, mono ? p.mid : p.surface);
+  ellipse(ctx, w * .76, deck * .45, compact ? 41 : 74, compact ? 41 : 74, mono ? p.mid : p.surface);
   ctx.globalAlpha = mono ? .16 : .48;
   hill(ctx, w, deck - 46, h * .18, 0, p.mid);
   hill(ctx, w, deck - 15, h * .10, 2, p.mid);
   ctx.globalAlpha = 1;
 
   const paintProp = { kiln, canopy: nursery, relay }[art.backdrop];
-  const scale = phone ? .55 : 1.11;
-  paintProp(ctx, left - (phone ? 74 : 210), deck - 20, scale * .85, p, art.swatches);
-  paintProp(ctx, right - (phone ? 13 : 55), deck - 27, scale, p, art.swatches, true);
-  if (!phone) paintProp(ctx, right + 81, deck - 17, scale * .72, p, art.swatches);
+  for (const prop of props(g)) paintProp(ctx, prop.x, prop.y, prop.s, p, art.swatches, prop.vent);
 
   // Revealed earth and two approach decks frame the cut and the load path.
   rect(ctx, 0, deck + 7, w, h - deck, mono ? p.night : p.mid);
@@ -147,7 +172,7 @@ function buildBackground(ctx, g, p, art) {
   polygon(ctx, [[right, deck], [w, deck], [w, h], [right + 62, h], [right + 15, deck + 74]], p.ground);
   polygon(ctx, [[left, deck + 9], [left + 18, deck + 33], [left + 12, deck + 94], [left - 30, h], [left - 57, h], [left - 10, deck + 75]], p.ink);
   polygon(ctx, [[right, deck + 9], [right - 18, deck + 33], [right - 11, deck + 99], [right + 41, h], [right + 64, h], [right + 15, deck + 74]], p.ink);
-  const floor = deck + (h - deck) * .66;
+  const floor = trenchFloor(g);
   ctx.globalAlpha = mono ? .35 : .72;
   polygon(ctx, [[left - 26, floor], [w * .35, floor - 27], [w * .61, floor - 21], [right + 22, floor + 15], [right + 50, h], [left - 42, h]], art.swatches.heat);
   ctx.globalAlpha = 1;
@@ -172,28 +197,58 @@ function buildBackground(ctx, g, p, art) {
     stroke(ctx, [[x - 2, deck + 25], [x + 10, deck + 17]], p.ink, 3);
   }
 }
+const trenchFloor = (g) => g.deck + (g.h - g.deck) * .66;
 
 let background;
-function landscape(ctx, g, p, art, time) {
-  const { w, h, deck, right, phone } = g;
-  const key = [w, h, g.left, right, deck, art.backdrop].join('/');
+function landscape(ctx, g, p, art, time, dpr) {
+  const { w, h, deck, left, right } = g;
+  const key = [w, h, dpr, left, right, deck, art.backdrop].join('/');
   if (background?.key !== key) {
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    buildBackground(canvas.getContext('2d', { alpha: false }), g, p, art);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const bg = canvas.getContext('2d', { alpha: false });
+    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildBackground(bg, g, p, art);
     background = { key, canvas };
   }
-  ctx.drawImage(background.canvas, 0, 0);
+  ctx.drawImage(background.canvas, 0, 0, w, h);
   ctx.save();
   if (art.backdrop === 'kiln') {
-    const s = phone ? .55 : 1.11;
-    const x = right - (phone ? 13 : 55) + 76 * s;
-    const y = deck - 27 - 124 * s;
-    for (let j = 0; j < 5; j++) {
-      const slip = (time * 12 + j * 12) % 60;
-      ctx.globalAlpha = .33 * (1 - slip / 65);
-      ellipse(ctx, x - slip * .58, y - slip * .72, 4 + slip * .24, 3 + slip * .13, p.mid);
+    // Fire breathes in every kiln mouth, smoke leaves each chimney and heat shimmers over the trench.
+    props(g).forEach(({ x, y, s }, i) => {
+      const glow = .5 + .3 * Math.sin(time * 2.3 + i * 2.1) + .2 * Math.sin(time * 5.1 + i);
+      ctx.globalAlpha = .12 + .5 * glow;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      arch(ctx, 21, -4, 20, 29, p.surface);
+      ctx.restore();
+      const cx = x + 76 * s, cy = y - 124 * s;
+      for (let j = 0; j < 5; j++) {
+        const slip = (time * 17 + j * 12 + i * 7) % 60;
+        ctx.globalAlpha = .38 * (1 - slip / 65);
+        ellipse(ctx, cx - slip * .58 * s, cy - slip * .72 * s, (4 + slip * .24) * s, (3 + slip * .13) * s, p.mid);
+      }
+    });
+    const floor = trenchFloor(g);
+    for (let j = 0; j < 3; j++) {
+      const span = Math.max(40, floor - deck - 40);
+      const rise = (time * 16 + j * span / 3) % span;
+      const y = floor - 6 - rise;
+      ctx.globalAlpha = .42 * Math.sin(Math.PI * rise / span);
+      const points = [];
+      for (let x = left + 18; x <= right - 18; x += 12) {
+        points.push([x, y + Math.sin(x / 23 + time * 3 + j * 2) * 3]);
+      }
+      stroke(ctx, points, p.surface, 2);
+    }
+    for (let j = 0; j < 12; j++) {
+      const span = Math.max(40, floor - deck - 12);
+      const rise = (time * (18 + j % 4 * 5) + j * 37) % span;
+      const x = left + (right - left) * ((j * .382) % 1) + Math.sin(time * 2 + j) * 6;
+      ctx.globalAlpha = .9 * (1 - rise / span);
+      rect(ctx, x, floor - rise, 3, 3, j % 3 ? art.swatches.load : p.surface);
     }
   } else if (art.backdrop === 'canopy') {
     for (let j = 0; j < 6; j++) {
@@ -203,7 +258,7 @@ function landscape(ctx, g, p, art, time) {
     }
   } else {
     ctx.globalAlpha = .65 + .35 * Math.cos(time * 3);
-    rect(ctx, right + (phone ? 11 : -7), deck - 32 - (phone ? 76 : 156), 6, 4, p.surface);
+    rect(ctx, right + (g.compact ? 11 : -7), deck - 32 - (g.compact ? 76 : 156), 6, 4, p.surface);
   }
   ctx.restore();
 }
@@ -321,25 +376,66 @@ function cart(ctx, x, y, scale, tilt, phase, p, art, axleGap = 42 * scale) {
   ctx.restore();
 }
 
-function worker(ctx, x, y, scale, time, responsive, p, art) {
+// The crew lead stands on the approach deck. Every move gets a visible answer: a mallet blow on a
+// fitted or recovered member, a pointed stock choice, a waved flag while the cart runs, both arms up on a win.
+// Returns the painted geometry for the staging witness: feet on the deck plank, face under the cap.
+function worker(ctx, g, time, pose, age, p, art) {
+  const { x, s } = g.crew;
+  const y = g.deck - 8;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(scale, scale);
+  ctx.scale(s, s);
   const mono = art.backdrop === 'relay';
   const edge = mono ? p.ground : p.ink;
   ellipse(ctx, -1, 2, 16, 4, p.night);
   stroke(ctx, [[-5, -13], [-8, 0], [-13, 0]], edge, 5);
   stroke(ctx, [[4, -13], [6, 0], [11, 0]], edge, 5);
+  const lean = pose === 'react' ? Math.sin(Math.min(1, age / .18) * Math.PI) * 2.5 : 0;
+  ctx.translate(lean, 0);
   polygon(ctx, [[-10, -29], [8, -29], [11, -12], [-9, -12]], art.swatches.roof);
   rect(ctx, -5, -25, 9, 11, mono ? p.mid : p.surface);
   ellipse(ctx, 0, -35, 9, 10, p.ink);
   ellipse(ctx, 2, -35, 7, 8, p.surface);
   ellipse(ctx, -1, -42, 11, 5, art.swatches.highlight);
   rect(ctx, -12, -42, 24, 2, edge);
-  const wave = responsive ? -6 + Math.sin(time * 16) * 4 : Math.sin(time * 2.5) * 2;
-  stroke(ctx, [[7, -25], [13, -19], [19, -22 + wave]], edge, 4);
-  ellipse(ctx, 19, -22 + wave, 2.5, 2.5, p.surface);
+  if (pose === 'react') {
+    // Mallet raised, then struck down on the member within a quarter second.
+    const swing = age < .12 ? -1.9 + age / .12 * .4 : -1.5 + Math.min(1, (age - .12) / .14) * 1.9;
+    const hand = { x: 7 + Math.cos(swing) * 13, y: -25 + Math.sin(swing) * 13 };
+    stroke(ctx, [[7, -25], [hand.x, hand.y]], edge, 4);
+    ctx.save();
+    ctx.translate(hand.x, hand.y);
+    ctx.rotate(swing + Math.PI / 2);
+    rect(ctx, -1.5, -14, 3, 16, edge);
+    rect(ctx, -6, -19, 12, 7, art.swatches.highlight);
+    ctx.restore();
+  } else if (pose === 'point') {
+    stroke(ctx, [[7, -25], [17, -27], [26, -29]], edge, 4);
+    ellipse(ctx, 26, -29, 2.5, 2.5, p.surface);
+  } else if (pose === 'work') {
+    // Flag waved over the head to send the cart.
+    const wave = Math.sin(time * 9) * .5;
+    const hand = { x: 7 + Math.cos(-1.2 + wave) * 15, y: -25 + Math.sin(-1.2 + wave) * 15 };
+    stroke(ctx, [[7, -25], [hand.x, hand.y]], edge, 4);
+    stroke(ctx, [[hand.x, hand.y + 6], [hand.x, hand.y - 18]], edge, 2);
+    polygon(ctx, [[hand.x, hand.y - 18], [hand.x + 13 + wave * 4, hand.y - 14], [hand.x, hand.y - 9]], p.success);
+  } else if (pose === 'celebrate') {
+    const bob = Math.sin(time * 7) * 2;
+    stroke(ctx, [[7, -25], [14, -38 + bob], [16, -47 + bob]], edge, 4);
+    stroke(ctx, [[-8, -25], [-15, -38 - bob], [-17, -47 - bob]], edge, 4);
+  } else {
+    const sway = Math.sin(time * 2.5) * 2;
+    stroke(ctx, [[7, -25], [13, -19], [19, -22 + sway]], edge, 4);
+    ellipse(ctx, 19, -22 + sway, 2.5, 2.5, p.surface);
+  }
   ctx.restore();
+  const top = y - 47 * s;
+  return {
+    id: 'crew', kind: 'actor', height: 47 * s,
+    bounds: { x: x - 17 * s, y: top, width: 45 * s, height: 51 * s },
+    face: { x: x + (lean - 9) * s, y: y - 45 * s, width: 19 * s, height: 20 * s },
+    root: { x, y }, contact: { point: { x, y }, surface: { x, y } },
+  };
 }
 
 export function beginTest(site, result, started) {
@@ -349,8 +445,8 @@ export function beginTest(site, result, started) {
 
 function runFrame(ctx, g, effect, p, art, time) {
   const { site, result, stops, duration, samples } = effect;
-  worker(ctx, g.left - (g.phone ? 42 : 111), g.deck - 8, g.phone ? .59 : .9, time, true, p, art);
   const elapsed = time - effect.started;
+  const crew = worker(ctx, g, time, 'work', elapsed, p, art);
   const phase = clamp(elapsed / duration, 0, 1);
   const arrive = phase >= 1;
   const drop = result.pass ? 0 : clamp((elapsed - duration) * 2, 0, 1);
@@ -372,7 +468,7 @@ function runFrame(ctx, g, effect, p, art, time) {
     }
   }
   const axleGap = g.at(site.truck.spacing) - g.left;
-  cart(ctx, x, g.deck - 11 + 112 * drop * drop, g.phone ? .68 : 1.05, drop * .77, elapsed * 18, p, art, axleGap);
+  cart(ctx, x, g.deck - 11 + 112 * drop * drop, g.compact ? .68 : 1.05, drop * .77, elapsed * 18, p, art, axleGap);
   if (arrive && !result.pass) {
     for (let i = 0; i < 11; i++) {
       ctx.globalAlpha = 1 - drop;
@@ -381,24 +477,24 @@ function runFrame(ctx, g, effect, p, art, time) {
     }
     ctx.globalAlpha = 1;
   }
+  return crew;
 }
 
-export function paint(ctx, { g, S, p, art, time, effect, edit }) {
-  landscape(ctx, g, p, art, time);
-  if (effect) {
-    runFrame(ctx, g, effect, p, art, time);
-    return;
-  }
+// Paints one frame and returns the crew lead's painted geometry.
+export function paint(ctx, { g, S, p, art, time, effect, edit, pose = 'idle', poseAge = Infinity, dpr = 1 }) {
+  landscape(ctx, g, p, art, time, dpr);
+  if (effect) return runFrame(ctx, g, effect, p, art, time);
   truss(ctx, g, S.site, S.site.mats, S.marks, p, art, false, [], 0,
     edit && { slot: edit.slot, age: time - edit.started });
   const success = S.outcome === 'won';
-  worker(ctx, g.left - (g.phone ? 42 : 111), g.deck - 8, g.phone ? .59 : .9, time,
-    success || !!(edit && time - edit.started < .32), p, art);
-  const x = success ? Math.min(g.w - 24, g.right + 44) : g.left - (g.phone ? 17 : 20);
-  const scale = g.phone ? .65 : 1.05;
-  cart(ctx, x, g.deck - 12, scale, 0, time * .2, p, art);
+  if (success) pose = 'celebrate';
+  const age = poseAge;
+  const x = success ? Math.min(g.w - 24, g.right + 44) : g.left - (g.compact ? 14 : 20);
+  cart(ctx, x, g.deck - 12, g.compact ? .65 : 1.05, 0, time * .2, p, art);
+  const crew = worker(ctx, g, time, pose, age, p, art);
   const pole = success ? g.right + 12 : g.left - 11;
   stroke(ctx, [[pole, g.deck - 3], [pole, g.deck - 43]], p.ink, 2);
   polygon(ctx, [[pole, g.deck - 43], [pole + 19, g.deck - 38 + Math.sin(time * 2)], [pole, g.deck - 32]],
     success ? p.success : art.swatches.highlight);
+  return crew;
 }

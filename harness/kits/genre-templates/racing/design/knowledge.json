@@ -30,12 +30,12 @@
     {
       "id": "K3",
       "kind": "fact",
-      "statement": "A valid race crosses both laps' gates in order. The official result is the sum of sector times and recovery penalties.",
+      "statement": "A valid race crosses both laps' gates in order. The official result is the sum of sector times and recovery penalties, and the run ends early once that sum passes the posted target.",
       "sourceId": "trial-regulations",
       "section": "Timing and finish",
       "accuracy": "exact",
       "boundary": "exact",
-      "verification": "The verifier rejects an early finish. On the last gate it compares the final recorded time against the posted target, including any slide penalty.",
+      "verification": "The verifier rejects an early finish. On the last gate it compares the final recorded time against the posted target, including any slide penalty. A gate that pushes the running time past the target ends the run as a loss.",
       "dependsOn": [
         "K1",
         "K2"

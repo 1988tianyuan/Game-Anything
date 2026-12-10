@@ -15,7 +15,7 @@ The source literature supports the sequence of operations, rate constraints, sta
 - Start the feeder. Raw lots appear on the nearest belt.
 - Link the first grade line. Stock appears on the shared deck.
 - Open the first dock. Follow the first shipped lot from the rack to the truck.
-- Read the numbers beside each machine and order. A hollow circle marks starvation and a striped plug marks blockage. Try overtime at the stage that lacks capacity.
+- Read the arrows over each machine (lots per tick), the empty bays on each truck (lots it takes per tick) and the profit change printed under every order. A hollow circle marks starvation and a striped plug marks blockage. Try overtime at the stage that lacks capacity.
 - On pickup, check both fresh orders. Finish the final dispatch, inspect the profit breakdown and retry the same seed.
 
 The normal run takes 25–26 inputs. Pacing is player-controlled. Advance with the floor clock at any time.
@@ -24,4 +24,4 @@ The normal run takes 25–26 inputs. Pacing is player-controlled. Advance with t
 
 The default uses flat-vector sign silhouettes, quiet terraced ground, and rounded cream controls. Alder Press uses a low-resolution scene with a berry dusk sky, apple rows and warm timber machinery. Night Edition uses bold ink lines, yellow/pink color blocks and coarse halftone in an urban pressroom. All machine silhouettes, scenery, vehicles, workers and moving stock are drawn in code. Distinct material shapes distinguish the grades independently of color.
 
-Wave flags and the floor signal move at rest. Flow, gate changes, blockage and dispatch animate after inputs. First shipping and the final receipt have a separate visual accent. Reduced motion preserves static queue and status marks. Shared synthesized cues acknowledge productive and stalled ticks when sound is enabled.
+Wave flags and the floor signal move at rest. The shift lead works the controls after each order, cheers a load away and clutches the helmet at a jam or a missed pickup; the credits a truck pays rise from its bed. Flow, gate changes, blockage and dispatch animate after inputs. First shipping and the final receipt have a separate visual accent. Reduced motion preserves static queue and status marks. Shared synthesized cues acknowledge productive and stalled ticks when sound is enabled.

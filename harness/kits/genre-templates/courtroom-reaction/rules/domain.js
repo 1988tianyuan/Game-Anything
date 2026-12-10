@@ -3,6 +3,7 @@
   const windowSeconds = [5, 3.5, 2];
   const waitSeconds = 2;
   const armSeconds = 1.5;
+  const warningCard = 5;
   const score = { sustained: 4, perfect: 1, wrongReason: -5, objectProper: -4, early: -4, missed: -6, passed: 1, goodAnswer: 3 };
   const idle = { id: 'wait', idle: true };
   const scenarioOf = (S) => config.scenarios.find(({ id }) => id === S.taskId);
@@ -70,7 +71,7 @@
   }
 
   function newHearing(taskId, tier, random) {
-    const S = { taskId, tier, a: 0, i: 0, jury: 20, patience: 5, record: 'none',
+    const S = { taskId, tier, a: 0, i: 0, jury: 20, patience: warningCard, record: 'none',
       calls: [], reward: 0, verdict: null, events: [], good: 0, bad: 0 };
     const { acts, thresholds, practiceLead } = scenarioOf(S);
     if (tier === 0) S.jury = thresholds.acquit + practiceLead;
@@ -85,8 +86,9 @@
       if (S.tier !== 2) return [{ id: 'wait', type: 'listen' }, { id: 'pass', idle: true }];
       if (!S.shown) return [idle];
     }
-    const available = S.tier === 0 ? actOf(S).practiceGrounds : actOf(S).grounds;
-    const moves = available.map((id) => ({ id, type: 'objection' }));
+    // A hold names a line on the slip: only fields this call carries, among the grounds the act opens.
+    const open = S.tier === 0 ? actOf(S).practiceGrounds : actOf(S).grounds;
+    const moves = current(S).fields.filter((id) => open.includes(id)).map((id) => ({ id, type: 'objection' }));
     if (S.phase === 'decide') moves.push({ id: 'pass' });
     if (S.tier === 2 && S.phase !== 'armedWait') moves.push({ id: 'arm' });
     return [...moves, idle];
@@ -132,6 +134,8 @@
     if (++S.i >= S.orders[S.a].length) {
       S.i = 0;
       S.a++;
+      // Each later act opens with a fresh warning card unless the last one was just spent.
+      if (S.patience > 0 && S.orders[S.a]) S.patience = warningCard;
     }
     if (S.patience > 0 && current(S)) start(S);
     else {
@@ -229,19 +233,21 @@
     const turn = current(S);
     const principle = turn.answer === 'pass' ? (action === 'pass' ? turn.checks[0].id : action) : turn.answer;
     const index = grounds.indexOf(principle);
-    // Attribute a verdict only to evidence already on the wire.
-    if (duringStatement(S) && (turn.trigger === null || S.shown < turn.trigger)) return [];
     const { kind } = judge(S, turn, action);
+    // A hold on a clause that is not on the wire yet breaks only the timing rule.
+    const unheard = duringStatement(S) && turn.checks.findIndex((check) => check.id === action) >= S.shown;
+    if (kind === 'early' || unheard) return ['K9:violate'];
     const tag = ['passed', 'sustained'].includes(kind) ? ':follow' : ':violate';
     const result = ['K8' + tag];
     if (index !== -1) result.push('K' + (index + 1) + tag);
     if (S.phase === 'decide' && id === 'wait' && kind === 'missed') result.push('K9:violate');
+    if (kind === 'sustained' && duringStatement(S)) result.push('K9:follow');
     if (turn.record) result.push('K10' + tag);
     return result;
   }
 
   const rules = {
-    config, actionIds, windowSeconds, waitSeconds, armSeconds, observe,
+    config, actionIds, windowSeconds, waitSeconds, armSeconds, warningCard, observe,
     init: (_seed, tools) => newHearing(config.scenarios[0].id, config.browserTier, tools.rand),
     actions, apply, tags,
     status: (S) => S.verdict === 'acquit' ? 'won' : S.verdict ? 'lost' : 'playing',

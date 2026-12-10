@@ -24,6 +24,10 @@ body { background-color: var(--ga-sky); }
 .annotation { padding-block: var(--ga-space-xs); }
 .target { min-block-size: 44px; transition: none; }
 .target.port { padding-inline: var(--ga-space-sm); }
+/* The profit change of the tick an order runs, stamped under the order like a coin. */
+.target .net { margin-top: 2px; font-size: 1em; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.target .net::before { content: ""; display: inline-block; inline-size: .6em; block-size: .6em; margin-inline-end: .3em;
+  border: 2px solid currentColor; border-radius: 50%; background: var(--ga-accent); vertical-align: -.04em; }
 .order-label { font-weight: 700; }
 .order-label[data-order-grade="0"] { border-start-start-radius: 0; border-inline-start: var(--ga-space-xs) solid var(--ga-accent); }
 .order-label[data-order-grade="1"] { border-start-start-radius: 0; border-inline-start: var(--ga-space-xs) solid var(--ga-mid); }
@@ -31,17 +35,19 @@ body { background-color: var(--ga-sky); }
 .clock-button { padding-inline: var(--ga-space-sm); }
 .pickup.last-pickup { border-inline-start: var(--ga-space-xs) solid var(--ga-danger); }
 #news { bottom: var(--safe); }
-/* The prompt, spotlight and toggle are independent overlays on the floor. */
-.ga-tutorial { display: contents; }
-.ga-tutorial > :not(.ga-tutorial__live) { position: fixed; z-index: 9; }
-.ga-tutorial__live { inset-inline-start: -10000px; }
 .ga-tutorial__prompt { font-size: var(--body-size); }
-#end { width: min(415px, calc(100% - 34px)); padding: var(--ga-space-sm); }
+/* The ready and pause dialogs sit over the floor, so the floor's tips wait behind them. */
+html:is([data-ga-state="ready"], [data-ga-state="paused"]) .ga-tutorial > * { visibility: hidden; }
+#ready .goal { margin-inline: auto; }
+/* The activity line greets a new shift; once the line runs, the machines say the rest. */
+.line-started #mast .subtitle { display: none; }
+#end { width: min(330px, calc(100% - 34px)); padding: var(--ga-space-sm); }
 #end :is(p,h2) { margin-bottom: var(--ga-space-xs); }
 #end #tally { margin-block: var(--ga-space-xs); }
 #end #tally .measure { padding: 0 var(--ga-space-xs); }
 #end .receipt-plot { display: block; width: 100%; height: 56px; margin: 0 0 var(--ga-space-xs); }
 #end #restart { width: 100%; text-align: center; }
+#end #end-reset { width: 100%; margin-top: var(--ga-space-xs); }
 #end .recap { line-height: 1.3; }
 #end [data-ga-cause] { max-width: 100%; }
 [data-pack="cozy-pixel"] :is(.measure,.annotation) { border-radius: 0; }
@@ -51,6 +57,16 @@ body { background-color: var(--ga-sky); }
 @media (min-width: 680px) and (max-height: 735px) {
   #mast h1 { font-size: var(--ga-type-title); }
   #mast .subtitle, #mast .goal { display: inline-block; vertical-align: top; }
+}
+/* Phone held sideways: the header keeps a left column and the line fills the rest. */
+@media (min-width: 680px) and (max-height: 559px) {
+  #mast h1 { font-size: var(--ga-type-title); }
+  #mast .subtitle { display: none; }
+  #mast .goal { display: block; }
+  #mast .goal, #stats { max-width: 25vw; }
+  .ga-tutorial__controls { inset: var(--safe) auto auto 50%; translate: -50% 0; }
+  .target.port, .clock-button { padding-inline: var(--ga-space-xs); }
+  .pickup { white-space: normal; width: 22vw; }
 }
 @media (max-width: 679px) {
   :root { --safe: var(--ga-space-sm); --tutorial-top: var(--ga-space-sm); }
@@ -70,6 +86,7 @@ body { background-color: var(--ga-sky); }
 }
 
 @media (max-width: 679px) and (max-height: 700px) {
+  #mast .subtitle { display: none; }
   #mast { top: 48px; }
   #settings { top: calc(-48px + var(--ga-space-xs)); }
   #mast .subtitle, #mast .goal, #stats .measure { padding-block: 0; }

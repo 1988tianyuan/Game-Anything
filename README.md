@@ -449,7 +449,11 @@ The 16 launch games cover 10 fields. Most teach knowledge you can use: dosing, t
 
 - **Games for AI, coding and data science.** Today Big-O Warehouse is the only game on computing. Next: machine learning (overfitting, the learning rate in gradient descent), data science (A/B test significance, sampling bias) and more programming topics.
 - **A more professional production pipeline.** Game making that works like a real studio: clearer roles for design, art, audio, QA and production, each with its own hand-offs and reviews.
+- **A professional look for every game.** Art made for each game in its own style, with 3D models, sound effects, voice and music from mainstream generation services, and open-licence assets found and credited first.
+- **A creation canvas.** The design, art, audio, code and playtest screenshots of one game side by side, so a person can see and steer the whole game in one place.
+- **A mod and plugin marketplace.** Mods for games people already own and plugins that teach agents new skills or tools, shared and rated on GameHub.
 - **More domains, more games for people and agents.** Turn more bodies of knowledge into games that people enjoy playing and agents can train on, from our team and from community submissions. Today’s games lean towards science, engineering and medicine (12 of 16). Not yet covered: history, geography, literature, philosophy and mathematics itself (probability, geometry).
+- **Online multiplayer.** Play together with friends online. Lower priority, after the items above.
 
 ## Acknowledgements
 

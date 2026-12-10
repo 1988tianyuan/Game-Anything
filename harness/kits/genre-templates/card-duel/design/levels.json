@@ -10,7 +10,7 @@
       ],
       "rules": [
         "K1",
-        "S1"
+        "K2"
       ],
       "goal": "Bring the overshoot back to the target."
     },
@@ -21,7 +21,7 @@
       "newConcepts": [],
       "rules": [
         "K1",
-        "S1"
+        "K2"
       ],
       "goal": "Carry spare parts into tighter heats."
     },
@@ -32,7 +32,7 @@
       "newConcepts": [],
       "rules": [
         "K1",
-        "S1"
+        "K2"
       ],
       "goal": "Qualify and finish ahead with the tightest tolerance."
     }

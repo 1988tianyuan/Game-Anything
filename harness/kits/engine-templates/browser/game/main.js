@@ -128,6 +128,8 @@
     }
     hud.textContent = details.join(' · ');
   }
+  // Acknowledge a press at once, before the click lands: the pressed hotspot or button shows it.
+  document.body.addEventListener('pointerdown', (e) => e.target.closest('[data-ga-action]')?.setAttribute('aria-pressed', 'true'));
   document.body.addEventListener('click', (e) => {
     const id = e.target.closest('[data-ga-action]')?.getAttribute('data-ga-action');
     if (e.target.closest('[data-ga-restart]')) K.api.reset(Number(params.get('seed')) || 1);

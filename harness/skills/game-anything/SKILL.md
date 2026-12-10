@@ -22,7 +22,7 @@ change the experience, with one recommended default per question and room for an
 owner's words. Choose a playable reference from the matching [genre teardown](../ga-game-design/teardowns/)
 and record the genre, mechanism, teardown and comparison moment in `brief.md` and `design/concept.md`.
 Use the [acceptance protocol](references/acceptance.md) to choose the reference. Show playable
-style packs and a genre template whose loop fits. Compatible preview packs can guide the
+style packs. Compatible preview packs can guide the
 style review, greybox and provisional slice. Record the pack status and the owner's decision
 on the style, and check pack approval when applying the release contract. Use the
 [team guide](../ga-roles/README.md) to propose roles and tools that fit the game and the host.
@@ -36,6 +36,19 @@ Run `npx ga spec-check <dir> --lint` on the frozen contract before applying the 
 requirements frozen until the owner approves a change.
 Use the announced defaults for an explicitly authorized provisional build and leave owner verdicts pending.
 
+## Design before any template
+
+A one-line request ("a game about bubble sort") still gets a full concept stage. Never turn the
+topic's procedure into buttons. Follow [game design](../ga-game-design/SKILL.md) stage 4 in order:
+activity first, the hook method, then [experience first](../ga-game-design/references/mda.md)
+(the experience the player should feel, the dynamics that produce it, then the rules) with its
+early scoring loop and a separate reviewer, then the vetoes. Show the owner the best one or two
+concepts with their rubric scores, the experience as a moment, the first screenshot and the
+payoff shot. Record the chosen concept and scores in `design/concept.md` before choosing a
+template. Choose the template afterwards, for the dynamics the concept needs. If no template
+carries them, start from the engine starter and build the loop; never bend the concept to fit
+a template.
+
 ## Show the look and play
 
 For a new directory, start with the runnable [style review scaffold](../../README.md#style-review-scaffold).
@@ -47,12 +60,17 @@ each change a player can see, run `npx ga shots <dir>` and open the opening, mid
 images before the next change. Fix covered or clipped text, empty backdrops and unclear first moves
 you see there. A change you have not looked at is not done.
 
-1. **Approve the style.** Mock up the title, world, main action and interface in the game's art style
+1. **Approve the style.** Art is generated for each game by default: write its own art bible and make
+   the key art first, following [generated art](references/generated-art.md). Without an image tool
+   or key, use a local image model if `npx ga art tier <dir>` finds one, else one coherent open asset
+   family that fits the bible (see [no image tool and no key](references/generated-art.md#no-image-tool-and-no-key)).
+   Draw the art in code only when neither exists, and tell the owner each step down.
+   Mock up the title, world, main action and interface in the game's art style
    at each supported platform and shipped locale. Record the stills
    in `production/evidence/target-set.json`. Open `npx ga checkpoint <dir> style` and record the
    owner's actual response. Save the expanded art package for the greybox and slice.
    [Checkpoint commands](../../README.md#checkpoint-commands)
-2. **Start from a template.** Use [activity first](../ga-game-design/references/activity-first.md)
+2. **Start from a template.** Use the passing concept from [design before any template](#design-before-any-template)
    and [domain sourcing](../ga-domain/SKILL.md). After the owner approves the style, add
    the selected template to the game directory with
    `npx ga init <dir> --adopt --id <id> --title "<title>"` and the agreed `--template <family> --style <pack>` options.
@@ -65,6 +83,9 @@ you see there. A change you have not looked at is not done.
    and cue the next action. Use everyday words. Open `npx ga checkpoint <dir> greybox` and record the
    owner's response. Fix the action, prompt or feedback that caused a stall.
 4. **Slice.** Finish a complete replayable loop, with clear results and the approved look.
+   Run the late loop of [experience first](../ga-game-design/references/mda.md): score the rubric
+   again on the build, quoting what is on screen, and fix every dimension that dropped since the
+   concept before the owner plays.
    Show the visual reviewer openings on each declared platform and locale, plus mid-play and result. Watch a newcomer play with the normal guidance.
 5. **Feedback.** Give the owner a playable link. Have them play the named reference first,
    then the candidate and record their attainment estimate, four grades and exact comments.

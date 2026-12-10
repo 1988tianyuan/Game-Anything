@@ -509,9 +509,9 @@ function installProbes() {
     G.restore(sample.snapshot);
     await frames();
     const actions = actionNodes(), meterList = meters();
-    const issues = { U8: [], U7: [], U3: [], U4: [], U6: [] };
+    const issues = { U8: [], U7: [], U3: [], U4: [], U6: [], U28: [] };
     const counts = { actions: actions.length, meters: meterList.filter(({ shown }) => shown).length,
-      decisions: 0, previews: 0, deltas: 0, scales: 0, turn: 0, limits: 0 };
+      decisions: 0, previews: 0, deltas: 0, scales: 0, turn: 0, limits: 0, choices: 0, menus: 0 };
     if (!viewport.touchOnly) {
       const doc = document.scrollingElement;
       if (doc.scrollWidth > innerWidth + 1) issues.U8.push(`horizontal overflow (${doc.scrollWidth}px for ${innerWidth}px)`);
@@ -537,6 +537,14 @@ function installProbes() {
       }
     }
     if (viewport.touchOnly || G.status() !== 'playing') return { issues, counts };
+    const menu = choiceMenu(actions.filter((el) => enable(el) && G.legalActions().some((entry) => entry.id === el.dataset.gaAction)));
+    if (menu) {
+      counts.choices++;
+      if (menu.shape) {
+        counts.menus++;
+        issues.U28.push(`every action is a text choice in one ${menu.shape}: ${menu.labels.map((label) => `"${label}"`).join(', ')}`);
+      }
+    }
     const before = G.state();
     const turnPath = document.documentElement.dataset.gaTurn;
     const turn = stateValue(before, turnPath);
@@ -610,6 +618,29 @@ function installProbes() {
       }
     }
     return { issues, counts };
+  }
+
+  // U28: a turn whose only moves are two or more worded buttons stacked in one column or row
+  // is a choice menu, not play in a space. Cards are game objects and pictures make a target
+  // an object, so neither counts as a worded choice.
+  function choiceMenu(targets) {
+    if (targets.length < 2) return null;
+    const pictured = (el) => el.matches('.ga-card, [data-ga-card]') || all('img, svg, canvas, picture, video', el).some(visible)
+      || [el, ...all('*', el)].some((item) => getComputedStyle(item).backgroundImage !== 'none');
+    const worded = (el) => {
+      const copy = text(el);
+      const cjk = (copy.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) || []).length;
+      return cjk >= 4 || copy.replace(/[^\p{L}]/gu, '').length >= 8;
+    };
+    if (targets.some((el) => pictured(el) || !worded(el))) return {};
+    const rects = targets.map((el) => el.getBoundingClientRect());
+    const near = (a, b) => Math.abs(a - b) <= 4;
+    const column = rects.every((r) => near(r.left, rects[0].left) && near(r.width, rects[0].width));
+    const row = rects.every((r) => near(r.top, rects[0].top) && near(r.height, rects[0].height));
+    if (!column && !row) return {};
+    const spans = rects.map((r) => column ? [r.top, r.bottom] : [r.left, r.right]).sort((a, b) => a[0] - b[0]);
+    if (spans.some(([start], i) => i && start - spans[i - 1][1] > 40)) return {};
+    return { shape: column ? 'column' : 'row', labels: targets.map((el) => text(el).slice(0, 40)) };
   }
 
   const iconSelector = 'svg, img, [data-icon]';
@@ -862,7 +893,19 @@ async function framesAt(ctx, samples) {
       ? (limits ? check('U6', limits, ['sampled turn limits contradict ga.json ux.turnLimits: false'])
         : uxSkipped('U6', 'ga.json declares no per-turn limits'))
       : check('U6', limits, issues('U6'), missingLayout || u6Absent, `${limits} limits disclosed before use`),
+    U28: menuLoop(layout, sum('choices', layout), sum('menus', layout), issues('U28'), missingLayout),
   };
+}
+
+// U28 fails when most sampled decisions offer nothing but a worded choice menu.
+export const MENU_LOOP = { minChoices: 4, share: 0.75 };
+function menuLoop(frames, choices, menus, problems, missing) {
+  const share = choices ? menus / choices : 0;
+  const failing = choices >= MENU_LOOP.minChoices && share >= MENU_LOOP.share;
+  return check('U28', choices, failing ? [`${Math.round(share * 100)}% of ${choices} sampled decisions are a choice menu; put the moves on things in the play space (${problems[0]})`] : [],
+    missing || (!choices ? 'no sampled decision with two or more moves' : ''),
+    `${menus} of ${choices} sampled decisions were choice menus (limit ${Math.round(MENU_LOOP.share * 100)}%)`,
+    { menus, examples: problems.slice(0, 5) });
 }
 
 async function confirmsLoss(page, row) {
@@ -951,7 +994,7 @@ async function lossChecks(ctx, losses, attempts) {
 
 export async function ux(ctx) {
   const corpus = await collect(ctx, true);
-  if (!corpus) return report(Object.fromEntries(['U8', 'U7', 'U3', 'U4', 'U6', 'U9', 'U20'].map((id) =>
+  if (!corpus) return report(Object.fromEntries(['U8', 'U7', 'U3', 'U4', 'U6', 'U28', 'U9', 'U20'].map((id) =>
     [id, check(id, 0, [], 'no Game API')])));
   const frames = await framesAt(ctx, corpus.samples);
   const losses = await lossChecks(ctx, corpus.losses, corpus.attempts);

@@ -10,7 +10,7 @@
   "locales": {
     "en": {
       "title": "Six on Air",
-      "subtitle": "Overpass Radio · Studio B",
+      "subtitle": "A radio studio story · clear the remix licence",
       "goal": "Get the six o’clock broadcast on air.",
       "names": [
         "Kit",
@@ -42,7 +42,7 @@
         },
         "call": {
           "cue": "Kit’s still outside. A spare board operator is free.",
-          "left": "Call Kit · 1 min",
+          "left": "Call Kit",
           "right": "Book an operator"
         },
         "copy": {
@@ -52,7 +52,7 @@
         },
         "file": {
           "cue": "Log the source now and you can find it after a bad splice.",
-          "left": "Log tape · 1 min",
+          "left": "Log tape",
           "right": "Cut a teaser"
         },
         "carry": {
@@ -67,7 +67,7 @@
         },
         "credit": {
           "cue": "Kit’s credit goes in the spoken and online notes.",
-          "left": "Record full credit · 1 min",
+          "left": "Record full credit",
           "right": "Use airtime"
         },
         "terms": {
@@ -87,12 +87,12 @@
         },
         "side-room": {
           "cue": "Kit left the booth open. There’s a separate release.",
-          "left": "Take Kit’s release · 2 min",
+          "left": "Take Kit’s release",
           "right": "Ask Kit to cue"
         },
         "front-desk": {
           "cue": "Kit’s booth is dark. The other operator is still here.",
-          "left": "Reserve handoff · 1 min",
+          "left": "Reserve handoff",
           "right": "Run a spot"
         },
         "repair": {
@@ -107,7 +107,7 @@
         },
         "crew": {
           "cue": "A volunteer knows the board by heart.",
-          "left": "Bring the volunteer · 1 min",
+          "left": "Bring the volunteer",
           "right": "Announce the hour"
         },
         "check": {
@@ -118,7 +118,7 @@
         "size": {
           "cue": "The reserved channel is local. Add another relay for time.",
           "left": "Use the reserved channel",
-          "right": "Add a relay · 2 min"
+          "right": "Add a relay"
         },
         "sign": {
           "cue": "Sol is printing the final licence on the cue sheet.",
@@ -144,7 +144,7 @@
     },
     "zh-CN": {
       "title": "六点开麦",
-      "subtitle": "高架电台 · B 播音间",
+      "subtitle": "电台混音授权故事",
       "goal": "让六点节目顺利播出。",
       "names": [
         "阿奇",
@@ -176,7 +176,7 @@
         },
         "call": {
           "cue": "阿奇还在门外，还有一位控台员空着。",
-          "left": "叫住阿奇 · 1 分钟",
+          "left": "叫住阿奇",
           "right": "约控台员"
         },
         "copy": {
@@ -186,7 +186,7 @@
         },
         "file": {
           "cue": "先登记来源，剪坏也找得回来。",
-          "left": "登记 · 1 分钟",
+          "left": "登记",
           "right": "先剪预告"
         },
         "carry": {
@@ -201,7 +201,7 @@
         },
         "credit": {
           "cue": "阿奇的署名可以放在片头和网上。",
-          "left": "录全署名 · 1 分钟",
+          "left": "录全署名",
           "right": "把时间留给节目"
         },
         "terms": {
@@ -221,12 +221,12 @@
         },
         "side-room": {
           "cue": "阿奇留了门，桌上有一张单独的许可。",
-          "left": "收许可 · 2 分钟",
+          "left": "收许可",
           "right": "请阿奇来控台"
         },
         "front-desk": {
           "cue": "阿奇的房间暗了，隔壁控台员还在。",
-          "left": "预留交接 · 1 分钟",
+          "left": "预留交接",
           "right": "先滚一条预告"
         },
         "repair": {
@@ -241,7 +241,7 @@
         },
         "crew": {
           "cue": "志愿者对这套推子很熟。",
-          "left": "找志愿者 · 1 分钟",
+          "left": "找志愿者",
           "right": "播报六点节目"
         },
         "check": {
@@ -252,7 +252,7 @@
         "size": {
           "cue": "预留的是本地频段。多开一路要花时间。",
           "left": "用预留频段",
-          "right": "加中继 · 2 分钟"
+          "right": "加中继"
         },
         "sign": {
           "cue": "索尔正在节目单上印最终的授权。",

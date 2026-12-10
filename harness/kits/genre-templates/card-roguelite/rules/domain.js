@@ -8,6 +8,8 @@
     S.draw = config.beats * plays.length;
     S.discard = 0;
   };
+  // Easier tiers field weaker hazards; the browser tier uses the authored integrity.
+  const toughness = (S, path) => config.integrity - (config.tierEase?.[S.tier] ?? 0) + path + Math.floor(S.round / 3);
   const current = (S) => S.encounter.intents[(S.beat + S.path) % 4];
   const ability = (S, id) => (Number(id.at(-1)) + S.encounter.hand + S.beat) % 4;
   const scoring = (S, id) => ability(S, id) === config.counters[current(S)];
@@ -27,7 +29,7 @@
   }
   function enter(S, path) {
     S.path = path;
-    S.enemy = config.integrity + path + Math.floor(S.round / 3);
+    S.enemy = S.enemyMax = toughness(S, path);
     S.hp = config.health[S.tier] + S.relic[1];
     S.beat = 0;
     resetDraw(S);
@@ -35,7 +37,7 @@
   }
   register({
     start(S, random) {
-      return { ...S, mode: 'fight', path: 0, enemy: config.integrity, hp: config.health[S.tier], beat: 0,
+      return { ...S, mode: 'fight', path: 0, enemy: toughness(S, 0), enemyMax: toughness(S, 0), hp: config.health[S.tier], beat: 0,
         target: config.targets[S.tier], energy: energyMax, draw: config.beats * plays.length, discard: 0, relic: [0, 0], deck: [0, 0, 0, 0], banked: 0, lastResult: false,
         encounter: { intents: [0, 2, 1, 3], hand: 0, hazard: 0 },
         future: Array.from({ length: config.rounds - 1 }, () => encounter(random)) };
@@ -48,7 +50,7 @@
     phase(S) { return S.round === 0 ? 'opening' : S.round < 4 ? 'ascent' : 'finale'; },
     advantage(S) {
       if (S.mode !== 'fight') return S.relic[0] * .06 + S.relic[1] * .04;
-      return (config.integrity + S.path + Math.floor(S.round / 3) - S.enemy) * .08 + S.hp * .014;
+      return (toughness(S, S.path) - S.enemy) * .08 + S.hp * .014;
     },
     observe(S) {
       return { round: S.round, good: S.good, bad: S.bad, target: S.target, mode: S.mode,

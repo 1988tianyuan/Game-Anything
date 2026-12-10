@@ -19,7 +19,12 @@ const locales = {};
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 let muted = true;
 let tutorial;
-let pendingTutorial;
+let pendingTutorial = [];
+let guideDone = 0;
+let guideSkipped = false;
+let acted = false;
+let steps = 0;
+let lastMove = null;
 let layout;
 let dirty = true;
 let elapsed = 0;
@@ -29,6 +34,7 @@ let lastFrame;
 let lastRound;
 let currentCue;
 let refocus = false;
+let preview;
 
 const recoveryMs = 1250;
 const text = (el, value) => { if (el.textContent !== value) el.textContent = value; };
@@ -41,7 +47,8 @@ const tutorialStrings = () => ({ ...locales[lang], goal: t('goal', game.S) });
 window.__GA__ = G;
 window.__GA_READY__ = false;
 window.__GA_ART_STAGE__ = scene.stage;
-window.__GA_LIFE__ = () => ({ actors: [{
+// The keeper is the cast; the swing itself also reports each contact for the staging probe.
+window.__GA_LIFE__ = () => ({ actors: [...scene.life().actors, {
   id: 'instrument', action: game.S.last, revision: game.S.round,
   state: sinceContact < recoveryMs ? (game.S.ok ? 'contact' : 'miss') : 'idle',
 }] });
@@ -58,9 +65,29 @@ function place(tag, value, className, geometries, parent = objects) {
 
 function interact(id) {
   if (!canMove()) return;
+  // The swing runs on its own only after a person has played; agents and replays drive every tick.
+  acted = true;
   refocus = document.activeElement?.matches(':focus-visible') && Boolean(document.activeElement.dataset.gaAction);
   if (G.step(id)) elapsed = 0;
   draw();
+}
+
+// What a push would light right now, read from the rules on a copy of the live state.
+function gainNow() {
+  const move = G.legalActions().find(({ idle }) => !idle);
+  if (!move) return 0;
+  const after = JSON.parse(JSON.stringify(game.S));
+  game.def.apply(after, move);
+  return after.good - game.S.good;
+}
+
+function showGain() {
+  if (!preview?.isConnected) return;
+  const n = gainNow();
+  const delta = preview.firstChild;
+  if (delta.dataset.gaValue !== String(n)) delta.dataset.gaValue = String(n);
+  text(delta, t('gain', { n }));
+  preview.dataset.live = n > 0 ? 'on' : 'off';
 }
 
 function makeControls() {
@@ -76,6 +103,17 @@ function makeControls() {
     const point = move.idle ? positions.wait : positions.control;
     const button = place('button', t(move.idle ? 'wait' : 'act'), 'ga-button target ' + (move.idle ? 'idle' : 'contact'), point);
     button.type = 'button';
+    if (!move.idle) {
+      // The push shows what it would light at this instant: one lamp inside the band, none outside it.
+      preview = document.createElement('span');
+      preview.className = 'action-sub';
+      preview.dataset.gaPreview = '';
+      const delta = document.createElement('span');
+      delta.dataset.gaDelta = 'good';
+      preview.append(delta);
+      button.append(preview);
+      showGain();
+    }
     button.dataset.gaAction = move.id;
     button.dataset.gaWorldObject = move.id;
     if (!move.idle) {
@@ -95,7 +133,20 @@ function formatHud(S, status) {
   document.documentElement.lang = lang;
   text($('.subtitle'), t('subtitle'));
   text($('.goal'), t('goal'));
-  text($('#score'), score);
+  // Lamps lit is the run's deadline meter: the shift ends after the last swing, and the target must be met by then.
+  const meter = $('#score');
+  const left = config.rounds - S.round;
+  const danger = status === 'playing' && S.good < S.target && (left <= 3 || S.good + left < S.target);
+  meter.replaceChildren(score);
+  if (danger) {
+    const warn = document.createElement('b');
+    warn.dataset.gaWarning = '';
+    warn.textContent = t('dueSoon');
+    meter.append(warn);
+  }
+  Object.assign(meter.dataset, { gaMin: 0, gaMax: config.rounds, gaDeadline: 'round', gaDue: config.rounds,
+    gaTarget: S.target, gaLevel: danger ? 'danger' : 'ok' });
+  meter.setAttribute('aria-describedby', 'round');
   text($('#streak'), t('streak', S));
   text($('#round'), t('round', { round: Math.min(S.round + 1, config.rounds), total: config.rounds }));
   text($('#pace'), status === 'playing' && G.phase() === 'finale' ? t('finale') : '');
@@ -109,7 +160,9 @@ function formatHud(S, status) {
   text($('#menu h2'), t('paused'));
   const win = status === 'won';
   text($('#end h2'), t(win ? 'win' : 'loss'));
-  text($('#end [data-ga-cause]'), t(win ? 'winReason' : 'lossReason', S));
+  const cause = $('#end [data-ga-cause]');
+  text(cause, t(win ? 'winReason' : 'lossReason', S));
+  cause.dataset.gaCause = win ? '' : 'good';
   text($('#end .recap'), score);
   for (const key of ['points', 'best', 'perfects', 'reportMisses']) text($('#end .' + key), t(key, S));
 }
@@ -134,25 +187,46 @@ function draw() {
     formatHud(S, status);
     makeControls();
     if (!playing) scene.paintReceipt(receiptCanvas, S);
-    if (pendingTutorial === 'reset') tutorial?.start();
-    else if (pendingTutorial) tutorial?.actionApplied(pendingTutorial);
-    pendingTutorial = null;
+    for (const move of pendingTutorial) {
+      if (move === 'reset') {
+        tutorial?.start();
+        guideDone = 0;
+        guideSkipped = false;
+      } else if (move === 'skip') {
+        tutorial?.skip();
+        guideSkipped = true;
+      } else if (tutorial?.actionApplied(move)) guideDone++;
+    }
+    pendingTutorial = [];
+    // Once play is past the two opening lanterns, an unfinished guide steps aside.
+    if (!guideSkipped && guideDone < presentation.tutorial.steps.length && S.round >= 2) {
+      tutorial?.skip();
+      guideSkipped = true;
+    }
   }
+  // The guide's last confirmation shows while the swing waits after the second lantern; then play takes over.
+  const pastGuide = guideSkipped || S.round > 2 || (S.round === 2 && sinceContact >= recoveryMs) || !playing;
+  document.body.classList.toggle('past-tutorial', pastGuide);
+  if (playing) showGain();
   const signal = $('#signal');
   signal.style.left = layout.control.x + 'px';
   signal.style.top = layout.signal + 'px';
   signal.dataset.phase = active ? 'ready' : delta < 0 ? 'hold' : 'passed';
   text(signal, t(signal.dataset.phase));
-  signal.hidden = !playing || S.round < 2;
-  const feedback = currentCue && playing && S.round >= 2 &&
+  signal.hidden = !playing || S.round < 2 || !pastGuide;
+  const feedback = currentCue && playing && S.round >= 2 && pastGuide &&
     (sinceContact < recoveryMs || fast || reduced.matches);
   news.hidden = !feedback;
   if (feedback) {
     text(news, t(currentCue.notice));
     news.dataset.tone = currentCue.ok ? 'success' : 'danger';
+    const at = scene.feedbackAt(currentCue);
+    const half = news.offsetWidth / 2, margin = 8;
+    news.style.left = Math.min(Math.max(at.x, half + margin), layout.w - half - margin) + 'px';
+    news.style.top = at.y + 'px';
   }
   scene.paint({ S, config, status, age: sinceContact, recovering: sinceContact < recoveryMs,
-    receipt: currentCue, time, reduced: reduced.matches,
+    receipt: currentCue, time, reduced: reduced.matches, steps, last: lastMove,
     fraction: !fast && !reduced.matches && S.round >= 2 ? elapsed / config.tickMs : 0,
   });
 }
@@ -164,20 +238,22 @@ game.on((event, move) => {
     sinceContact = Infinity;
     lastRound = game.S.round;
     currentCue = null;
-    pendingTutorial = event === 'reset' ? 'reset' : null;
+    lastMove = null;
+    acted = false;
+    if (event === 'reset') pendingTutorial = ['reset'];
     return;
   }
   const S = game.S;
-  if (S.round === lastRound) return;
+  steps++;
+  const decided = S.round !== lastRound;
+  lastMove = { id: move.id, idle: Boolean(move.idle), round: decided, ok: decided ? S.history.at(-1).ok : lastMove?.ok };
+  if (!decided) return;
   lastRound = S.round;
   dirty = true;
   elapsed = 0;
   sinceContact = 0;
   currentCue = { ...S.history.at(-1), notice: S.notice };
-  if (S.round <= 2) {
-    pendingTutorial = move.idle ? null : move.id;
-    if (move.idle) tutorial?.skip();
-  }
+  if (S.round <= 2) pendingTutorial.push(move.idle ? 'skip' : move.id);
   if (!muted) playCue(G.status() === 'won' ? 'won' : S.ok ? 'good' : 'miss', wave);
 });
 
@@ -193,7 +269,7 @@ function frame(now) {
   if (!document.hidden) {
     time = (now % 256000) / 1000;
     sinceContact += dt;
-    if (!fast && canMove() && game.S.round >= 2 && sinceContact >= recoveryMs) {
+    if (!fast && acted && canMove() && game.S.round >= 2 && sinceContact >= recoveryMs) {
       elapsed += Math.min(dt, sinceContact - recoveryMs);
       while (elapsed >= config.tickMs && G.status() === 'playing') {
         const round = game.S.round;

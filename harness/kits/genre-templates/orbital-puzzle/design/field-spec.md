@@ -4,7 +4,7 @@
 
 A fictional source holds a carrier and several receiving platforms in one plane. The source stays still. Each platform travels counterclockwise at angular rate √(μ/r³). The carrier coasts on a Kepler ellipse. Its specific energy is v²/2 − μ/r and its period is 2π√(a³/μ). Each rules table supplies the field strength μ and permitted radial envelope. Positions are in chart kilometres, velocity in kilometres per second and time in seconds. Nothing in the model represents local atmospheric flight.
 
-A burn instantly adds or removes 200, 50 or 10 m/s along the direction of motion. Guidance permits a burn on a nearly circular path or within half a tick of an apsis. Consecutive burns at the same stop must face the same way. Coast advances one tick and Skip advances the authored number of ticks. The first campaign leg locks retro and Skip while the player learns how to stretch the ellipse.
+A burn instantly adds or removes 200, 50 or 10 m/s along the direction of motion. Guidance permits a burn on a nearly circular path or within half a tick of an apsis. Consecutive burns at the same stop must face the same way. Coast advances one tick and Skip advances the authored number of ticks. The first campaign leg locks retro and Skip while the player learns how to stretch the ellipse. It may also refuse burns that throw the far side well past the receiver ring, and a missed deadline there can tow the carrier back to its departure platform, refuelled, to wait for the next window.
 
 ## 2. Timing
 
@@ -14,7 +14,7 @@ The chart draws the current path and predicts closest approach from finite sampl
 
 ## 3. Fuel, capture and failure
 
-The burn cost is current wet mass multiplied by 1 − exp(−|Δv|/vₑ). The wet mass sums dry mass, cargo and fuel. A leg starts with fuel computed using the reference manoeuvre, cargo and the authored margin, capped by tank capacity. A close-pass task specifies a fixed reference budget instead.
+The burn cost is current wet mass multiplied by 1 − exp(−|Δv|/vₑ). The wet mass sums dry mass, cargo and fuel. A leg starts with fuel computed using the reference manoeuvre, cargo and the authored margin, capped by tank capacity. A close-pass task specifies a fixed reference budget instead. Its receiver shares nearly the same ring and starts just beyond capture range, drifting closer before the deadline. Like the opening contract, it may refuse burns that throw the far side well past the receiver ring.
 
 Dock is legal within the capture radius if the tank can pay for matching the receiver's velocity, with the receiver's velocity brought to the carrier's bearing, plus a distance surcharge. Docking advances the delivery count, loads the next manifest and credits remaining fuel. The final dock ends the run.
 

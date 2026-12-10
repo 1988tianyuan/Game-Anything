@@ -17,7 +17,7 @@ export function composition(w, h) {
   return { w, h, phone, short, foot, size, x: [w * near, w * (1 - near)],
     machine: [w / 2, foot - size * .19],
     docket: [w * (phone ? .235 : .29), w * (phone ? .765 : .71)],
-    actionY: h * (short ? .76 : .76), speechY: foot - size * 1.08 };
+    actionY: h * (short ? .72 : .76), speechY: foot - size * 1.08 };
 }
 
 function lantern(c, x, y, scale, p, oscillation) {
@@ -435,6 +435,15 @@ export function paint(context, g, p, art, S, { motion, idle, age, status }) {
   actors.push({ id: 'editor', role: 'npc',
     ...figure(c, g.x[1], g.foot, g.size, 1, p, art, idle, responder === 'editor' ? actionLean : 0, status === 'won'),
     ...performance('editor') });
+  // Whoever holds your promise wears a ribbon until the edition goes out.
+  const promised = actors.find((a) => a.id === S.promise);
+  if (promised && status === 'playing') {
+    const u = g.size / 112, rx = promised.root.x, ry = g.foot - g.size * .47;
+    const sway = motion ? Math.sin(idle * 2.6) * 2 * u : 0;
+    poly(c, [[rx - 2 * u, ry], [rx - 9 * u + sway, ry + 17 * u], [rx - 3 * u, ry + 14 * u]], p.accent, p.ink, 1);
+    poly(c, [[rx + 2 * u, ry], [rx + 9 * u + sway, ry + 17 * u], [rx + 3 * u, ry + 14 * u]], p.accent, p.ink, 1);
+    oval(c, rx, ry, 5 * u, 5 * u, p.accent);
+  }
   machine(c, g, p, art, S, age, motion, idle);
   if (S.index < 2) {
     const [x] = g.docket;
@@ -454,6 +463,21 @@ export function paint(context, g, p, art, S, { motion, idle, age, status }) {
       [x + side * offset + 31, y + 25], [x + side * offset - 22, y + 31]], shade, p.ink, 2);
     const stamp = S.permission ? p.success : S.credit ? p.accent : p.mid;
     oval(c, x + side * offset + 10, y + 16, 7, 7, stamp);
+    // The copy on the slip shows what is going to press: the photo, the sketch or the house print.
+    const sx = x + side * offset - 12, sy = y + 18;
+    if (S.material === 'feature') poly(c, [[sx - 8, sy + 6], [sx - 2, sy - 3], [sx + 2, sy + 2], [sx + 6, sy - 5], [sx + 11, sy + 6]], p.mid, p.ink, 1);
+    else if (S.material === 'alternate') line(c, [[sx - 8, sy + 4], [sx - 4, sy - 3], [sx, sy + 4], [sx + 4, sy - 3], [sx + 9, sy + 4]], p.ink, 2);
+    else if (S.material === 'house') rect(c, sx - 7, sy - 4, 15, 10, p.ink, 2);
+    // A set credit strip runs along the slip's foot; a dropped one leaves a torn gap.
+    if (S.material !== 'none' && S.material !== 'house' && S.index > 8) {
+      const strip = [[x + side * offset - 22, y + 36], [x + side * offset + 30, y + 30]];
+      if (S.credit) line(c, strip, p.accent, 5);
+      else for (let i = 0; i < 4; i++) {
+        const f = i / 4;
+        line(c, [[strip[0][0] + (strip[1][0] - strip[0][0]) * f, strip[0][1] + (strip[1][1] - strip[0][1]) * f],
+          [strip[0][0] + (strip[1][0] - strip[0][0]) * (f + .12), strip[0][1] + (strip[1][1] - strip[0][1]) * (f + .12)]], p.danger, 3);
+      }
+    }
     if (S.index >= 7) {
       const height = g.phone ? 7 : 11;
       for (let i = 0; i < Math.min(S.reach, 12); i++) {

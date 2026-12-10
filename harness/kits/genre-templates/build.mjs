@@ -101,6 +101,7 @@ function firstLookKey(family, name, authoredTitles, config, locales, nextAction)
   return Object.fromEntries(Object.entries(locales).map(([lang, copy]) => {
     const local = hints[lang];
     const about = [copy.title, authoredTitles[lang]];
+    if (family === 'room-management' && copy.subtitle) about.unshift(copy.subtitle);
     if (name === 'default') about.push(local.about);
     const goal = copy.goal.replaceAll('{target}', target).replaceAll('{rounds}', config.rounds);
     return [lang, {
@@ -253,7 +254,11 @@ export function legacyPackageFiles(family, name, root, config, theme, options) {
     id: options.id ?? theme.id, title: locales.en.title, version: '0.1.0', engine: 'plain', genre: def.title,
     workflow: def.workflow, entry: 'game/index.html', domain: theme.world, knowledgeGoal: def.goal, minutes: 10,
     viewport: { width: 1280, height: 800 },
-    look, art: { line: 'code' },
+    look, art: { line: 'code', ...(family === 'room-management' && { staging: { cases: [
+      { id: 'first-step', seed: 1, prefix: [], action: 'station-0', actor: 'crew' },
+      { id: 'handoff', seed: 1, prefix: ['station-0'], action: 'station-1', actor: 'crew' },
+      { id: 'rework', seed: 1, prefix: [], action: 'station-2', actor: 'crew' },
+    ] } }) },
     ...(pack && { templateStyle: { pack: pack.id, version: pack.version, status: 'preview' } }),
     onboarding: { firstAction: def.action },
     ...(theme.runCard && { runCard: { copy: Object.fromEntries(langs.map((lang) =>
@@ -273,7 +278,9 @@ export function legacyPackageFiles(family, name, root, config, theme, options) {
         leakCheck: 'Change unrevealed future rounds and RNG while keeping the current round visible.' }],
     },
   };
-  const knowledge = { version: 1, rules: [def.knowledge, def.additionalKnowledge].filter(Boolean)
+  const room = family === 'room-management';
+  const knowledge = room ? parse(path.join(root, 'design', 'knowledge.json')) :
+    { version: 1, rules: [def.knowledge, def.additionalKnowledge].filter(Boolean)
     .map(([statement, misconception], i) => ({ id: 'K' + (i + 1), kind: 'skill', statement, misconception,
       source: 'Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.',
       accuracy: 'simplified', dependsOn: [] })) };
@@ -282,7 +289,11 @@ export function legacyPackageFiles(family, name, root, config, theme, options) {
     newConcepts: i ? [] : knowledge.rules.map((rule) => rule.statement),
     rules: knowledge.rules.map((rule) => rule.id), goal: def.goal }));
   const env = `# ${manifest.title}\n\n${def.goal}\n\nUse \`ga env\` or \`ga arena\`. Three tiers change the board or the margin for error. The observation includes the current round and excludes future rounds and RNG. The rules-based verifier compares successful rounds with the displayed goal after the full run.\n`;
-  const requirements = { version: 1, frozen: true, requirements: [
+  const requirements = { version: 1, frozen: true, ...(room && { ruleSources: [{
+    id: 'room-ticket-rules', publisher: 'Game-Anything template authors',
+    file: 'game/data/domain.source.txt', version: '1', scope: 'public',
+    summary: 'Each ticket requires two ordered workstation actions within a rush time budget.',
+  }] }), requirements: [
     { id: 'R1', source: 'template',
       text: 'The named first action advances the live rules and succeeds.',
       check: { kind: 'state', seed: 1, script: [def.action], expect: 'st === "playing" && s.turn === 1 && s.ok' } },

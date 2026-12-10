@@ -8,7 +8,7 @@ import { UsageError } from './runtime.mjs';
 const rosterDir = new URL('../../skills/ga-roles/', import.meta.url);
 export const STUDIO_ROSTER = JSON.parse(await readFile(new URL('roster.json', rosterDir), 'utf8'));
 const teamFile = 'production/team.json';
-const engines = ['plain', 'scene', 'realtime', '3d', 'godot', 'unity'];
+const engines = ['plain', 'scene', 'realtime', '3d', 'diorama', 'godot', 'unity'];
 const dimensions = ['2d', '2.5d', '3d'];
 const phases = ['clarify', 'target', 'first-assets', 'greybox', 'slice', 'release'];
 const featureNames = ['levels', 'narrative', 'economy', 'concept', 'illustration', 'materials',

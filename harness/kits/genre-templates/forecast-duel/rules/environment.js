@@ -71,8 +71,16 @@
         }
         const reports = view.signals.map((code, i) => config.channels[i].codes.indexOf(code));
         const [lead, cross, wire] = reports;
-        if (lead !== cross || (wire !== -1 && lead !== wire)) return [];
-        return [(move.idle ? rivalCall(S) : outcomeOf(move.id)) === lead ? 'K1:follow' : 'K1:violate'];
+        const pick = move.idle ? rivalCall(S) : outcomeOf(move.id);
+        const tags = [];
+        // K3: in ranked play a wrong risk class halves trust, so a call outside the class every
+        // present signal agrees on risks the halving.
+        const risk = reports.filter((report) => report !== -1).map((report) => config.classes[report]);
+        if (!config.tiers[S.tier].practice && risk.every((value) => value === risk[0])) {
+          tags.push(config.classes[pick] === risk[0] ? 'K3:follow' : 'K3:violate');
+        }
+        if (lead === cross && (wire === -1 || lead === wire)) tags.push(pick === lead ? 'K1:follow' : 'K1:violate');
+        return tags;
       },
       skyScore, tempScore,
       env: {

@@ -15,7 +15,7 @@
   "locales": {
     "en": {
       "title": "Kiln Watch",
-      "subtitle": "The Bellwether firing ledger",
+      "subtitle": "A kiln-yard forecasting duel",
       "place": "Bellwether Yard",
       "outcomes": [
         "Gloss glaze",
@@ -60,11 +60,12 @@
         "Tile order",
         "Festival bowls"
       ],
-      "bark": "“I’m going with the last firing again.”"
+      "bark": "“I’ll call the last firing again.”",
+      "about": "A kiln-yard forecasting duel. Read the kiln’s signs, call tomorrow’s heat and glaze, and beat Ren."
     },
     "zh-CN": {
       "title": "守窑人",
-      "subtitle": "铜铃窑场的烧成日志",
+      "subtitle": "窑场预测对决",
       "place": "铜铃窑场",
       "outcomes": [
         "亮釉",
@@ -75,25 +76,25 @@
       ],
       "clues": [
         [
-          "试片透亮",
-          "试片哑光",
-          "试片起泡",
-          "边沿塌软",
-          "试片细裂"
+          "透亮",
+          "哑光",
+          "起泡",
+          "塌边",
+          "细裂"
         ],
         [
-          "火光柔和",
-          "火光猛烈",
-          "火势均匀",
-          "火苗断续",
-          "火焰跳动"
+          "柔火",
+          "猛火",
+          "匀火",
+          "断火",
+          "跳火"
         ],
         [
-          "邻窑有泡孔",
-          "邻窑釉面光亮",
-          "邻窑釉面细裂",
-          "邻窑坯体变形",
-          "邻窑釉面柔和"
+          "有泡孔",
+          "釉面亮",
+          "有细裂",
+          "坯变形",
+          "釉面柔"
         ]
       ],
       "channels": [
@@ -109,7 +110,8 @@
         "地砖订单",
         "节庆碗"
       ],
-      "bark": "「我还是照上次的烧成结果报。」"
+      "bark": "「我照上一窑报。」",
+      "about": "陶窑烧成的预测对决：读懂窑口的信号，报出明天的窑温走势和釉色，比阿任报得更准。"
     }
   }
 }

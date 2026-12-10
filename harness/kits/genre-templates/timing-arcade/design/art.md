@@ -1,7 +1,9 @@
 # Timing arcade art direction
 
 The instrument fills the playable scene. In the orchard, straps and brass hang in front of a terraced
-valley. The impulse travels through the stand to a row of lit lanterns. In the photo studio, the
+valley. The impulse travels through the stand to a row of lit lanterns that flicker at dusk while
+fireflies drift over the rows. The keeper beside the stand follows the swing, pushes, and cheers a
+lit lantern or drops his arms at a miss. In the photo studio, the
 swing becomes a silhouette against a pale backdrop. The dark housing carries ordered grain and the
 bottom filmstrip gains a sharp or missed frame. In the switching bay, thick ink outlines and halftone
 plates frame the waveform. A relay strike sends a visible pulse to the load bank.

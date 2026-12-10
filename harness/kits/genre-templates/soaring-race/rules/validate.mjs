@@ -39,6 +39,7 @@ export function validateConfig(cfg) {
     pair(d.sink, 0, 4) && pair(d.W, 1, 12) && pair(d.R, 100, 500) && pair(d.gap, 600, 4000) &&
     finite(d.blue, 0, 1) && integer(d.base, Math.ceil(d.release + c.baseline[1] + 120), 5000) &&
     integer(d.ticks, 60, 1500) && (d.dusk === undefined || integer(d.dusk, d.ticks, 1800)) &&
-    finite(d.ridge, 0, 600) && finite(d.rival, 0.5, 2) && finite(d.openingLift, 0, 9)),
+    finite(d.ridge, 0, 600) && finite(d.rival, 0.5, 2) && finite(d.openingLift, 0, 9) &&
+    (d.openingBlue === undefined || typeof d.openingBlue === 'boolean')),
     'Author four tiers with ascending course lengths, viable launch height and valid weather');
 }

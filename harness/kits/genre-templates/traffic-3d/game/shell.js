@@ -5,8 +5,8 @@ import presentation from './presentation.js';
 
 const playTime = window.GAPlayTime ?? (() => performance.now());
 const $ = (selector) => document.querySelector(selector);
-const ui = Object.fromEntries(['stage', 'yard', 'objects', 'locale', 'sound', 'pause', 'settings', 'desk', 'news',
-  'shorter', 'longer', 'run', 'progress', 'shift', 'delay', 'changes', 'end', 'menu', 'resume', 'reset', 'restart']
+const ui = Object.fromEntries(['stage', 'yard', 'mast', 'stats', 'objects', 'locale', 'sound', 'pause', 'settings', 'dispatch', 'news',
+  'shorter', 'longer', 'run', 'progress', 'shift', 'delay', 'blocked', 'changes', 'end', 'menu', 'resume', 'reset', 'restart']
   .map((id) => [id, $('#' + id)]));
 const rules = window.GAME_RULES;
 const timing = window.YardTiming;
@@ -51,54 +51,92 @@ try {
   throw error;
 }
 window.__GA_PERF__ = yard.stats;
+// A turn is one window: up to the edit budget, then Run. Each edit control spends one edit (the
+// Edits meter shows the cost) and flags its own last use in the window.
+document.documentElement.dataset.gaTurn = 'period';
 const actionButtons = new Map();
 function controls(button, id, world = true) {
   button.type = 'button';
   button.classList.add('ga-button');
   button.dataset.gaAction = id;
   if (world) button.dataset.gaWorldObject = id;
+  if (id !== 'run') {
+    button.setAttribute('aria-describedby', 'edit-cost');
+    add(button, 'span', 'last-use').hidden = true;
+    add(button, 'span', 'face');
+  }
   button.addEventListener('click', () => act(id));
   actionButtons.set(id, button);
   return button;
 }
+const face = (button) => button.querySelector('.face');
+// Presses left for one control this window: the edit budget, or fewer if its setting is near a bound.
+function usesLeft(s, id) {
+  const [kind, k] = id.split('-');
+  const share = s.junctions[Number(k)]?.share;
+  const { split, cycle } = timing;
+  const room = kind === 'main' ? (split.max - share) / split.step : kind === 'cross' ? (share - split.min) / split.step
+    : id === 'cycle-up' ? (cycle.max - s.cycle) / cycle.step : id === 'cycle-down' ? (s.cycle - cycle.min) / cycle.step : Infinity;
+  return Math.min(s.changes, room);
+}
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+// A preview names the change to one meter: an exact step, or the forecast spread for Run.
+function preview(el, range) {
+  el.hidden = !range;
+  if (!range) return;
+  const [low, high] = range;
+  const value = el.querySelector('[data-ga-delta]');
+  value.dataset.gaValue = low === high ? String(low) : low + '..' + high;
+  text(value, low === high ? signed(low) : signed(low) + '…' + signed(high));
+}
 for (const button of [ui.shorter, ui.longer, ui.run]) controls(button, button.dataset.gaAction, false);
 
+// Each gate carries a sign above its signal post and a pair of pads on the kerb in front of it.
+const svgNS = 'http://www.w3.org/2000/svg';
 const gates = timing.junctions.map((_, k) => {
-  const link = add(ui.objects, 'span', 'gate-link');
-  link.setAttribute('aria-hidden', 'true');
-  const pin = add(ui.objects, 'span', 'gate-pin');
-  pin.setAttribute('aria-hidden', 'true');
-  const panel = add(ui.objects, 'section', 'gate');
-  const heading = add(panel, 'div', 'gate-heading');
+  const tag = add(ui.objects, 'section', 'gate-tag');
+  const heading = add(tag, 'div', 'gate-heading');
   const name = add(heading, 'h2', 'gate-name');
   const queue = add(heading, 'span', 'gate-queue');
-  const closed = add(panel, 'div', 'gate-closed');
-  const board = add(panel, 'div', 'gate-board');
-  const bar = add(board, 'div', 'split');
-  const bands = ['main', 'cross'].map((kind) => add(bar, 'span', 'split-' + kind));
-  const rows = add(board, 'div', 'split-buttons');
+  const closed = add(tag, 'p', 'gate-closed');
+  // The green split is drawn as a two-band gauge with its shares printed on the bands.
+  const bar = tag.appendChild(document.createElementNS(svgNS, 'svg'));
+  bar.setAttribute('class', 'split');
+  bar.setAttribute('role', 'img');
+  const bands = ['main', 'cross'].map((kind) => {
+    const band = bar.appendChild(document.createElementNS(svgNS, 'rect'));
+    band.setAttribute('class', 'split-' + kind);
+    band.setAttribute('height', '100%');
+    const share = bar.appendChild(document.createElementNS(svgNS, 'text'));
+    share.setAttribute('y', '50%');
+    return { band, share };
+  });
+  const amount = k ? add(tag, 'p', 'gate-offset') : null;
+  const pads = add(ui.objects, 'div', 'gate-pads');
+  const rows = add(pads, 'div', 'split-buttons');
   const splits = ['main', 'cross'].map((kind) => {
     const button = controls(add(rows, 'button', 'phase-button ' + kind), kind + '-' + k);
-    const label = add(button, 'span', 'route');
-    const count = add(button, 'span', 'count');
+    const label = add(face(button), 'span', 'route');
+    const count = add(face(button), 'span', 'count');
     return { button, label, count };
   });
   let offsets;
   if (k) {
-    const row = add(board, 'div', 'offsets');
+    const row = add(pads, 'div', 'offsets');
     const earlier = controls(add(row, 'button', 'offset-button'), 'early-' + k);
-    const amount = add(row, 'span', 'offset-value');
     const later = controls(add(row, 'button', 'offset-button'), 'late-' + k);
-    text(earlier, '‹');
-    text(later, '›');
     offsets = { earlier, amount, later };
   }
-  return { link, pin, panel, name, queue, board, closed, bar, bands, splits, offsets };
+  return { tag, pads, name, queue, closed, bar, bands, amount, splits, offsets };
 });
 
-for (let i = 0; i < timing.periods; i++) add(ui.progress, 'i', 'window-tick');
+for (let i = 0; i < timing.periods; i++) {
+  const tick = ui.progress.appendChild(document.createElementNS(svgNS, 'rect'));
+  tick.setAttribute('class', 'window-tick');
+  for (const [key, value] of Object.entries({ x: i * 10 + 1 + '%', width: '8%', y: '20%', height: '60%', rx: 2 })) tick.setAttribute(key, value);
+}
 const declarations = [
-  [ui.shift, timing.periods, timing.periods], [ui.delay, 80, timing.delayLimit], [ui.changes, timing.edits, 0],
+  [ui.shift, timing.periods, timing.periods], [ui.delay, 80, timing.delayLimit], [ui.blocked, 2, 2], [ui.changes, timing.edits, 0],
 ];
 for (const [el, max, threshold] of declarations) {
   el.dataset.gaMin = 0;
@@ -125,51 +163,89 @@ function setLocale() {
   text(ui.restart, t('restart'));
   text(ui.reset, t('restart'));
   text($('#run-label'), t('run'));
-  text($('#cycle-label'), t('cycle'));
+  $('#cycle-label').setAttribute('aria-label', t('cycle'));
+  ui.sound.setAttribute('aria-label', t('sound'));
   ui.shorter.setAttribute('aria-label', t('shorter'));
   ui.longer.setAttribute('aria-label', t('longer'));
-  text(ui.shorter, '−' + timing.cycle.step);
-  text(ui.longer, '+' + timing.cycle.step);
+  text(face(ui.shorter), t('step', { sign: '−', value: timing.cycle.step }));
+  text(face(ui.longer), t('step', { sign: '+', value: timing.cycle.step }));
+  const [pre, post] = dictionary[lang].perEdit.split('{delta}');
+  text($('#edit-cost .pre'), pre);
+  text($('#edit-cost .post'), post);
+  text(ui.blocked.querySelector('.jam'), t('jam'));
+  text(ui.delay.querySelector('.jam'), t('slow'));
+  for (const g of gates) {
+    if (!g.offsets) continue;
+    text(face(g.offsets.earlier), t('step', { sign: '−', value: timing.offsetStep }));
+    text(face(g.offsets.later), t('step', { sign: '+', value: timing.offsetStep }));
+  }
 }
 
+const clampTo = (value, low, high) => Math.max(low, Math.min(high, value));
+function place(el, x, y) {
+  el.style.left = Math.round(x) + 'px';
+  el.style.top = Math.round(y) + 'px';
+}
+// Signs hang above the signal posts and the pads sit on the kerb in front of each gate. On a phone
+// the line runs down the screen, so the pads stand on the far verge beside their gate.
+const headerFloor = new Map();
 function position() {
-  const layout = yard.resize(innerWidth, innerHeight, devicePixelRatio);
-  const mobile = layout.phone;
-  const cardHalf = innerHeight < 700 ? 52 : 72;
-  const openingInset = kernel.S.period === 0 ? 62 : 6;
-  const first = mobile ? Math.max(layout.rowStart,
-    $('#mast').getBoundingClientRect().bottom + Math.max(cardHalf, gates[0].panel.offsetHeight / 2) + openingInset) : 0;
-  const last = Math.min(layout.rowStart + 2 * layout.rowGap, ui.desk.getBoundingClientRect().top - cardHalf - 8);
-  gates.forEach(({ panel, pin, link }, k) => {
-    const { x, y } = yard.projectGate(k);
-    const rack = mobile ? { x: innerWidth - (innerWidth < 365 ? 83 : 96),
-      y: first + (last - first) / 2 * k } : yard.projectPanel(k);
-    panel.style.left = Math.round(rack.x) + 'px';
-    panel.style.top = Math.round(rack.y) + 'px';
-    pin.style.left = link.style.left = Math.round(x) + 'px';
-    pin.style.top = link.style.top = Math.round(y) + 'px';
-    const dx = rack.x - x, dy = rack.y - y;
-    link.style.width = Math.round(Math.hypot(dx, dy)) + 'px';
-    link.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+  const margin = 8;
+  const short = innerWidth >= 680 && innerHeight < 520;
+  document.body.classList.toggle('short-screen', short);
+  const header = ui.stats.getBoundingClientRect();
+  // The camera keeps the framing it had with the briefing shown, so folding it away never moves the yard.
+  const size = innerWidth + 'x' + innerHeight + lang;
+  headerFloor.set(size, Math.max(headerFloor.get(size) ?? 0, header.bottom));
+  const inset = innerWidth < 680
+    ? { top: headerFloor.get(size), bottom: ui.dispatch.offsetHeight + margin }
+    : short ? { top: ui.settings.getBoundingClientRect().bottom, left: ui.mast.getBoundingClientRect().right } : {};
+  const layout = yard.resize(innerWidth, innerHeight, devicePixelRatio, inset);
+  const phone = layout.phone;
+  gates.forEach(({ tag, pads }, k) => {
+    const { x, post, marshal } = yard.gate(k);
+    const spot = phone ? yard.project(x + .4, 0, -5.4) : yard.project(x + .7, 0, short ? 5.6 : 6.9);
+    const pw = pads.offsetWidth, ph = pads.offsetHeight;
+    const padLeft = clampTo(spot.x - pw / 2, margin, innerWidth - pw - margin);
+    const padTop = clampTo(spot.y - ph / 2, 0, innerHeight - ph - margin);
+    place(pads, padLeft, padTop);
+    // The sign stays over its post, sliding left only as far as it must to clear its own pads.
+    const w = tag.offsetWidth, h = tag.offsetHeight;
+    const top = Math.min(post.y, marshal.y - 6) - h;
+    let left = clampTo(post.x - w / 2, margin, innerWidth - w - margin);
+    if (!pads.hidden && top < padTop + ph && top + h > padTop && left + w > padLeft - margin) {
+      left = Math.max(margin, Math.min(left, padLeft - margin - w));
+    }
+    place(tag, left + w / 2, top);
+    tag.style.setProperty('--arrow', clampTo(post.x - left, 14, w - 14) + 'px');
   });
+  const { base } = yard.dispatch();
+  const dw = ui.dispatch.offsetWidth, dh = ui.dispatch.offsetHeight;
+  if (phone) place(ui.dispatch, (innerWidth - dw) / 2, innerHeight - dh - margin);
+  else if (short) place(ui.dispatch, header.left, header.bottom + margin);
+  else place(ui.dispatch, clampTo(base.x - dw / 2, margin, innerWidth - dw - margin), clampTo(base.y + 6, 0, innerHeight - dh - margin));
 }
 function formatQueue(j) {
   const ratio = Math.round(100 * Math.max(...j.peaks.map((n, i) => n / j.storage[i])));
   return ratio ? t('queue', { percent: ratio }) : t('queueEmpty');
 }
 function renderGate(g, k, j) {
-  g.panel.dataset.open = String(j.open);
-  g.pin.dataset.open = String(j.open);
+  g.tag.dataset.open = String(j.open);
   text(g.name, labelFor(k));
-  g.board.hidden = !j.open;
-  g.queue.hidden = !j.open;
+  g.queue.hidden = g.pads.hidden = !j.open;
+  g.bar.toggleAttribute('hidden', !j.open);
   g.closed.hidden = j.open;
   text(g.closed, t('closed', { round: timing.junctions[k].opens + 1 }));
   text(g.queue, formatQueue(j));
-  g.bands[0].style.width = j.share + '%';
+  g.tag.dataset.level = Math.max(...j.peaks.map((n, i) => n / j.storage[i])) > .8 ? 'danger' : 'ok';
   g.bar.setAttribute('aria-label', t('split'));
-  g.bands[0].textContent = j.share + '%';
-  g.bands[1].textContent = (100 - j.share) + '%';
+  [[0, j.share], [j.share, 100 - j.share]].forEach(([from, width], i) => {
+    const { band, share } = g.bands[i];
+    band.setAttribute('x', from + '%');
+    band.setAttribute('width', width + '%');
+    share.setAttribute('x', from + width / 2 + '%');
+    share.textContent = width + '%';
+  });
   g.splits.forEach(({ button, label, count }, phase) => {
     const route = t(phase ? 'cross' : 'main');
     const start = phase * 2;
@@ -180,11 +256,31 @@ function renderGate(g, k, j) {
     count.title = t('demand');
   });
   if (g.offsets) {
-    const { earlier, later, amount } = g.offsets;
-    text(amount, t('offset', j));
+    const { earlier, later } = g.offsets;
+    g.amount.hidden = !j.open;
+    text(g.amount, t('offset', j));
     earlier.setAttribute('aria-label', t('earlierLabel', { junction: labelFor(k), step: timing.offsetStep }));
     later.setAttribute('aria-label', t('laterLabel', { junction: labelFor(k), step: timing.offsetStep }));
   }
+}
+// The result card charts each window's average wait against the limit; blocked windows are marked.
+function drawTrend(s) {
+  const chart = $('.trend');
+  const top = timing.delayLimit * 2;
+  const slot = 100 / timing.periods;
+  const shape = (name, attrs) => {
+    const el = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    return el;
+  };
+  chart.setAttribute('aria-label', t('trend', { limit: timing.delayLimit }));
+  chart.replaceChildren(...s.history.map(({ delay, spills }, i) => {
+    const height = Math.max(4, Math.min(1, delay / top) * 100);
+    return shape('rect', { class: spills ? 'over' : delay > timing.delayLimit ? 'slow' : 'kept',
+      x: i * slot + slot * .15 + '%', width: slot * .7 + '%', y: 100 - height + '%', height: height + '%' });
+  }), ...Array.from({ length: timing.periods - s.history.length }, (_, i) =>
+    shape('rect', { class: 'unused', x: (s.history.length + i) * slot + slot * .15 + '%', width: slot * .7 + '%', y: '96%', height: '4%' })),
+  shape('line', { class: 'limit', x1: '0', x2: '100%', y1: '50%', y2: '50%' }));
 }
 function statusLine(s) {
   const spilling = s.spill.length && s.warned;
@@ -203,19 +299,41 @@ function render() {
   const view = rules.env.observe(s);
   const playing = api.status() === 'playing';
   const legal = new Set(api.legalActions().map(({ id }) => id));
-  for (const [id, btn] of actionButtons) btn.disabled = !legal.has(id) || paused;
+  for (const [id, btn] of actionButtons) {
+    btn.disabled = !legal.has(id) || paused;
+    const last = btn.querySelector('.last-use');
+    if (!last) continue;
+    last.hidden = btn.disabled || usesLeft(s, id) !== 1;
+    text(last, t('lastUse'));
+  }
+  // Each edit spends one; Run's forecast sits beside every meter it moves.
+  const spread = playing ? timing.runSpread(s) : null;
+  const refill = timing.edits - s.changes;
+  preview($('#edit-cost'), playing && s.changes > 0 ? [-1, -1] : null);
+  preview($('#next-period'), playing ? [1, 1] : null);
+  preview($('#next-delay'), spread?.avgDelay);
+  preview($('#next-blocked'), spread && spread.strikes.some(Boolean) ? spread.strikes : null);
+  preview($('#next-changes'), playing && refill ? [refill, refill] : null);
   ui.longer.hidden = s.period < timing.cycle.increaseFrom;
   ui.stage.dataset.status = s.status;
-  ui.delay.dataset.gaLevel = s.avgDelay >= timing.delayLimit * .9 ? 'danger' : 'ok';
+  // One bad window can add 15+ s to the average, so the warning starts well below the limit.
+  const slow = s.avgDelay >= timing.delayLimit * .6;
+  ui.delay.dataset.gaLevel = slow ? 'danger' : 'ok';
+  ui.delay.querySelector('.jam').hidden = !slow;
   text($('#window'), t('shift', { round: Math.min(s.period + 1, timing.periods), periods: timing.periods }));
   const phase = ['opening', 'junctions', 'rush'].indexOf(api.phase());
   ui.shift.title = dictionary[lang].phases[phase];
   text(ui.delay.querySelector('span'), t('delay'));
-  text(ui.delay.querySelector('b'), t('seconds', { value: s.avgDelay.toFixed(1) }));
+  text(ui.delay.querySelector('b'), t('delayValue', { value: s.avgDelay.toFixed(1), limit: timing.delayLimit }));
+  // Once the first move is made the meters carry the goal, so the briefing folds away.
+  $('#subtitle').hidden = $('.goal').hidden = s.turn > 0;
   text(ui.changes.querySelector('span'), t('edits'));
   text(ui.changes.querySelector('b'), s.changes + '/' + timing.edits);
+  text(ui.blocked.querySelector('span'), t('blocked'));
+  text(ui.blocked.querySelector('b'), s.strikes + '/2');
+  ui.blocked.dataset.gaLevel = s.strikes ? 'danger' : 'ok';
+  ui.blocked.querySelector('.jam').hidden = !s.strikes;
   text($('#cycle'), t('seconds', { value: s.cycle }));
-  text(ui.sound, t(muted ? 'sound' : 'muted'));
   ui.sound.setAttribute('aria-pressed', String(!muted));
   [...ui.progress.children].forEach((el, i) => { el.dataset.stage = i < s.period ? 'done' : i === s.period ? 'now' : ''; });
   gates.forEach((g, k) => renderGate(g, k, view.junctions[k]));
@@ -223,8 +341,8 @@ function render() {
   text(ui.news, notice);
   ui.news.dataset.tone = s.warned ? 'danger' : 'success';
   ui.news.hidden = !notice || paused || !playing;
-  ui.objects.hidden = ui.desk.hidden = !playing;
-  ui.objects.inert = ui.desk.inert = ui.settings.inert = paused;
+  ui.objects.hidden = ui.dispatch.hidden = !playing;
+  ui.objects.inert = ui.dispatch.inert = ui.settings.inert = paused;
   ui.menu.hidden = !paused;
   ui.end.hidden = playing;
   ui.end.dataset.outcome = s.status;
@@ -238,6 +356,7 @@ function render() {
       delay: s.avgDelay.toFixed(1), limit: timing.delayLimit, junction: labelFor(Math.floor((s.spill[0] ?? 0) / 4)),
     }));
     text($('.recap'), t('roundsDone', { period: s.period, periods: timing.periods }));
+    drawTrend(s);
   }
   ui.stage.dataset.paused = String(paused);
   document.body.classList.toggle('show-modal', paused || !playing);
@@ -248,7 +367,8 @@ function render() {
 
 function tutorialStrings() {
   return { ...dictionary[lang], goal: t('goal', { limit: timing.delayLimit }),
-    confirm: t('confirm', { route: t('main'), share: kernel.S.junctions[0].share }) };
+    confirm: t('confirm', { route: t('main'), share: kernel.S.junctions[0].share }),
+    nextConfirm: t('nextConfirm', { cycle: kernel.S.cycle }) };
 }
 function act(id) {
   if (paused) return;
@@ -303,6 +423,7 @@ kernel.on((event, action) => {
   }
   render();
   if (event === 'reset') {
+    yard.rebase(playTime());
     tutorialIndex = 0;
     tutorial.setStrings(tutorialStrings());
     tutorial.start();
@@ -328,7 +449,7 @@ tutorial = createTutorial({
   targetFor(id) {
     const button = actionButtons.get(id);
     if (!button || button.disabled || !button.getClientRects().length) return null;
-    return (id === 'main-0' ? button.closest('.gate') : button).getBoundingClientRect();
+    return button.getBoundingClientRect();
   },
 });
 function frame(now) {

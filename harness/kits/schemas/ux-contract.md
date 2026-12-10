@@ -122,6 +122,12 @@ and an optional sibling heading with `data-ga-history-label`.
   and declared turn remain unchanged. Family is the action's `type` or its ID without a trailing
   number suffix such as `-12`. The disclosure must be visible before use. Plain visible text such
   as “once per turn” also counts if there is no structured limit on the action.
+- U28 looks at every sampled decision at the layout sizes. A decision is a choice menu when it
+  offers two or more enabled moves and every one is a worded button (at least four CJK
+  characters or eight letters, with no picture inside) stacked in one column or one row of
+  equal-sized boxes. Cards (`.ga-card` or `[data-ga-card]`) and pictured targets are objects,
+  not menu entries. U28 fails when at least four decisions were sampled and three quarters or
+  more of them are choice menus: put the moves on things in the play space instead.
 - U9 and U20 replay losing episodes at normal render speed. U9 checks the final pre-loss decision
   for visible warnings on every meter that crosses its threshold. U20 checks that the loss names
   at least one crossed meter. A meter's name comes from its label child when present, or from its

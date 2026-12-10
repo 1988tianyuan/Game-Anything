@@ -1,8 +1,10 @@
 # Timing arcade
 
 Land a contact in a moving phase window. The first two cues wait for the player. After that, the
-instrument runs in real time. The final section moves faster and narrows the band. Each in-range
-contact meets one unit of the quota. Centered contacts and consecutive hits add to the replay score.
+instrument runs in real time once a person has pushed; agents and replays drive every tick themselves.
+The final section moves faster and narrows the band. Each in-range contact meets one unit of the
+quota, and the push button shows that gain live. Centered contacts and consecutive hits add to the
+replay score. In the orchard, a keeper works the swing and cheers or slumps after each lantern.
 
 | Theme slug | Game | Instrument | Style |
 | --- | --- | --- | --- |

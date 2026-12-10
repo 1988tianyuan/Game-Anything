@@ -34,7 +34,7 @@ function validateTheme(theme) {
     !list(art.stage, 4, (s) => text(s) && hex.test(s))) throw new Error('Theme needs a slug, world, pack and complete art slots.');
   for (const lang of langs) {
     const copy = theme.locales?.[lang];
-    const fields = ['title', 'goal', 'creature', 'bench', 'pair', 'self', 'new', 'first', 'confirm', 'next', 'crossDone', 'winReason'];
+    const fields = ['title', 'about', 'goal', 'creature', 'bench', 'pair', 'self', 'new', 'first', 'confirm', 'next', 'crossDone', 'winReason'];
     if (!copy || !fields.every((k) => text(copy[k])) ||
       !list(copy.colour, 3, text) || !list(copy.edge, 2, text) || !list(copy.height, 2, text) ||
       !ORDER_IDS.every((id) => text(copy.orders?.[id]?.name) && text(copy.orders?.[id]?.bark))) {
@@ -104,23 +104,33 @@ const observationSpace = object({
   },
 });
 
-function animationCases(count) {
+// Every action is witnessed in the first two orders. Each later case starts from the bench
+// that the opening delivery leaves, so the second order's moves are covered as well.
+function animationCases(config) {
   const cases = [];
+  const count = config.offspring;
   function witness(action, prefix, id = action) {
     cases.push({ id, seed: 1, prefix, action });
   }
-  for (const i of slots) {
-    const batches = Math.max(0, Math.ceil((i - 1) / count));
-    const prefix = Array.from({ length: batches }, () => ['pick-0', 'cross-1']).flat();
-    witness('pick-' + i, prefix);
-    // The full bench needs a free cradle before the last two occupants can pair.
-    if (2 + batches * count >= SLOT_COUNT) prefix.push('pick-1', 'compost');
-    witness('cross-' + i, [...prefix, i === 0 ? 'pick-1' : 'pick-0']);
+  function bench(start, stock, tag) {
+    const batches = (i) => Math.max(0, Math.ceil((i - stock + 1) / count));
+    for (const i of slots) {
+      const prefix = [...start, ...Array.from({ length: batches(i) }, () => ['pick-0', 'cross-1']).flat()];
+      witness('pick-' + i, prefix, tag + 'pick-' + i);
+      // The full bench needs a free cradle before the last occupants can pair.
+      if (stock + batches(i) * count >= SLOT_COUNT) prefix.push('pick-1', 'compost');
+      witness('cross-' + i, [...prefix, i === 0 ? 'pick-1' : 'pick-0'], tag + 'cross-' + i);
+    }
+    witness('self', [...start, 'pick-0'], tag + 'self');
+    for (const id of ['drop', 'compost']) witness(id, [...start, 'pick-0'], tag + id);
   }
-  witness('self', ['pick-0']);
+  bench([], config.orders[0].variants[0].stock.length, '');
   witness('deliver', opening.slice(0, 3));
   witness('deliver', ['pick-0'], 'wrong-delivery');
-  for (const id of ['drop', 'compost']) witness(id, ['pick-0']);
+  const second = config.orders[1].variants[0].stock.length;
+  bench(opening, second, 'second-');
+  // The second order wants a recessive trait that no starter shows, so this delivery is returned.
+  witness('deliver', [...opening, 'pick-0'], 'second-wrong-delivery');
   return cases;
 }
 
@@ -159,18 +169,24 @@ function manifestFor(config, theme, locales, pack) {
     platforms: ['desktop', 'phone'], orientation: 'any', viewport: { width: 1280, height: 800 },
     look: { dimension: '2d', style: pack.style, stylisation: pack.description.en,
       camera: theme.art.camera, palette: Object.values(pack.tokens.palette), conceit: theme.world },
-    art: { line: 'code' }, templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
+    art: { line: 'code', staging: { cases: [['pick', [], 'pick-0'], ['cross', ['pick-0'], 'cross-1'],
+      ['deliver', opening.slice(0, 3), 'deliver'], ['wrong-delivery', ['pick-0'], 'deliver']]
+      .map(([id, prefix, action]) => ({ id, seed: 1, prefix, action, actor: 'customer-' + config.orders[0].id })) } },
+    life: { cast: 'solo', dialogue: 'none', depth: 'flat' },
+    // Bench chores never run out inside a week: the last one ends the week instead of blocking a move.
+    ux: { turnLimits: false },
+    templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
     onboarding: { firstAction: opening[0] },
     firstlook: Object.fromEntries(langs.map((lang) => {
       const copy = locales[lang];
-      return [lang, { about: [copy.title, copy.creature], goal: [copy.goal.replace('{orders}', config.orders.length)],
+      return [lang, { about: [copy.about], goal: [copy.goal],
         firstAction: [copy.first], confirmed: [copy.confirm], nextAction: [copy.next] }];
     })),
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },
     playtest: { maxSteps: 600, minWinSteps: 20 },
     perf: { seed: 1, firstFrameMark: true, actions: opening },
-    anim: { cases: animationCases(config.offspring) },
+    anim: { cases: animationCases(config) },
     env: { version: 1, observationSpace, actionSpace, seats: { mode: 'turn', ids: ['player'] },
       tasks: { scenarios: ['season', 'shuffled'], difficulties: [1, 2, 3, 4], defaultDifficulty: 4,
         splits: { train: { from: 100000, to: 199999 }, heldout: { from: 400000, to: 499999 } } },
@@ -192,7 +208,11 @@ export function breedingFiles(name = 'default', options = {}) {
   validateRules(config);
   validateTheme(theme);
   const base = JSON.parse(source('copy.json'));
-  const locales = Object.fromEntries(langs.map((lang) => [lang, { ...base[lang], ...theme.locales[lang] }]));
+  const locales = Object.fromEntries(langs.map((lang) => {
+    // The order count is fixed per theme, so the opening line is a plain sentence shown as the subtitle.
+    const goal = theme.locales[lang].goal.replace('{orders}', config.orders.length);
+    return [lang, { ...base[lang], ...theme.locales[lang], goal, subtitle: goal }];
+  }));
   const style = previewStyle(theme);
   const manifest = manifestFor(config, theme, locales, style.pack);
   const domain = source('rules/domain.js');
@@ -221,7 +241,9 @@ export function breedingFiles(name = 'default', options = {}) {
     'design/art.md': source('design/art.md'),
     'env-card.md': source('env-card.md'),
     'build-rules.mjs': source('build-rules.mjs'),
-    'game/index.html': read(path.join(shared, 'index.html')).replace('<html lang="zh-CN">', `<html lang="zh-CN" data-pack="${theme.pack}" data-world="${theme.art.scene}">`),
+    'game/index.html': read(path.join(shared, 'index.html'))
+      .replace('<html lang="zh-CN">', `<html lang="zh-CN" data-pack="${theme.pack}" data-world="${theme.art.scene}">`)
+      .replace('<p class="goal" data-ga-goal></p>\n      <div id="stats"', '<p class="goal" data-ga-goal data-ga-copy="subtitle"></p>\n      <div id="stats"'),
     'game/graybox.css': style.css,
     'game/assets/manifest.json': json(style.ledger), ...style.assets,
     'game/tutorial.mjs': read(path.join(repo, 'harness/skills/ga-ux-flow/kit/tutorial.mjs')),

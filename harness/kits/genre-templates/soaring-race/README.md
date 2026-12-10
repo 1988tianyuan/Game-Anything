@@ -23,8 +23,9 @@ change bank, and Space holds the current controls. The same five actions are
 available on touch. Escape pauses. The pause menu chooses a course tier and
 starts a new flight. The language switch keeps the current flight. The URL takes
 `?lang=en`, `?lang=zh-CN`, `?seed=17`, and `?day=0` through `?day=3`.
-With `?fast=1`, only explicit commands advance flight time. Browser play needs
-WebGL 2.
+With `?fast=1`, only explicit commands advance flight time. With reduced motion,
+the chase view, the pad advice and the flight note redraw on each of your inputs
+and every two seconds while the instruments stay live. Browser play needs WebGL 2.
 
 ## Make a variant
 

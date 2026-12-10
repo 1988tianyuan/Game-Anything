@@ -31,6 +31,10 @@ import { buildStyleGallery, initWithStyle, listStylePacks, pickStylePack, refres
 import { resolveStyleChoice, styleInterview, studioInterview } from './lib/interview.mjs';
 import { fetchAsset } from './lib/assets-fetch.mjs';
 import { importAsset } from './lib/asset-import.mjs';
+import { bibleTemplate, buildPrompt, checkBible, cutSheet, RECIPES, writeBible } from './lib/art-recipe.mjs';
+import { searchAssets, searchSources, useAsset } from './lib/art-search.mjs';
+import { generateMedia, mediaReadiness } from './lib/media-gen.mjs';
+import { detectTier } from './lib/art-tiers.mjs';
 import { checkAssetLicenses, checkPreviewEntry, checkRegistry, detachedEvidenceDigest, machinePortions, packageInventory, portfolioGateProblems, registryAdmission, evidenceSet, evidenceSetProblems, pendingEvidence, portfolioPeers, readRegistry, playerCheckResults, suiteApplicability, verificationDigest, verificationPlan, verificationStatus } from './lib/registry.mjs';
 import { externalEvidenceDirectory, packageLayoutProblems, releaseEvidenceDirectory } from './lib/package-layout.mjs';
 import { readCommand, renderHelp } from './lib/command-meta.mjs';
@@ -540,7 +544,7 @@ async function main() {
     const template = templateFromSourceDirectory(dir);
     if (template) packageDir = materializeTemplatePreview(template);
   }
-  const pkg = cmd === 'assets' || cmd === 'session' ? null : loadPackage(packageDir, { evidenceDir: args['evidence-dir'] });
+  const pkg = cmd === 'assets' || cmd === 'art' || cmd === 'session' ? null : loadPackage(packageDir, { evidenceDir: args['evidence-dir'] });
 
   if (cmd === 'trust') {
     const { policyTrustCommand } = await import('./lib/policy-trust.mjs');
@@ -640,6 +644,185 @@ async function main() {
       return 0;
     }
     throw new UsageError('ga assets lines|fetch|import|check|gen|providers');
+  }
+
+  if (cmd === 'art') {
+    // ga art recipes | bible <dir> | prompt <dir> <recipe> | cut <dir> <sheet.png>
+    const sub = dir;
+    if (sub === 'recipes') {
+      for (const [id, r] of Object.entries(RECIPES.recipes)) console.log(`${id.padEnd(10)} ${r.use}`);
+      return 0;
+    }
+    const game = loadPackage(dir2 || '.');
+    const biblePath = game.path('design', 'art-bible.json');
+    const readBible = () => JSON.parse(readFileSync(biblePath, 'utf8'));
+    if (sub === 'bible') {
+      if (!existsSync(biblePath)) {
+        const title = game.manifest.title?.en ?? game.manifest.title ?? game.manifest.id;
+        writeBible(biblePath, bibleTemplate({ title, about: game.manifest.knowledgeGoal ?? '' }));
+        console.log(`wrote ${path.relative(process.cwd(), biblePath)}: fill every field, then run ga art bible again`);
+        return 1;
+      }
+      const problems = checkBible(readBible());
+      console.log(problems.map((x) => `✗ ${x}`).join('\n') || '✓ art bible is specific and new');
+      return problems.length ? 1 : 0;
+    }
+    if (sub === 'prompt') {
+      const recipe = args._[3];
+      if (!recipe) throw new UsageError(`ga art prompt <dir> <recipe> [--items file] [--item text]... [--scene text]; recipes: ${Object.keys(RECIPES.recipes).join(', ')}`);
+      const items = [
+        ...(args.items ? readFileSync(path.resolve(args.items), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : []),
+        ...[].concat(args.item ?? []).map(String),
+      ];
+      const r = buildPrompt(readBible(), recipe, { items, scene: args.scene, zone: args.zone,
+        cols: args.cols ? Number(args.cols) : undefined, rows: args.rows ? Number(args.rows) : undefined });
+      const name = args.name ?? recipe;
+      const file = game.path('design', 'art-prompts', `${name}.txt`);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, `${r.prompt}\n`);
+      console.log(r.prompt);
+      console.error(`\nsaved ${path.relative(process.cwd(), file)}${r.grid ? ` · cut with --grid ${r.grid.cols}x${r.grid.rows}` : ''} · size ${r.size}`);
+      return 0;
+    }
+    if (sub === 'tier') {
+      // What this machine can make: T0 code only … T3 paid keys. Key names only, never values.
+      const r = await detectTier(process.env);
+      if (args.json) { console.log(JSON.stringify(r, null, 2)); return 0; }
+      console.log(`tier ${r.tier}`);
+      for (const [kind, m] of Object.entries(r.perMedia)) {
+        console.log(`${kind.padEnd(8)} ${m.best ? `${m.best.option} (${m.best.tier}): ${m.best.how}` : '—'}`);
+        const more = (m.alternatives ?? []).filter((o) => !o.ready);
+        if (more.length) console.log(`${' '.repeat(9)}to upgrade: ${more.map((o) => `${o.option} ${o.tier}`).join(' · ')}`);
+      }
+      return 0;
+    }
+    if (sub === 'search') {
+      // Open-licence assets first: found, downloaded and credited before anything is generated.
+      const query = args._.slice(3).join(' ');
+      if (!query) throw new UsageError('ga art search <dir> "<query>" [--kind image|sprite|texture|hdri|model|sound|music]');
+      const results = await searchAssets(query, { kind: args.kind, limit: Number(args.limit) || 12 });
+      const file = game.path('design', 'art-search.json');
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify({ query, kind: args.kind ?? null, results }, null, 2)}\n`);
+      for (const r of results) console.log(`${r.id}  ${r.license}  ${r.format ?? ''}  ${r.title} — ${r.author}\n    ${r.pageUrl}`);
+      for (const e of results.errors ?? []) console.log(`✗ ${e.source ?? ''} ${e.message ?? e}`);
+      for (const s of searchSources()) if (!s.ok) console.log(`· ${s.source}: ${s.why}`);
+      console.error(results.length ? `\n${results.length} results saved; use one with ga art use <dir> <id>` : '\nnothing found: try other words, or generate it');
+      return 0;
+    }
+    if (sub === 'use') {
+      const id = args._[3];
+      const file = game.path('design', 'art-search.json');
+      if (!id || !existsSync(file)) throw new UsageError('ga art use <dir> <id> [--out <assets-subdir>]: run ga art search first');
+      const result = JSON.parse(readFileSync(file, 'utf8')).results.find((r) => r.id === id);
+      if (!result) throw new UsageError(`${id} is not in the last search (${path.relative(process.cwd(), file)})`);
+      const r = await useAsset(game, result, { out: args.out, kind: args.kind });
+      console.log(`✓ ${path.relative(process.cwd(), r.file)} · ${result.license} · credited in ${r.notices ? path.relative(process.cwd(), [].concat(r.notices)[0]) : 'THIRD_PARTY_NOTICES.md'}`);
+      return 0;
+    }
+    if (sub === 'make') {
+      // Cutout runs here; 3D models and audio use the person's own key with a mainstream provider.
+      const kind = args._[3]; const name = args.as;
+      if (!kind || !name) {
+        const ready = mediaReadiness();
+        for (const [k, r] of Object.entries(ready)) console.log(`${k.padEnd(7)} ${r.ready ? `✓ ${r.configured.join(', ')}` : `✗ set ${Object.values(r.enable).join(' or ')}`}`);
+        throw new UsageError('ga art make <dir> cutout|image|model|sound|voice|music --as <name> [--image p] [--prompt t] [--text t] [--voice id] [--seconds n] [--rig biped] [--animations a,b] [--provider p] [--yes]');
+      }
+      const ext = { cutout: 'png', image: 'png', model: 'glb' }[kind] ?? 'mp3';
+      const out = game.path('design', 'art-raw', `${name}${kind === 'cutout' ? '-cutout' : ''}.${ext}`);
+      const r = await generateMedia(kind, { provider: args.provider, prompt: args.prompt, text: args.text, voice: args.voice,
+        image: args.image && !/^https?:/.test(args.image) ? path.resolve(args.image) : args.image,
+        seconds: args.seconds ? Number(args.seconds) : undefined, rig: args.rig === 'true' ? true : args.rig,
+        animations: args.animations ? String(args.animations).split(',').map((a) => (/^\d+$/.test(a) ? Number(a) : a)) : undefined,
+        out, yes: args.yes === true || args.yes === 'yes' });
+      console.log(`✓ ${path.relative(process.cwd(), r.file)}${(r.extras ?? []).map((x) => `\n✓ ${path.relative(process.cwd(), x.file ?? x)}${x.role ? ` (${x.role})` : ''}`).join('')}`);
+      if (kind === 'cutout' || kind === 'image') {
+        console.log(`look at it, then ga art add <dir> ${path.relative(process.cwd(), r.file)} --as ${name} --provider <the tool that made the original>`);
+        return 0;
+      }
+      const m = existsSync(game.path('game', 'assets', 'manifest.json')) ? JSON.parse(readFileSync(game.path('game', 'assets', 'manifest.json'), 'utf8')) : { assets: [] };
+      const anchor = (m.assets ?? []).find((a) => a.anchor && a.source?.kind === 'generated');
+      if (!anchor) throw new UsageError(`saved ${path.relative(process.cwd(), r.file)}, but add the key art first (ga art add … --as keyart) so this links to it; then rerun with the same --as`);
+      const p = r.provenance;
+      for (const file of [r.file, ...(r.extras ?? []).map((x) => x.file ?? x)]) {
+        const done = await importAsset(game, { source: file, kind: kind === 'model' ? 'model' : 'audio', fromGen: true, derivedFrom: anchor.path,
+          provider: p.provider, prompt: p.prompt, license: p.license, termsUrl: p.termsUrl, at: p.at });
+        console.log(`✓ imported ${done.entries.length} file(s) → ${done.preview ?? ''}`);
+      }
+      return 0;
+    }
+    if (sub === 'gen') {
+      // For hosts without their own image tool: one paid call on the person's key, saved for ga art add.
+      const images = (await loadProviders()).filter((p) => p.media === 'image');
+      const name = args.as; const provider = args.provider ?? 'openai'; const P = images.find((p) => p.id === provider);
+      if (!name || !P) throw new UsageError(`ga art gen <dir> --as <prompt-name> [--provider ${images.map((p) => p.id).join('|')}] --yes`);
+      const promptFile = game.path('design', 'art-prompts', `${name}.txt`);
+      if (!existsSync(promptFile)) throw new UsageError(`no prompt ${path.relative(process.cwd(), promptFile)}: build it with ga art prompt first`);
+      const key = process.env[P.env]?.trim();
+      if (!key) throw new Error(`${P.env} is not set: generation needs the person's own key, or use the host's image tool and ga art add`);
+      if (!args.yes) throw new UsageError('image generation is a paid call on the person\'s key: rerun with --yes');
+      const params = Object.fromEntries(Object.entries(P.params).map(([id, spec]) => [id, spec.default]));
+      if (P.params.size?.values?.includes('1536x1024')) params.size = '1536x1024';
+      // A sheet or backdrop comes back opaque; ga art add keys and cuts it on this machine.
+      const { body } = await P.generate({ prompt: readFileSync(promptFile, 'utf8'), kind: 'reference', params, key, fetch: globalThis.fetch });
+      const raw = game.path('design', 'art-raw', `${name}.png`);
+      mkdirSync(path.dirname(raw), { recursive: true });
+      writeFileSync(raw, body);
+      console.log(`✓ ${path.relative(process.cwd(), raw)}: look at it, then ga art add <dir> ${path.relative(process.cwd(), raw)} --as ${name} --provider ${provider}`);
+      return 0;
+    }
+    if (sub === 'add') {
+      // Brings one generated image into the game: a sheet is keyed and cut into sprites, a picture is copied.
+      // The prompt comes from design/art-prompts/<name>.txt (made by ga art prompt), so the ledger records
+      // what was asked; everything but the key art derives from the key art, so the set keeps one look.
+      const image = args._[3];
+      const name = args.as;
+      if (!image || !name || !args.provider) throw new UsageError('ga art add <dir> <image> --as <prompt-name> --provider <tool> [--grid COLSxROWS --names a,b,c]');
+      const promptFile = game.path('design', 'art-prompts', `${name}.txt`);
+      if (!existsSync(promptFile)) throw new UsageError(`no prompt ${path.relative(process.cwd(), promptFile)}: build it with ga art prompt <dir> <recipe> --name ${name}`);
+      const prompt = readFileSync(promptFile, 'utf8').trim();
+      const manifestFile = game.path('game', 'assets', 'manifest.json');
+      const m = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : { version: 1, assets: [] };
+      m.assets ??= [];
+      const found = m.assets.find((a) => a.anchor && a.source?.kind === 'generated');
+      const isAnchor = /keyart/i.test(name) && !args.grid && (!found || found.path === `gen/${name}.png`);
+      const anchor = isAnchor ? null : found;
+      if (!isAnchor && !anchor) throw new UsageError('generate and add the key art first (ga art prompt <dir> keyart --name keyart): every other image matches it');
+      const sharp = (await import('sharp')).default;
+      const source = { kind: 'generated', provider: String(args.provider), prompt, license: `${args.provider} terms`, at: new Date().toISOString() };
+      const entry = (rel, kind, w, h) => ({ path: rel, kind, size: { w, h }, ...(isAnchor ? { anchor: true } : { derivedFrom: anchor.path }), source });
+      const added = [];
+      const problems = [];
+      if (args.grid) {
+        const grid = /^(\d+)x(\d+)$/i.exec(args.grid);
+        if (!grid) throw new UsageError('--grid COLSxROWS');
+        const out = game.path('game', 'assets', 'gen', name);
+        const r = await cutSheet(path.resolve(image), { cols: Number(grid[1]), rows: Number(grid[2]),
+          names: args.names ? String(args.names).split(',').map((n) => n.trim()) : undefined, out, sharp });
+        problems.push(...r.problems);
+        for (const s of r.results) added.push(entry(`gen/${name}/${path.basename(s.file)}`, 'sprite', s.rect.width, s.rect.height));
+      } else {
+        const rel = `gen/${name}.png`;
+        const target = game.path('game', 'assets', rel);
+        mkdirSync(path.dirname(target), { recursive: true });
+        const info = await sharp(path.resolve(image)).png().toFile(target);
+        added.push(entry(rel, 'background', info.width, info.height));
+      }
+      const fresh = new Set(added.map((a) => a.path));
+      m.assets = [...m.assets.filter((a) => !fresh.has(a.path)), ...added];
+      writeFileSync(manifestFile, `${JSON.stringify(m, null, 2)}\n`);
+      if (game.manifest.art?.line !== 'gen') {
+        const gaFile = game.path('ga.json');
+        const ga = JSON.parse(readFileSync(gaFile, 'utf8'));
+        ga.art = { ...ga.art, line: 'gen' };
+        writeFileSync(gaFile, `${JSON.stringify(ga, null, 2)}\n`);
+        console.log(`· ga.json art.line ${game.manifest.art?.line ?? '(none)'} → gen: this game now ships generated art`);
+      }
+      for (const a of added) console.log(`✓ game/assets/${a.path} ${a.size.w}×${a.size.h}${a.anchor ? ' (anchor)' : ''}`);
+      for (const x of problems) console.log(`✗ ${x}`);
+      return problems.length ? 1 : 0;
+    }
+    throw new UsageError('ga art recipes|bible|prompt|gen|add|search|use|make|tier');
   }
 
   if (cmd === 'art-shots') {

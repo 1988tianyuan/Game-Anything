@@ -68,7 +68,8 @@
         "Deng": "Deng",
         "Luo": "Luo",
         "Mo": "Mo"
-      }
+      },
+      "subtitle": "The control desk at Juniper Hill Funicular."
     },
     "zh-CN": {
       "title": "末班下山",
@@ -122,7 +123,77 @@
         "Deng": "邓",
         "Luo": "罗",
         "Mo": "莫"
-      }
+      },
+      "subtitle": "杜松山缆车的调度室。"
+    }
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "Checking funicular departures called in from the platform against their signed departure cards",
+        "Funicular dispatch",
+        "Checking cable car departures",
+        "Railway control desk",
+        "Stopping wrong departures"
+      ],
+      "goal": [
+        "Reach {target} trust by the last call",
+        "Reach {target} trust",
+        "Send the last car down",
+        "Stop departures that disagree with their card"
+      ],
+      "firstAction": [
+        "Pick up",
+        "Pick up the handset",
+        "the handset",
+        "Pick up the phone",
+        "Answer the call"
+      ],
+      "confirmed": [
+        "The first field came through",
+        "The first field of the call appeared",
+        "The call started",
+        "I heard the first field"
+      ],
+      "nextAction": [
+        "Clear it",
+        "Stamp it clear",
+        "the clear stamp",
+        "Let it through",
+        "Approve it"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "在缆车调度室核对站台电话报来的发车信息与签字发车卡",
+        "缆车调度",
+        "核对发车卡",
+        "叫停有误的发车"
+      ],
+      "goal": [
+        "收工前让信任达到 {target}",
+        "信任达到 {target}",
+        "发出末班车",
+        "叫停与发车卡不符的班次"
+      ],
+      "firstAction": [
+        "接听",
+        "拿起听筒",
+        "听筒",
+        "接电话"
+      ],
+      "confirmed": [
+        "已收到第一项",
+        "来话的第一项出现了",
+        "开始通话",
+        "听到了第一项"
+      ],
+      "nextAction": [
+        "盖章放行",
+        "放行",
+        "盖章",
+        "放行章"
+      ]
     }
   }
 }

@@ -132,8 +132,12 @@
     const before = elements(S.tug);
     const after = elements(burned(S.tug, dir, dvMs / 1000));
     const toward = rt > before.r ? 'pro' : 'retro';
-    // K7: an orbit must stay inside the safe envelope (periapsis above the hazard boundary).
+    // K7: an orbit must stay inside the safe envelope (periapsis above the hazard boundary). Keeping
+    // the low point clear counts as following the rule only when an affordable burn this way would not.
     if (after.rp < R_HAZARD) tags.push('K7:violate');
+    else if (BURNS.some((b) => fuelFor(S, b / 1000) <= S.fuel && elements(burned(S.tug, dir, b / 1000)).rp < R_HAZARD)) {
+      tags.push('K7:follow');
+    }
     if (Math.abs(rt - before.r) > CAP) {
       const farB = toward === 'pro' ? before.ra : before.rp;
       const farA = after.eps < 0 ? (toward === 'pro' ? after.ra : after.rp) : Infinity;
@@ -254,9 +258,12 @@
   function lose(S, cause) { S.ok = false; S.out = 'lost'; S.cause = cause; S.ev.push({ kind: 'lost', cause }); }
   // Readouts kept in the state so meters and agents read the same numbers: altitude (km) and clock (min).
   function derive(S) {
-    S.alt = Math.round(Math.hypot(S.tug.x, S.tug.y) - R_CORE);
+    // A carrier still flying is above the interface; one that hit it sits exactly on it.
+    S.alt = S.cause === 'reentry' ? R_HAZARD - R_CORE : Math.ceil(Math.hypot(S.tug.x, S.tug.y) - R_CORE);
     S.min = Math.round(S.t / 60);
     S.due = S.dl ? Math.round(S.dl / 60) : 0;
+    // Moves left in the shift once this move is counted (the kernel advances S.turn after apply).
+    S.left = S.cap ? Math.max(0, S.cap - S.turn - 1) : 0;
   }
   // The guidance computer refuses a burn that would throw the tug out of the traffic zone.
   function staysBound(p, dir, dv) {
@@ -283,19 +290,33 @@
     }
     S.tug = tidy(propagate(S.tug, dt, el));
     S.t += dt;
-    if (dt === deadline) lose(S, 'late');
+    if (dt === deadline) {
+      if (S.tows < (leg(S).tows ?? 0)) tow(S);
+      else lose(S, 'late');
+    }
+  }
+  // The opening contract forgives a missed approach: the dispatcher tows the carrier back to the
+  // departure platform, refuels it and holds it there until the next transfer window opens.
+  function tow(S) {
+    const L = leg(S);
+    S.tows += 1;
+    S.t += Math.ceil(windowWait(S, stationOf(S, L.from), target(S)) / TICK) * TICK;
+    startLeg(S);
+    S.ev.push({ kind: 'tow', at: L.from, left: L.tows - S.tows });
   }
 
   window.GAME_RULES = {
     config,
     consts: { MU, R_CORE, R_HAZARD, R_MAX, TICK, WARP, CAP, VE, DRY, BURNS },
-    mech: { burnPoint, elements, propagate, stationAt, hohmann, leadNeeded, predictMin, dockInfo, burned, fuelFor, waitFrom, inWindow, target },
+    mech: { burnPoint, elements, propagate, stationAt, hohmann, leadNeeded, predictMin, dockInfo, burned, fuelFor, waitFrom, inWindow, target, leg },
     init(seed, t) {
       const c = campaign(t);
       const S = { mode: 'campaign', t: 0, st: c.st, legs: c.legs, leg: 0, done: 0, tug: null, fuel: 0, fuel0: 0,
-        cargo: 0, gap0: 0, dl: 0, out: null, cause: null, ev: [], cap: config.campaign.turnCap, saved: 0, dvUsed: 0, rw: 0, face: null };
+        cargo: 0, gap0: 0, dl: 0, out: null, cause: null, ev: [], cap: config.campaign.turnCap, saved: 0, dvUsed: 0, rw: 0, face: null,
+        tows: 0 };
       startLeg(S);
       derive(S);
+      S.left = S.cap;
       S.ev = [];
       return S;
     },
@@ -307,8 +328,14 @@
       const bp = burnPoint(S);
       // Turning the tug end-for-end takes time: within one burn point, every burn faces the same way.
       const dirs = L.lock === 'pro' ? ['pro'] : S.face ? [S.face] : ['pro', 'retro'];
+      // A contract with a ceiling (the opening, while it teaches the controls) also refuses a burn that
+      // would carry the far side of the path more than that many capture radii beyond the receiver's ring.
+      const ceiling = L.ceiling ? target(S).r + L.ceiling * CAP : R_MAX;
       for (const dir of !bp ? [] : dirs) {
-        for (const b of BURNS) if (fuelFor(S, b / 1000) <= S.fuel && staysBound(S.tug, dir, b)) acts.push({ id: `burn-${dir}-${b}`, type: `burn-${dir}` });
+        for (const b of BURNS) {
+          if (fuelFor(S, b / 1000) <= S.fuel && staysBound(S.tug, dir, b) &&
+              elements(burned(S.tug, dir, b / 1000)).ra <= ceiling) acts.push({ id: `burn-${dir}-${b}`, type: `burn-${dir}` });
+        }
       }
       const di = dockInfo(S);
       if (di.d <= CAP && di.cost <= S.fuel) acts.push({ id: 'dock' });
@@ -408,7 +435,8 @@
         const { id: descent } = routeBack;
         const tier = config.tasks.tiers[difficulty - 1];
         if (difficulty === 1) {
-          // A neighbouring station drifts through reach before a short deadline.
+          // A neighbouring station on almost the same ring starts just beyond reach and drifts closer
+          // before a short deadline: the first catch-up on a shared ring (K3).
           const r0 = I(...tier.radius);
           const r1 = r0 + (random() < 0.5 ? -1 : 1) * I(...tier.offset);
           const rel = nOf(r0) - nOf(r1);
@@ -416,7 +444,8 @@
           const along = R(...tier.along);
           return {
             st: [{ id: origin, r: r0, a0 }, { id: relay, r: r1, a0: q(wrap(a0 + Math.sign(rel) * along / r1), 1e6) }],
-            legs: [{ id: haul, from: origin, to: relay, cargo: I(...tier.cargo), margin: 1, slack: 0, budget: tier.budget }],
+            legs: [{ id: haul, from: origin, to: relay, cargo: I(...tier.cargo), margin: 1, slack: 0, budget: tier.budget,
+              ...(tier.ceiling ? { ceiling: tier.ceiling } : {}) }],
             deadlineTicks: I(...tier.deadlineTicks),
           };
         }
@@ -438,11 +467,12 @@
         S.st = spec.st;
         S.legs = spec.legs;
         S.leg = 0; S.done = 0; S.t = 0; S.saved = 0; S.dvUsed = 0;
-        S.out = S.cause = null; S.rw = 0;
+        S.out = S.cause = null; S.rw = 0; S.tows = 0;
         S.cap = config.tasks.turnCap;
         startLeg(S);
         if (spec.deadlineTicks) S.dl = spec.deadlineTicks * TICK;
         derive(S);
+        S.left = S.cap;
         S.ev = [];
       },
       verify(S) {

@@ -18,31 +18,29 @@
   "locales": {
     "en": {
       "title": "Spring Fair",
-      "setting": "Spring rig trials",
+      "setting": "Spring rig duel",
+      "about": "Play spring cards to match a target stretch per newton and outscore your rival.",
       "component": "Spring",
-      "measurement": "Compliance",
       "unit": "mm/N",
       "series": "Extend",
       "parallel": "Brace",
       "rival": "Rook",
       "first": "Play the Extend card.",
       "confirm": "The extension raises the reading to {raised}.",
-      "next": "Play Brace to hit {target}.",
-      "openingDone": "On target. Lock the reading."
+      "next": "Play Brace to hit {target}."
     },
     "zh-CN": {
       "title": "弹簧擂台",
-      "setting": "弹簧装置赛",
+      "setting": "弹簧牌局",
+      "about": "打出弹簧牌改变装置受力时的伸长量，比对手更接近目标伸长量。",
       "component": "弹簧",
-      "measurement": "柔度",
       "unit": "mm/N",
       "series": "接长",
       "parallel": "并撑",
       "rival": "洛克",
       "first": "打出接长牌。",
       "confirm": "接长把读数提高到 {raised}。",
-      "next": "打出并撑牌，命中 {target}。",
-      "openingDone": "命中目标。锁定读数。"
+      "next": "打出并撑牌，命中 {target}。"
     }
   }
 }

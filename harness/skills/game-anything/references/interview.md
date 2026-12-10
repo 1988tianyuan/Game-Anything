@@ -19,7 +19,7 @@ answer, state it as a default. Ask when a reasonable alternative would change th
 |---|---|---|
 | Domain scope | Choose the part of the domain and the rule boundaries that matter to play. | Keep the requested scope. Use a representative area in the first slice of a full game. |
 | Players and age | Age band, solo or shared play, genre familiarity where it matters. | Solo general genre audience, adult unless the request implies another age band. |
-| Genre template and refusals | The role, repeatable action, stakes, and genres or mechanics to avoid. Show a playable template that fits. | Choose a template whose actions already fit the domain's rules. |
+| Experience and refusals | The experience the player should feel, said as a moment, and genres or mechanics to avoid. The role, verb and template follow from the concept stage. | Propose one experience target from [experience first](../../ga-game-design/references/mda.md); never a step-by-step walk through the topic's procedure. |
 | Reference and feel | Describe the genre, mechanism, decision and payoff that will anchor acceptance. Discuss any separate look or feel references the owner supplied. | Recommend a playable game from the matching genre teardown and keep shipped assets and layouts original. |
 | Scale and time | Full release versus a self-contained small game, slice scope, and minutes per session. | One complete genre-appropriate loop in the slice. For a large domain, expand by playable content milestones. |
 | Look | Offer playable style packs, “Surprise me,” and the option to bring an image. | Recommend one compatible pack with its open asset family. |

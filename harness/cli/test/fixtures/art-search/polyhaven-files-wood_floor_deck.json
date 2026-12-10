@@ -1,0 +1,146 @@
+{
+ "Diffuse": {
+  "1k": {
+   "jpg": {
+    "size": 925789,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_diff_1k.jpg",
+    "md5": "186a695239216a4b9dc970a87d6dbb15"
+   },
+   "png": {
+    "size": 5607880,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor_deck/wood_floor_deck_diff_1k.png",
+    "md5": "d1442ae67a921c48c72d12981cbd3c57"
+   },
+   "exr": {
+    "size": 2065241,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/wood_floor_deck/wood_floor_deck_diff_1k.exr",
+    "md5": "b42a2fd6cb120fc6a20a76a7b8272574"
+   }
+  },
+  "2k": {
+   "jpg": {
+    "size": 3804436,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_diff_2k.jpg",
+    "md5": "c272fb52a326a8724a409bdb33db1ba0"
+   },
+   "png": {
+    "size": 22609477,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_floor_deck/wood_floor_deck_diff_2k.png",
+    "md5": "42ff36d36dc360935990b1139e787adf"
+   },
+   "exr": {
+    "size": 8284342,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/wood_floor_deck/wood_floor_deck_diff_2k.exr",
+    "md5": "82a1cb7ccb9871085ae54b33fc67e4cb"
+   }
+  }
+ },
+ "nor_gl": {
+  "1k": {
+   "jpg": {
+    "size": 665094,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.jpg",
+    "md5": "dddabd549ede92e370d5268b0d895179"
+   },
+   "png": {
+    "size": 5334032,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.png",
+    "md5": "3e9cc7ef9ac74488f144135df0688db5"
+   },
+   "exr": {
+    "size": 1643066,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.exr",
+    "md5": "1836ac2b08110db0f1363e53bb614938"
+   }
+  },
+  "2k": {
+   "jpg": {
+    "size": 3121998,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_nor_gl_2k.jpg",
+    "md5": "4c4b56a2db12514e0e96abe57a4f4d03"
+   },
+   "png": {
+    "size": 21800495,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_floor_deck/wood_floor_deck_nor_gl_2k.png",
+    "md5": "f2e082e4be2ea44740704cad1650eec6"
+   },
+   "exr": {
+    "size": 7259887,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/wood_floor_deck/wood_floor_deck_nor_gl_2k.exr",
+    "md5": "5ec8d831060a2fa621966d05a9e3d8c0"
+   }
+  }
+ },
+ "arm": {
+  "1k": {
+   "jpg": {
+    "size": 719383,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_arm_1k.jpg",
+    "md5": "03ad8cabd71e499b06781ccb17c14d41"
+   },
+   "png": {
+    "size": 4357263,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor_deck/wood_floor_deck_arm_1k.png",
+    "md5": "7234f6e5ea72fa04301e270e1a6bed1a"
+   },
+   "exr": {
+    "size": 1798893,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/wood_floor_deck/wood_floor_deck_arm_1k.exr",
+    "md5": "c14f7f9a08fbd60e791e104d048131ff"
+   }
+  },
+  "2k": {
+   "jpg": {
+    "size": 3185193,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_arm_2k.jpg",
+    "md5": "c6ea26e1234e092e429cf580714e7e98"
+   },
+   "png": {
+    "size": 17784218,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_floor_deck/wood_floor_deck_arm_2k.png",
+    "md5": "66c6dad34c90bf41c7cd551f0b2b1674"
+   },
+   "exr": {
+    "size": 7624754,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/wood_floor_deck/wood_floor_deck_arm_2k.exr",
+    "md5": "5eb3cbcbcadb81db111334635277f528"
+   }
+  }
+ },
+ "Rough": {
+  "1k": {
+   "jpg": {
+    "size": 658448,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_rough_1k.jpg",
+    "md5": "ff891ac48e0a9db02a665d2ae9bba36a"
+   },
+   "png": {
+    "size": 2514301,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor_deck/wood_floor_deck_rough_1k.png",
+    "md5": "531025a95f85464a988f2f913ddf9332"
+   },
+   "exr": {
+    "size": 774298,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/wood_floor_deck/wood_floor_deck_rough_1k.exr",
+    "md5": "6e01d0ceaa279da720150b82480e87ad"
+   }
+  },
+  "2k": {
+   "jpg": {
+    "size": 2881541,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_rough_2k.jpg",
+    "md5": "96df63006351aa77d350a9a11fb5cc78"
+   },
+   "png": {
+    "size": 10183736,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/wood_floor_deck/wood_floor_deck_rough_2k.png",
+    "md5": "b21966a244c16c1d68f090281cef6ab3"
+   },
+   "exr": {
+    "size": 3178824,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/wood_floor_deck/wood_floor_deck_rough_2k.exr",
+    "md5": "c63f4110c325a6c955aa69c700ee47a8"
+   }
+  }
+ }
+}

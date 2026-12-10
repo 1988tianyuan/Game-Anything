@@ -13,7 +13,6 @@ const fast = query.has('fast');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 const tables = {};
-window.ga = window.__GA__ = game;
 window.__GA_READY__ = false;
 
 let sound = false;
@@ -26,6 +25,15 @@ let actionAt = -1000;
 let result = null;
 let pending = null;
 let shownSize = null;
+// A timed belt advances on its own only while a person plays. A Game API caller that steps or
+// restores the game owns the clock until the next pointer or key input, so one seed and action
+// list reach the same outcome here and in the headless runner.
+let ownStep = false;
+let apiClock = false;
+const step = (id) => {
+  ownStep = true;
+  try { return game.step(id); } finally { ownStep = false; }
+};
 const log = [];
 let layout;
 const roles = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
@@ -47,13 +55,14 @@ function place(parent, kind, value, className, [x, y]) {
 
 function apply(id) {
   if (game.status() !== 'playing') return;
+  apiClock = false;
   if (!fast && config.tickMs && engine.S.round >= 2) {
     pending = id;
     dirty = true;
     return;
   }
   const fromKeyboard = document.activeElement?.matches(':focus-visible');
-  if (!game.step(id)) return;
+  if (!step(id)) return;
   elapsed = 0;
   draw();
   if (fromKeyboard) ($('#objects [data-primary]') ?? $('#objects [data-ga-action="' + id + '"]') ?? $('#restart')).focus();
@@ -86,7 +95,10 @@ function updateHud() {
   text('#pause', labels.pause);
   text('#sound', sound ? labels.mute : labels.sound);
   $('#sound').setAttribute('aria-pressed', String(sound));
-  text('#stats', format('score', { ...state, shown: Math.min(state.round + 1, config.rounds), total: config.rounds }));
+  const tally = format('score', { ...state, shown: Math.min(state.round + 1, config.rounds), total: config.rounds });
+  // A scene may draw the tally as a quota meter; otherwise it is plain text.
+  if (scene.meter) scene.meter($('#stats'), state, tally, labels);
+  else text('#stats', tally);
   $('#stats').setAttribute('aria-live', 'off');
   const focusedId = document.activeElement?.dataset.gaAction;
   $('#objects').replaceChildren();
@@ -150,6 +162,8 @@ function draw() {
 
 engine.on((event, move) => {
   dirty = true;
+  if (event === 'restore' || (event === 'step' && !ownStep)) apiClock = true;
+  if (event === 'reset') apiClock = false;
   if (event !== 'step') {
     elapsed = 0;
     visibleElapsed = 0;
@@ -184,11 +198,11 @@ function frame(now) {
   if (!document.hidden) {
     visibleElapsed = Math.max(0, now - presentationOrigin);
     if (!fast && config.tickMs && document.documentElement.dataset.gaState === 'playing' &&
-        game.status() === 'playing' && engine.S.round >= 2) {
+        game.status() === 'playing' && engine.S.round >= 2 && !apiClock) {
       elapsed += dt;
       while (elapsed >= config.tickMs && game.status() === 'playing') {
         const remainder = elapsed - config.tickMs;
-        game.step(pending ?? 'wait');
+        step(pending ?? 'wait');
         pending = null;
         elapsed = remainder;
       }
@@ -223,6 +237,8 @@ document.addEventListener('keydown', (event) => {
     apply(presentation.keys[event.key]);
   }
 });
+// Publish the Game API once fonts, art and locales are in, so the ready screen starts on a drawn scene.
+window.ga = window.__GA__ = game;
 game.reset(seed);
 draw();
 window.__GA_READY__ = true;

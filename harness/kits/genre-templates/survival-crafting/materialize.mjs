@@ -91,7 +91,10 @@ export function survivalFiles(root, config, theme, options, styleFiles, { compil
   ] };
   const firstlook = Object.fromEntries(locales.map((lang) => {
     const t = tables[lang];
-    return [lang, { about: [t.title, t.subtitle], goal: [t.goal.replace('{target}', config.targets[config.browserTier])],
+    const about = lang === 'en'
+      ? 'Keeping a snowbound camp warm through six cold nights by gathering wood and blocking the wind'
+      : '大雪封山时采集木料、挡住寒风，让营地熬过六个寒夜';
+    return [lang, { about: [about, t.title, t.subtitle], goal: [t.goal.replace('{target}', config.targets[config.browserTier])],
       firstAction: [t.wood, t.first], confirmed: [t.confirm], nextAction: [t.screen, t.next] }];
   }));
   // All six non-idle actions are visible through opening-phase prefixes.
@@ -117,6 +120,8 @@ export function survivalFiles(root, config, theme, options, styleFiles, { compil
     art: { line: 'code', staging: { cases: stageCases(config, kernel, rules) } },
     templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
     onboarding: { firstAction: 'wood' },
+    // One ranger works the camp; every move is staged on that one character.
+    life: { cast: 'solo' },
     firstlook,
     anim: { cases },
     playtest: { maxSteps: 48 },

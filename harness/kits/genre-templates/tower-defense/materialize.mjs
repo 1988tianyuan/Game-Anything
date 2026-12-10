@@ -87,6 +87,8 @@ export function towerDefenseFiles(root, config, theme, options = {}) {
       { id: 'start-belt', actor: 'shift-lead', seed: 1, prefix: [firstAction], action: launch },
     ] } }, style: { pack: pack.id }, stylePackFidelity: true,
     onboarding: { firstAction },
+    // Parts cap how much a wave's plan can buy; no move has a per-turn use limit.
+    ux: { turnLimits: false },
     firstlook,
     anim: { cases: [
       { id: 'fit-upper', seed: 1, prefix: [], action: firstAction },

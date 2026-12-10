@@ -49,6 +49,8 @@ window.__GA_ART_STAGE__ = () => ({
     contact: { point: a.root, surface: { x: a.root.x, y: layout.foot } } })),
 });
 
+// The kernel's play clock stops while the run is ready or paused; fall back to wall time without it.
+const clock = () => (window.GAPlayTime ? window.GAPlayTime() : performance.now());
 const local = () => dictionary[lang];
 const t = (key, values = {}) => (local()[key] ?? key).replace(/\{(\w+)\}/g, (_, id) => values[id] ?? '');
 const text = (el, value) => { el.textContent = value; };
@@ -63,7 +65,26 @@ function position(el, x, y) {
   el.style.left = x + 'px';
   el.style.top = y + 'px';
 }
-function button(id, label, index, main) {
+// Fork the rules quietly to show what this move costs and gains before it is taken.
+function forecast(id) {
+  return G.withoutNotifications(() => {
+    const snap = G.snapshot();
+    try {
+      G.step(id);
+      const after = G.state();
+      return { time: after.time - snap.time, reach: after.reach - snap.reach };
+    } finally { G.restore(snap); }
+  });
+}
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+function preview(el, delta) {
+  const box = item(el, 'span', '', { class: 'cost', 'data-ga-preview': '' });
+  const claim = (key, copy) => item(box, 'span', t(copy, { n: signed(delta[key]) }),
+    { 'data-ga-delta': key, 'data-ga-value': String(delta[key]), class: key });
+  if (delta.time || !delta.reach) claim('time', 'costTime');
+  if (delta.reach) claim('reach', 'gainReach');
+}
+function button(id, label, index, main, delta) {
   const idle = id === 'wait';
   const el = item(ui.objects, 'button', '', {
     type: 'button', class: 'ga-button target ' + (idle ? 'idle' : 'docket'),
@@ -74,9 +95,10 @@ function button(id, label, index, main) {
     el.dataset.gaWorldObject = id;
     item(el, 'span', index ? '▤' : '◆', { 'aria-hidden': 'true', class: 'symbol' });
   }
-  item(el, 'span', label);
+  item(el, 'span', label, { class: 'label' });
+  if (!idle) preview(el, delta);
   position(el, idle ? layout.w / 2 : layout.docket[index],
-    idle ? layout.h * .918 : layout.actionY);
+    idle ? layout.h * (layout.phone ? .9 : .918) : layout.actionY);
   el.onclick = () => {
     const focus = el.matches(':focus-visible');
     if (!paused && G.step(id) && focus) {
@@ -107,6 +129,8 @@ function size() {
 
 function renderDOM() {
   size();
+  // Forecast first: probing replaces the kernel's state object, so read S only afterwards.
+  const forecasts = Object.fromEntries(G.legalActions().filter((a) => !a.idle).map(({ id }) => [id, forecast(id)]));
   const S = kernel.S, C = local(), result = G.status();
   const step = kernel.def.decision(S);
   const chapter = Math.min(2, Math.floor(S.index / 7));
@@ -117,6 +141,8 @@ function renderDOM() {
   ui.stage.dataset.chapter = String(chapter);
   text($('#mast h1'), C.title);
   text($('#subtitle'), C.subtitle);
+  // The subtitle introduces the activity; once play starts the room carries it.
+  $('#subtitle').hidden = S.index >= 2;
   text($('.goal'), C.goal);
   text(ui.pause, C.pause);
   text(ui.locale, C.language);
@@ -146,7 +172,7 @@ function renderDOM() {
     for (const { id } of legal) {
       const slot = Number(id === 'right');
       const label = step === 'sign' && S.material !== 'feature' ? C.signFallback : current[slot ? 'right' : 'left'];
-      button(id, id === 'wait' ? C.wait : label, slot, ['open', 'read'].includes(id));
+      button(id, id === 'wait' ? C.wait : label, slot, ['open', 'read'].includes(id), forecasts[id]);
     }
     let cue = current.cue;
     if (step === 'side-room') cue = has('left') ? C.creatorReturns : C.creatorHelps;
@@ -167,18 +193,15 @@ function renderDOM() {
   ui.objects.inert = paused || result !== 'playing';
   ui.end.hidden = result === 'playing';
   ui.menu.hidden = !paused;
-  ui.news.hidden = result !== 'playing' || S.index < 3;
+  // Promise, copy and credit are drawn on the desk; the toast only reports a failed load.
+  ui.news.hidden = true;
   const promise = { creator: 'promiseKept', editor: 'promiseEditor', none: 'promiseNone' }[S.promise];
-  const copies = { feature: 'featureCopy', alternate: 'alternateCopy', house: 'houseCopy' };
-  const copy = copies[S.material] ? t('material', { copy: C[copies[S.material]] }) : C.noMaterial;
-  text(ui.news, [C[promise], copy, S.material !== 'house' && S.index > 7 ? C[S.credit ? 'creditOk' : 'creditMissing'] : '']
-    .filter(Boolean).join(' · '));
   if (result !== 'playing') {
     text($('#end h2'), C[S.ending]);
     const causes = { feature: 'reasonFeature', alternate: 'reasonAlternate', house: 'reasonHouse',
       rights: 'reasonRights', attribution: 'reasonAttribution', late: 'reasonLate', quiet: 'reasonQuiet', hold: 'reasonHold' };
     const cause = $('#end [data-ga-cause]');
-    cause.dataset.gaCause = S.ending === 'late' ? 'time' : S.ending === 'quiet' ? 'reach' : 'permission';
+    cause.dataset.gaCause = { late: 'time', quiet: 'reach', rights: 'permission', attribution: 'credit', hold: 'hold' }[S.ending] ?? S.ending;
     text(cause, t(causes[S.ending], S));
     text($('#end .recap'), C[promise]);
     $('#tally').replaceChildren();
@@ -220,7 +243,9 @@ function showLife(S, elapsed, age) {
   bubble.style.setProperty('--tail', Math.round(actor.x - x) + 'px');
   position(bubble, x, actor.y);
 }
-function draw(now) {
+function draw() {
+  // rAF timestamps are not guaranteed to advance under automation clocks; read the play clock directly.
+  const now = clock();
   if (size()) renderDOM();
   const frameTime = paused ? stoppedAt : now;
   const age = frameTime - actionAt;
@@ -235,9 +260,9 @@ function draw(now) {
 
 kernel.on((event, action) => {
   if (event === 'reset' || event === 'restore') {
-    startedAt = performance.now();
+    startedAt = clock();
     actionAt = -10000;
-  } else actionAt = performance.now();
+  } else actionAt = clock();
   renderDOM();
   if (event === 'reset' || event === 'restore') {
     tutorial?.start();
@@ -253,7 +278,7 @@ kernel.on((event, action) => {
 
 function togglePause(next) {
   if (G.status() !== 'playing') return;
-  const now = performance.now();
+  const now = clock();
   if (next) stoppedAt = now;
   else {
     startedAt += now - stoppedAt;
@@ -298,6 +323,7 @@ try {
   requestAnimationFrame(draw);
   window.__GA_READY__ = true;
 } catch (error) {
+  ui.news.hidden = false;
   text(ui.news, error.message);
   throw error;
 }

@@ -46,10 +46,11 @@
         if (choices.some(({ result }) => result === 'recorded')) return ['K1:follow', 'K2:follow'];
         return choices.some(({ result }) => result === 'narrow') ? ['K1:follow', 'K2:violate'] : ['K1:follow'];
       }
-      if (a.id === wait.id) return [];
+      // A fix attempt or a skip ends the site turn, and the screen advances (K3).
+      if (a.id === wait.id) return ['K3:follow'];
       const result = grade(S.board, S.team, S.clearance, S.minimum);
-      if (result === 'narrow') return ['K2:violate'];
-      return result === 'recorded' ? ['K1:follow', 'K2:follow'] : ['K1:violate'];
+      if (result === 'narrow') return ['K2:violate', 'K3:follow'];
+      return result === 'recorded' ? ['K1:follow', 'K2:follow', 'K3:follow'] : ['K1:violate', 'K3:follow'];
     },
     phase(S) { return phases[S.round < 3 ? 0 : S.round < 6 ? 1 : 2]; },
     advantage(S) {

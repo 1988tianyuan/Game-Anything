@@ -43,8 +43,9 @@ export function validateRules(config) {
     throw new Error('Rules need a version 1 domain, valid inheritance and bench limits, and four orders.');
   }
   for (const [index, order] of config.orders.entries()) {
-    if (order?.id !== ORDER_IDS[index] || !integer(order.weeks, 1, 40) ||
+    if (order?.id !== ORDER_IDS[index] || !integer(order.weeks, 1, 60) ||
       !['line', 'shuffle', 'strikes'].every((flag) => typeof order[flag] === 'boolean') ||
+      !['undefined', 'boolean'].includes(typeof order.resupply) ||
       !Array.isArray(order.variants) || !order.variants.length) {
       throw new Error('Invalid order at ' + ORDER_IDS[index]);
     }

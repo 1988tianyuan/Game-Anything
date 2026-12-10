@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texture kit</title>
+<style>
+  body { margin: 0; padding: 20px 24px 40px; background: #f4ecdc; color: #3b3128; font: 15px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #6b5c4c; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  input[type=number] { width: 72px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  figure { margin: 0; background: #fbf6ea; border: 1px solid #d9cbb1; border-radius: 10px; padding: 8px; cursor: pointer; }
+  figure.on { outline: 3px solid #b07b4f; }
+  .swatch { height: 200px; border-radius: 6px; background-size: 50% 50%; image-rendering: auto; }
+  figcaption { margin-top: 6px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Texture kit</h1>
+<p>Each tile is shown 2 × 2 so any seam would show. Click a texture to edit its palette.</p>
+<div class="bar">
+  <label>seed <input id="seed" type="number" value="1"></label>
+  <label>size <select id="size"><option>128</option><option selected>256</option><option>512</option></select></label>
+  <span id="editing"></span>
+  <label>base <input id="base" type="color"></label>
+  <label>dark <input id="dark" type="color"></label>
+  <label>light <input id="light" type="color"></label>
+  <label>accent <input id="accent" type="color"></label>
+</div>
+<div class="grid" id="grid"></div>
+<script type="module" src="./gallery.js"></script>
+</body>
+</html>

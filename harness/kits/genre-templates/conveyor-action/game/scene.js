@@ -15,6 +15,8 @@ const low = Math.min(...config.sizes), high = Math.max(...config.sizes);
 const pad = (high - low) * .1;
 const dialRange = [low - pad, high + pad];
 let canvas, screen, c, palette, view, back, buffer, font;
+// Backing pixels per CSS pixel: the full device ratio, so phones at 3× stay sharp.
+let density = 1;
 const images = {};
 const patterns = {};
 let gateShown = null, lastTime = 0;
@@ -65,11 +67,12 @@ function shade(strength = .22) {
 }
 
 export function resize({ width, height, pixelRatio }) {
-  canvas.width = Math.round(width * pixelRatio);
-  canvas.height = Math.round(height * pixelRatio);
+  density = Math.max(pixelRatio, devicePixelRatio || 1);
+  canvas.width = Math.round(width * density);
+  canvas.height = Math.round(height * density);
   view = { width, height, pixelRatio };
   PIXEL = mode === 'pixel' ? (width < 680 ? 2 : 3) : 1;
-  const ratio = PIXEL > 1 ? 1 / PIXEL : pixelRatio;
+  const ratio = PIXEL > 1 ? 1 / PIXEL : density;
   buffer = PIXEL > 1 ? Object.assign(document.createElement('canvas'),
     { width: Math.ceil(width / PIXEL), height: Math.ceil(height / PIXEL) }) : null;
   c = buffer ? buffer.getContext('2d') : screen;
@@ -491,7 +494,7 @@ function packer(g, k, pose, time, age, motion) {
   const [x, feet, size, side] = places[k];
   const height = g.h * size;
   ellipse(x, feet - 2, height * .22, height * .045, shade(.3), null);
-  if (!img) return;
+  if (!img) return null;
   const cw = img.width / 4, ch = img.height / 3;
   const flip = side === 'right' ? pose !== 3 : pose === 3;
   let dy = 0, dx = 0, sy = 1;
@@ -509,6 +512,11 @@ function packer(g, k, pose, time, age, motion) {
   c.imageSmoothingEnabled = mode !== 'pixel' || scale < 1;
   c.drawImage(img, pose * cw, k * ch, cw, ch, -cw / 2, -ch, cw, ch);
   c.restore();
+  // Painted geometry for the staging witness: the cheer is a jump, so it has no floor contact.
+  const width = cw * scale, left = x + dx - width / 2, top = feet + dy - height * sy;
+  return { bounds: { x: left, y: top, width, height: height * sy }, height,
+    face: { x: x + dx - width * .2, y: top + height * .08, width: width * .4, height: height * .3 },
+    root: { x, y: feet }, contact: pose === 1 ? null : { point: { x: x + dx, y: feet + dy }, surface: { x: x + dx, y: feet } } };
 }
 
 function burst(x, y, age, ok, unit, motion) {
@@ -545,6 +553,14 @@ function burst(x, y, age, ok, unit, motion) {
   c.restore();
 }
 
+// Witness of the frame just painted: where each worker stands, how they react and which move
+// they answer. Screen coordinates include the landing shake, as painted.
+const crew = ['lead', 'spotter', 'loader'];
+const states = ['idle', 'celebrate', 'fail', 'react'];
+let witness = { actors: [], subjects: [] };
+window.__GA_LIFE__ = () => ({ actors: witness.actors });
+window.__GA_ART_STAGE__ = () => ({ scene: art.site ?? 'sorting-floor', subjects: witness.subjects });
+
 const floorX = (g) => g.gx - g.spread * .5;
 const floorY = (g) => g.crateTop + g.crateH * (g.phone ? .2 : .55);
 
@@ -569,7 +585,7 @@ export function paint({ state, status, layout, time, age, result, history = [], 
   const g = geo();
   const dt = Math.max(0, Math.min(.1, time - lastTime));
   lastTime = time;
-  const ratio = PIXEL > 1 ? 1 / PIXEL : layout.pixelRatio;
+  const ratio = PIXEL > 1 ? 1 / PIXEL : density;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(back, 0, 0);
   let shakeX = 0, shakeY = 0;
@@ -593,12 +609,14 @@ export function paint({ state, status, layout, time, age, result, history = [], 
     if (status === 'won') return 1;
     if (status === 'lost') return 2;
     if (!reacting) return 0;
-    if (result.ok) return age > SLIDE - 140 ? 1 : 0;
+    // The crew cheer as the gate catches the item, before it slides into the bin.
+    if (result.ok) return age >= STOP ? 1 : 0;
     if (result.routed < 0) return 3;
     const nearest = result.routed === 0 ? 0 : 2;
     return k === nearest ? 3 : 2;
   });
-  packer(g, 1, poses[1], time, age, motion);
+  const painted = [];
+  painted[1] = packer(g, 1, poses[1], time, age, motion);
   gaugeDial(g, state, playing ? result : null, age, time, motion);
   const { end } = belt(g, state, time);
   chutes(g, state, pending, time);
@@ -638,8 +656,8 @@ export function paint({ state, status, layout, time, age, result, history = [], 
     const x = ix < 0 ? floorX(g) : g.crate(ix);
     burst(x, g.crateTop, motion ? age : SLIDE + 300, result.ok, unit, motion);
   }
-  packer(g, 0, poses[0], time, age, motion);
-  packer(g, 2, poses[2], time, age, motion);
+  painted[0] = packer(g, 0, poses[0], time, age, motion);
+  painted[2] = packer(g, 2, poses[2], time, age, motion);
   if (status === 'won' && motion) {
     for (let k = 0; k < 40; k++) {
       const x = hash(k) * g.w;
@@ -647,9 +665,47 @@ export function paint({ state, status, layout, time, age, result, history = [], 
       item(x, y, config.sizes[k % config.sizes.length], unit * .55, 1, k);
     }
   }
+  const shift = (p) => p && { ...p, x: p.x + shakeX, y: p.y + shakeY };
+  const actors = [], subjects = [];
+  painted.forEach((shape, k) => {
+    if (!shape) return;
+    const bounds = shift(shape.bounds);
+    const state = states[poses[k]];
+    subjects.push({ id: crew[k], kind: 'actor', layer: canvas, bounds, height: shape.height, face: shift(shape.face),
+      root: shift(shape.root), contact: shape.contact && { point: shift(shape.contact.point), surface: shift(shape.contact.surface) } });
+    actors.push({ id: crew[k], role: 'npc', x: bounds.x + bounds.width / 2, y: bounds.y, height: bounds.height,
+      revision: history.length, state, action: state === 'idle' ? null : result?.id ?? null });
+  });
+  witness = { actors, subjects };
   if (buffer) {
     screen.setTransform(1, 0, 0, 1, 0, 0);
     screen.imageSmoothingEnabled = false;
-    screen.drawImage(buffer, 0, 0, buffer.width * PIXEL * layout.pixelRatio, buffer.height * PIXEL * layout.pixelRatio);
+    screen.drawImage(buffer, 0, 0, buffer.width * PIXEL * density, buffer.height * PIXEL * density);
   }
+}
+
+// The tally is a deadline meter: correct sorts against the quota, due when the last item lands.
+// It warns once the items left leave little or no room for misses.
+export function meter(el, state, tally, labels) {
+  const remaining = config.rounds - state.round;
+  const needed = state.target - state.good;
+  const level = needed <= 0 ? 'ok' : needed >= remaining ? 'danger' : needed >= remaining - 2 ? 'caution' : 'ok';
+  const warning = level === 'ok' ? '' : needed > remaining ? labels.quotaOut : needed === remaining ? labels.quotaNoSlack : labels.quotaTight;
+  Object.assign(el.dataset, { gaMeter: 'good', gaDeadline: 'round', gaDue: String(config.rounds),
+    gaTarget: String(state.target), gaLevel: level });
+  const name = document.createElement('span');
+  name.dataset.gaMeterLabel = '';
+  name.textContent = labels.quota;
+  const parts = [name, ' ' + tally];
+  if (warning) {
+    const flag = document.createElement('span');
+    flag.dataset.gaWarning = '';
+    flag.className = 'quota-warning';
+    flag.textContent = warning;
+    parts.push(' ', flag);
+  }
+  el.replaceChildren(...parts);
+  // A missed quota is the only way to lose, so the result card's cause names this meter.
+  const cause = document.querySelector('#end [data-ga-cause]');
+  if (cause) cause.dataset.gaCause = 'good';
 }

@@ -1,0 +1,46 @@
+name: Templates
+
+# Every genre template, created untouched with `ga init`, must pass `ga verify`.
+on:
+  push:
+    branches: [main]
+    paths: ['harness/**', 'scripts/check-template-verify.mjs', '.github/workflows/templates.yml']
+  pull_request:
+    branches: [main]
+    paths: ['harness/**', 'scripts/check-template-verify.mjs', '.github/workflows/templates.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          printf 'templates=%s\n' "$(ls harness/kits/genre-templates | grep -v -E '^_|\.mjs$|README' | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.list.outputs.templates) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+          cache-dependency-path: npm-shrinkwrap.json
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/check-template-verify.mjs "${{ matrix.template }}" --all-themes

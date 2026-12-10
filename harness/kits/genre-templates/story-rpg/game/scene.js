@@ -1,7 +1,7 @@
 import art from './art-settings.js';
 import { depth } from './cast.js';
 import { line, oval, poly, rect } from './draw.js';
-import { drawChamber, positions } from './chamber.js';
+import { drawChamber, glyph, positions } from './chamber.js';
 
 export const clock = false;
 export const quotaKey = 'quotaStory';
@@ -13,76 +13,191 @@ export const opening = () => '';
 let witness;
 let stage;
 let lastSeal;
+let bubble;
+let openingAt = 0;
+let openingRun;
 const canvas = document.querySelector('#stage > canvas');
 const seal = document.querySelector('#result-mark');
+const OPENING_LINE_MS = 1700;
 
-export function view({ S, config, layout, status, t, locale, button, label, legal }) {
-  if (status !== 'playing') return;
-  const { w, h, phone } = layout;
-  const { x, table, face, heading, control } = positions(layout);
-  const box = (body, center, y, style, width, attrs) =>
-    label(body, { x: center, y, w: width }, { style, attrs });
-  const action = (id, body, center, y, width, style, hot = false, symbol, sub) => {
-    if (legal.has(id)) button(id, body, { x: center, y, w: width }, { style, hot, symbol, sub });
-  };
-  const waiting = S.mode === 'vote' && S.present < S.quorum;
-  const mode = S.mode;
-  const release = config.ballots[S.round];
-  box(locale.chapter[S.round], x, heading, 'scene-marker');
-  if (mode === 'read') {
-    box(locale.props[0], x, h * .418, 'artifact-tag');
-    action('read', locale.choices[0], x, table + face * .33, Math.min(w * .58, 263), 'artifact', true, '◇');
+// The objection on the floor alternates between the two townsfolk; the chair speaks at the vote.
+const floorSpeaker = (rebuttal) => rebuttal % 2 ? 4 : 3;
+// The speaker who raised the objection the party just answered.
+const answeredSpeaker = (S) => floorSpeaker(Math.max(0, S.rebuttal - 1));
+
+function speech({ S, config, t, locale, pos }) {
+  const ruleKey = (release) => release.basis === 'present' ? 'majorityPresent' : release.strict ? 'majorityCast' : 'twoThirdsCast';
+  if (S.mode === 'read' && S.turn === 0) {
+    return { speaker: 5, recipient: 3, kind: 'exchange', exchange: 'opening', key: 'open-0', text: t('openFloor'),
+      alternate: { speaker: 3, recipient: 5, key: 'open-1', text: t('openAsk', { prop: locale.props[0] }) } };
   }
-  if (mode === 'pledge') {
-    const gap = phone ? w * .249 : Math.min(191, w * .24);
-    for (const [i, id] of ['witness', 'escort'].entries()) {
-      const ax = x + gap * (i ? 1 : -1);
-      const width = Math.min(w * .435, 292);
-      action(id, locale.choices[i + 1], ax, table + face * .47, width, 'pledge-' + i, i === 0, i === 0 ? '◇' : '↗', t(i === 0 ? 'pledgeEvidence' : 'pledgeEscort'));
-      box(locale.people[i], ax, table - face * .52, 'name-tag', width);
-    }
+  if (S.mode === 'debate') {
+    const speaker = floorSpeaker(S.rebuttal);
+    return { speaker, kind: 'bark', key: 'objection-' + S.round + '-' + S.rebuttal, concern: S.intent,
+      tag: locale.concerns[S.intent], text: '“' + locale.lines[S.intent][(S.rebuttal + S.round) % 3] + '”' };
   }
-  if (mode === 'debate') {
-    const body = '“' + locale.lines[S.intent][(S.rebuttal + S.round) % 3] + '”';
-    const cx = phone ? x : x + Math.min(w * .146, 187);
-    const speaker = S.rebuttal % 2 ? 4 : 3;
-    box(body, cx, h * (phone ? .338 : .348), 'speaker speech-card', undefined,
-      { 'data-speaker-index': speaker });
-    const concern = locale.concerns[S.intent];
-    const count = t('answerSlot', { n: S.rebuttal + 1, total: config.beats });
-    box(concern + ' · ' + count, cx, h * (phone ? .405 : .418), 'concern-tag');
-    const width = phone ? w / 3 - 13 : Math.min(w * .207, 227);
-    for (const [i, id] of ['evidence', 'assure', 'bargain'].entries()) {
-      const [, , reply] = locale.roles[i];
-      const ax = phone ? ((i + .5) * w / 3) : w * (.225 + i * .222);
-      action(id, reply, ax, control + (phone ? 14 : 0), width, 'role role-' + i, false, ['▤', '◈', '⇄'][i],
-        locale.roles[i][0] + ' · ' + locale.roles[i][1]);
-    }
-    if (!phone) box(t('turnPrompt'), x, h * .739, 'turn-tag');
-  }
-  if (mode === 'vote') {
-    const ruleKey = release.basis === 'present' ? 'majorityPresent' :
-      release.strict ? 'majorityCast' : 'twoThirdsCast';
+  if (S.mode === 'vote') {
+    const release = config.ballots[S.round];
     const base = release.basis === 'present' ? S.present : S.yes + S.no;
     const fraction = base * release.numerator / release.denominator;
     const needed = Math.max(1, release.strict ? Math.floor(fraction) + 1 : Math.ceil(fraction));
-    box(waiting ? t('recallPrompt') : t('waitingPrompt'), x, h * (phone ? .331 : .352), 'speaker speech-card');
-    box(t(ruleKey) + ' · ' + t('ballotNeeded', { needed }), x, h * (phone ? .417 : .423), 'concern-tag voting-rule');
-    const gap = Math.min(w * .235, 162);
-    const width = Math.min(w * .438, 247);
-    action('recall', locale.choices[4], x - gap, control, width, 'recall', true, '↶');
-    action('vote', locale.choices[3], waiting ? x + gap : x, control, width, 'ballot', !waiting, '✦');
+    const short = S.present < S.quorum;
+    return { speaker: 5, kind: 'bark', key: 'vote-' + S.round + '-' + S.present,
+      text: short ? t('recallPrompt') : t(ruleKey(release)) + ' · ' + t('ballotNeeded', { needed }) };
   }
-  if (mode === 'debate' || mode === 'vote') {
-    const statY = mode === 'vote' ? Math.min(h * .686, table + face * 1.17) : table + face * 1.06;
-    box(t('roundVote', S), phone ? w * .253 : x - 118, statY, 'tally-chip');
-    box(t('seats', S), phone ? w * .715 : x + 114, statY, waiting ? 'tally-chip quorum-danger' : 'tally-chip');
-  }
+  return null;
+}
 
+// Wrapped lines leave the bubble wider than its words: shrink it to the longest line.
+function fitBubble(el) {
+  el.style.width = '';
+  const slack = Math.min(...[...el.querySelectorAll('.say')].map((part) => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    const rects = [...range.getClientRects()];
+    if (!rects.length || !part.offsetWidth) return Infinity;
+    return part.getBoundingClientRect().width - (Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left)));
+  }));
+  if (Number.isFinite(slack) && slack > 2) el.style.width = Math.ceil(el.getBoundingClientRect().width - slack + 1) + 'px';
+}
+
+function placeBubble(el, spot, w) {
+  fitBubble(el);
+  const half = el.offsetWidth / 2;
+  const center = Math.min(w - half - 6, Math.max(half + 6, spot.x));
+  el.style.left = Math.round(center) + 'px';
+  el.style.top = Math.round(spot.feet - spot.height - 6) + 'px';
+  el.style.setProperty('--tail', Math.round(spot.x - center) + 'px');
+}
+
+function fillBubble(el, line, palette) {
+  Object.assign(el.dataset, { gaLifeSpeech: line.key, speaker: 'actor-' + line.speaker, kind: line.kind,
+    recipient: line.recipient === undefined ? '' : 'actor-' + line.recipient, exchange: line.exchange ?? line.key });
+  el.querySelector('[data-ga-life-line]').textContent = line.text;
+  const mark = el.querySelector('canvas');
+  const c = mark.getContext('2d');
+  const size = mark.width;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, size, size);
+  rect(c, 0, 0, size, size, palette.ink, 6);
+  if (line.concern !== undefined) glyph(c, line.concern, size / 2, size / 2, size * .26, palette.surface);
+  else {
+    oval(c, size / 2, size * .56, size * .3, size * .3, palette.surface);
+    oval(c, size * .62, size * .52, size * .05, size * .06, palette.ink);
+  }
+}
+
+export function view({ S, config, layout, status, t, locale, button, label, legal, palette }) {
+  bubble = undefined;
+  if (status !== 'playing') return;
+  const { w, phone } = layout;
+  const pos = positions(layout);
+  const { cast, plate, lectern } = pos;
+  const clampX = (x, width) => Math.min(w - width / 2 - 8, Math.max(width / 2 + 8, x));
+  const at = (i, width) => ({ x: clampX(cast[i].x, width), y: cast[i].feet + (i < 3 ? plate.gap : plate.npcGap), w: width });
+  // Each control carries its consequence, worked out from the public tally, before it is used.
+  const action = (id, body, where, style, opts = {}, delta) => {
+    if (!legal.has(id)) return;
+    const el = button(id, body, where, { style, ...opts });
+    const sub = el.querySelector('.action-sub');
+    if (!sub) return;
+    sub.dataset.gaPreview = '';
+    if (delta) {
+      const [key, value, copy] = delta;
+      sub.replaceChildren();
+      const claim = document.createElement('b');
+      Object.assign(claim.dataset, { gaDelta: key, gaValue: String(value) });
+      claim.textContent = (value > 0 ? '+' : '') + value;
+      sub.append(claim, ' ' + copy);
+    }
+  };
+  const mode = S.mode;
+  const count = mode === 'debate' ? ' · ' + t('answerSlot', { n: S.rebuttal + 1, total: config.beats }) : '';
+  // A short phone has no room for the chapter card; the scene count in the header carries it.
+  if (pos.marker) label(locale.chapter[S.round] + count, pos.marker, { style: 'scene-marker' });
+  // Low on the lectern front, so the chair behind it stays in view.
+  const onLectern = { x: lectern.x, y: lectern.top + lectern.height * .72, w: phone ? 176 : 220 };
+
+  if (mode === 'read') {
+    action('read', locale.choices[0], onLectern, 'artifact', { hot: true, symbol: '◇', sub: t('readPreview', { n: config.beats }) });
+  }
+  if (mode === 'pledge') {
+    action('witness', locale.choices[1], at(3, plate.npcWidth), 'plate pledge', { hot: true, symbol: '◇', sub: t('pledgeEvidence') });
+    action('escort', locale.choices[2], at(4, plate.npcWidth), 'plate pledge', { symbol: '↗', sub: t('pledgeEscort') });
+  }
+  if (mode === 'debate') {
+    for (const [i, id] of ['evidence', 'assure', 'bargain'].entries()) {
+      action(id, locale.roles[i][2], at(i, plate.width), 'plate role role-' + i,
+        { symbol: ['▤', '◈', '⇄'][i], sub: t('replyPreview', { concern: locale.concerns[i] }) });
+    }
+  }
+  if (mode === 'vote') {
+    const waiting = S.present < S.quorum;
+    const release = config.ballots[S.round];
+    const base = release.basis === 'present' ? S.present : S.yes + S.no;
+    const margin = S.yes * release.denominator - base * release.numerator;
+    const passes = !waiting && base > 0 && (release.strict ? margin > 0 : margin >= 0);
+    action('vote', locale.choices[3], onLectern, 'artifact ballot', { hot: !waiting, symbol: '✦', sub: ' ' },
+      ['good', Number(passes), t(passes ? 'votePasses' : 'voteFails')]);
+    action('recall', locale.choices[4], at(4, plate.npcWidth), 'plate recall',
+      { hot: waiting, symbol: '↶', sub: t('recallPreview', { n: S.pledge === 'escort' ? 2 : 1 }) });
+  }
+  if (mode === 'vote') {
+    const [yes, seats] = pos.tallies;
+    const chips = [label(t('roundVote', S), yes, { style: 'tally-chip' }),
+      label(t('seats', S), seats, { style: S.present < S.quorum ? 'tally-chip quorum-danger' : 'tally-chip' })];
+    if (pos.tallyAlign === 'row') {
+      // On a phone the count sits in one row on the floor in front of the party, where the
+      // reply plates stood during the debate.
+      const [a, b] = chips.map((el) => el.offsetWidth);
+      const start = pos.tallies[0].x - (a + b + 6) / 2;
+      chips[0].style.left = start + a / 2 + 'px';
+      chips[1].style.left = start + a + 6 + b / 2 + 'px';
+    }
+  }
   const idleText = mode === 'pledge' ? t('waitPledge') : mode === 'vote' ? t('waitVote') :
     mode === 'debate' ? t('waitDebate') : locale.choices[5];
-  const idleWidth = phone ? 126 : 162;
-  action('wait', idleText, w - idleWidth / 2 - (phone ? 12 : 32), h * (phone ? .91 : .916), idleWidth, 'idle');
+  action('wait', idleText, { x: pos.wait.x, y: pos.wait.y, w: pos.wait.width }, 'idle');
+
+  const line = speech({ S, config, t, locale, pos });
+  if (!line) return;
+  bubble = label('', { x: 0, y: 0 }, { style: 'speech story-speech' + (line.concern !== undefined ? ' objection' : '') +
+    (line.speaker === 5 && !line.alternate ? ' chair' : '') });
+  const mark = document.createElement('canvas');
+  mark.width = mark.height = 48;
+  const words = document.createElement('span');
+  words.dataset.gaLifeLine = '';
+  // The concern's name leads the line in the same flow, so short tags do not take a row of their own.
+  const say = document.createElement('span');
+  say.className = 'say';
+  if (line.tag) {
+    const tag = document.createElement('b');
+    tag.className = 'concern';
+    tag.textContent = line.tag;
+    say.append(tag, ' ');
+  }
+  say.append(words);
+  bubble.append(mark, say);
+  bubble.line = line;
+  bubble.shown = undefined;
+  bubble.cast = cast;
+  bubble.width = w;
+  bubble.palette = palette;
+}
+
+function updateBubble(S) {
+  if (!bubble) return;
+  const { line } = bubble;
+  let current = line;
+  if (line.alternate) {
+    if (openingRun !== S) { openingRun = S; openingAt = performance.now(); }
+    const phase = Math.floor((performance.now() - openingAt) / OPENING_LINE_MS) % 2;
+    current = phase ? { ...line, ...line.alternate } : line;
+  }
+  if (bubble.shown === current.key) return;
+  bubble.shown = current.key;
+  fillBubble(bubble, current, bubble.palette);
+  placeBubble(bubble, bubble.cast[current.speaker], bubble.width);
 }
 
 function drawSeal({ S, p, layout, status }) {
@@ -110,7 +225,7 @@ function drawSeal({ S, p, layout, status }) {
   const values = [...Array(S.yes).fill(p.success), ...Array(S.no).fill(p.danger),
     ...Array(S.present - S.yes - S.no).fill(p.surface), ...Array(S.seatCount - S.present).fill(p.mid)];
   const columns = Math.ceil(values.length / 4);
-  const pitch = Math.min(14, (cx - 1.7 * r) / (columns + 2));
+  const pitch = Math.min(height * .2, (cx - 1.7 * r) / (columns + 2));
   values.forEach((color, i) => {
     const side = i % 2 === 0 ? -1 : 1;
     const row = Math.floor(i / 2) % 2 === 0 ? -1 : 1;
@@ -120,12 +235,15 @@ function drawSeal({ S, p, layout, status }) {
 }
 
 export function paint(ctx, frame) {
-  const actors = drawChamber(ctx, frame, art.slots.scene);
   const { S, layout, status } = frame;
+  const speaker = S.mode === 'debate' || (S.mode === 'vote' && frame.effect && frame.effect.id !== 'recall')
+    ? answeredSpeaker(S) : 3;
+  const actors = drawChamber(ctx, frame, art.slots.scene, speaker);
   const pos = positions(layout);
   drawSeal(frame);
+  updateBubble(S);
   witness = {
-    depth: depth(pos.x, pos.floor),
+    depth: depth(pos.lectern.x, pos.horizon),
     actors: actors.map(({ id, player, x, y, height, pose, action }) => ({
       id, role: player ? 'player' : 'npc', x, y, height, state: pose, revision: S.turn, action,
     })),

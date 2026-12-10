@@ -103,12 +103,37 @@ test('a lower phasing path gains on a receiver ahead', () => {
   assert(def.mech.hohmann(low.a, low.a).tof < def.mech.hohmann(high.a, high.a).tof);
 });
 
+test('a burn is tagged against the hazard ring only when a deeper burn was on offer', () => {
+  const { api, def } = makeKernel(orbitalFiles());
+  api.reset(1);
+  const S = api.snapshot();
+  S.leg = 1;
+  S.fuel = 1000;
+  const dips = (r, dv) => def.mech.elements(def.mech.burned(def.mech.stationAt({ ...S.st[1], r }, S.t), 'retro', dv)).rp
+    < def.consts.R_HAZARD;
+  // A ring low enough that the largest retro burn dips into the hazard while the smallest does not.
+  let r = def.consts.R_HAZARD + 10;
+  while (!(dips(r, .2) && !dips(r, .01))) r += 10;
+  S.tug = def.mech.stationAt({ ...S.st[1], r }, S.t);
+  delete S.tug.ang;
+  api.restore(S);
+  assert(api.actionTags('burn-retro-200').includes('K7:violate'));
+  assert(api.actionTags('burn-retro-10').includes('K7:follow'));
+  const far = api.snapshot();
+  far.tug = def.mech.stationAt(far.st[1], far.t);
+  delete far.tug.ang;
+  api.restore(far);
+  assert(!api.actionTags('burn-retro-10').some((tag) => tag.startsWith('K7:')));
+});
+
 test('strict earlier deadline wins over a later crossing in the same warp', () => {
   const { api, def } = makeKernel(orbitalFiles());
   const { TICK, WARP, R_HAZARD } = def.consts;
   api.reset(1);
   const snap = api.snapshot();
   snap.legs[0].lock = undefined;
+  // This checks deadline order, so the opening contract's tow-backs are switched off.
+  snap.legs[0].tows = 0;
   snap.dl = 0;
   const startingOrbit = def.mech.elements(snap.tug);
   let elapsed = 0;
@@ -198,4 +223,54 @@ test('dock requires distance and enough fuel; a rejected input leaves the state 
   const prior = clone(api.snapshot());
   assert(!api.step('dock'));
   assert.deepEqual(clone(api.snapshot()), prior);
+});
+
+test('a missed opening window tows the carrier home, then the deadline ends the run', () => {
+  const { api } = makeKernel(orbitalFiles());
+  api.reset(1);
+  const tows = api.state().legs[0].tows;
+  assert(tows > 0);
+  const firstDeadline = api.state().dl;
+  while (api.status() === 'playing' && api.state().tows === 0) api.step('coast');
+  const towed = api.state();
+  assert.equal(api.status(), 'playing');
+  assert.equal(towed.leg, 0);
+  assert.equal(towed.fuel, towed.fuel0);
+  assert(towed.dl > firstDeadline);
+  assert.equal(towed.ev.at(-1).kind, 'tow');
+  let steps = 0;
+  while (api.status() === 'playing' && steps++ < 2000) api.step(api.legalActions().find(({ id }) => id === 'warp') ? 'warp' : 'coast');
+  assert.equal(api.status(), 'lost');
+  assert(['late', 'shift'].includes(api.state().cause));
+  assert(api.state().tows <= tows);
+});
+
+test('the opening ceiling refuses burns that throw the far side past the receiver ring', () => {
+  const { api, def } = makeKernel(orbitalFiles());
+  api.reset(1);
+  const S = api.state();
+  const ceiling = def.mech.target(S).r + S.legs[0].ceiling * def.consts.CAP;
+  for (let i = 0; i < 40 && api.status() === 'playing'; i++) {
+    const burns = api.legalActions().filter(({ id }) => id.startsWith('burn-'));
+    if (!burns.length) break;
+    api.step(burns[0].id);
+    assert(def.mech.elements(api.state().tug).ra <= ceiling + 1e-6);
+  }
+});
+
+test('recorded difficulty routes still bring the carrier to the start of their legs', () => {
+  const files = orbitalFiles();
+  const { mortalityCohorts } = JSON.parse(files['design/levels.json']);
+  assert(mortalityCohorts.length >= 1);
+  const { api } = makeKernel(files);
+  for (const { beat, routes } of mortalityCohorts) {
+    assert(routes.length >= 10);
+    assert.equal(new Set(routes.map(({ seed }) => seed)).size, routes.length);
+    for (const { seed, actions } of routes) {
+      api.reset(seed);
+      for (const id of actions) assert(api.step(id), `${beat} seed ${seed}: ${id} refused`);
+      assert.equal(api.status(), 'playing');
+      assert.equal(api.phase(), beat);
+    }
+  }
 });

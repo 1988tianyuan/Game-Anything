@@ -8,25 +8,35 @@
       "title": "Kiln Floor",
       "subtitle": "Night shift at the pottery works",
       "goal": "Release all four damper drives.",
-      "first": "Tap Strike on the stuck damper.",
+      "first": "Tap Strike on the damper.",
       "confirm": "The first catch broke free.",
-      "next": "Dodge the damper’s marked sweep.",
+      "next": "Dodge the marked sweep.",
       "openingDone": "You slid clear of the arm.",
       "win": "The kiln draws air",
       "loss": "Kiln shift cut short",
-      "rooms": ["Clay Intake", "Firing Hall", "Cooling Bay", "Stack Gate"]
+      "rooms": [
+        "Clay Intake",
+        "Firing Hall",
+        "Cooling Bay",
+        "Stack Gate"
+      ]
     },
     "zh-CN": {
       "title": "窑厂夜班",
       "subtitle": "陶窑检修",
       "goal": "解锁四台窑口风门。",
-      "first": "点卡住的风门，击打锁扣。",
+      "first": "点击打，松开锁扣。",
       "confirm": "第一个卡扣弹开了。",
-      "next": "闪开地上标出的横扫范围。",
+      "next": "闪开红色横扫区。",
       "openingDone": "你避开了摆臂。",
       "win": "窑内风路通了",
       "loss": "检修提前结束",
-      "rooms": ["泥料间", "烧制厅", "冷却区", "烟道闸"]
+      "rooms": [
+        "泥料间",
+        "烧制厅",
+        "冷却区",
+        "烟道闸"
+      ]
     }
   }
 }

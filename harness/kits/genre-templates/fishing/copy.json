@@ -2,7 +2,7 @@
   "en": {
     "subtitle": "Catch and release.",
     "goal": "Log {target} fish, including both species.",
-    "pause": "Pause", "resume": "Resume", "restart": "Fish again", "paused": "Line on hold",
+    "restart": "Fish again",
     "sound": "Sound", "mute": "Mute", "language": "Chinese",
     "first": "Cast at the rings.", "confirm": "The float is on the water.",
     "next": "Guide the float.", "openingDone": "A twitch. Let it dip.",
@@ -12,10 +12,10 @@
     "bait-0": "Cricket", "bait-1": "Cut shad", "depth-0": "Shallow", "depth-1": "Deep",
     "fish0": "Bluegill", "fish1": "Channel catfish",
     "early": "Good light", "midday": "Glare • try deep", "fading": "Fading light • worn line",
-    "ticks": "{time} beats left", "quota": "Log", "deadline": "{good}/{target}",
+    "ticks": "Beat {round}/{due}", "quota": "Log", "deadline": "{good}/{target}",
     "dueSoon": "Almost dusk", "conditions": "{light} · {wind}",
     "wind0": "Calm", "wind1": "Light chop", "wind2": "Wind picks up",
-    "rig": "{bait} · {depth}", "timeCost": "Move · 2 beats", "castIn": "The float is on the water.",
+    "rig": "{bait} · {depth}", "timeCost": "Move", "beat": "+{n} beat", "beats": "+{n} beats", "perMove": "{beats} a move", "logged": "+{n} logged", "castIn": "The float is on the water.", "spotChanged": "New spot. Cast when ready.", "baitChanged": "Bait changed.", "depthChanged": "Float set to a new depth.",
     "waterMoves": "No bite yet.", "nibble": "A twitch. Let it dip.", "firmBite": "Float under. Set the hook!",
     "hooked": "Fish on!", "gainedLine": "Line gained.", "gaveLine": "The spool gives.",
     "heldLine": "Holding steady.", "noContact": "No contact. Try another rig.",
@@ -24,15 +24,15 @@
     "snapped": "Line snapped. Give line on a run.", "slackEscape": "Slack line. Take it up in the lull.",
     "landed": "Netted, logged and released.", "releaseCard": "{fish} · {size} cm",
     "tension": "Line load", "load": "{load}/{max}", "run": "Run · give line", "lull": "Lull · reel in",
-    "distance": "{length} lengths out", "win": "Survey complete", "loss": "Survey incomplete",
+    "distance": "{length} to the net", "win": "Survey complete", "loss": "Survey incomplete",
     "fishWin": "Both species are in the log. Every fish went back.",
     "fishMiss": "Time’s up. The survey needs both species.",
-    "lossDeadline": "Recorded {good}/{target}. {reason}"
+    "lossDeadline": "{name} {good}/{target}. {reason}"
   },
   "zh-CN": {
     "subtitle": "钓起、记录、放归。",
     "goal": "记录 {target} 条鱼，两种鱼都要钓到。",
-    "pause": "暂停", "resume": "继续", "restart": "再钓一次", "paused": "暂歇",
+    "restart": "再钓一次",
     "sound": "声音", "mute": "静音", "language": "英语",
     "first": "朝水纹抛竿。", "confirm": "浮漂已经落水。",
     "next": "顺水带漂。", "openingDone": "浮漂颤了，等它沉下去。",
@@ -42,10 +42,10 @@
     "bait-0": "蟋蟀", "bait-1": "鲱鱼切块", "depth-0": "浅层", "depth-1": "深层",
     "fish0": "蓝鳃太阳鱼", "fish1": "斑点叉尾鮰",
     "early": "柔光", "midday": "反光刺眼 · 试试深层", "fading": "天色转暗 · 鱼线已磨损",
-    "ticks": "还剩 {time} 拍", "quota": "调查日志", "deadline": "{good}/{target}",
+    "ticks": "第 {round}/{due} 拍", "quota": "调查日志", "deadline": "{good}/{target}",
     "dueSoon": "天快黑了", "conditions": "{light} · {wind}",
     "wind0": "平静", "wind1": "微波", "wind2": "起风",
-    "rig": "{bait} · {depth}", "timeCost": "换位 · 2 拍", "castIn": "浮漂已经落水。",
+    "rig": "{bait} · {depth}", "timeCost": "换位", "beat": "+{n} 拍", "beats": "+{n} 拍", "perMove": "每步 {beats}", "logged": "入册 +{n}", "castIn": "浮漂已经落水。", "spotChanged": "换好钓点，准备抛竿。", "baitChanged": "换好饵了。", "depthChanged": "浮漂调到新深度。",
     "waterMoves": "还没咬钩。", "nibble": "浮漂颤了，等它沉下去。", "firmBite": "沉漂了，提竿！",
     "hooked": "鱼上钩了！", "gainedLine": "收回一段线。", "gaveLine": "线轮放出鱼线。",
     "heldLine": "鱼线稳住了。", "noContact": "没动静，换个钓组试试。",
@@ -57,6 +57,6 @@
     "distance": "还剩 {length} 段线", "win": "调查完成", "loss": "调查未完成",
     "fishWin": "两种鱼都已入册，全部放归。",
     "fishMiss": "时间到了，调查需要记录两种鱼。",
-    "lossDeadline": "已记录 {good}/{target}。{reason}"
+    "lossDeadline": "{name} {good}/{target}。{reason}"
   }
 }

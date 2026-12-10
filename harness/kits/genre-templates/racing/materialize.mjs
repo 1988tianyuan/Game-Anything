@@ -25,6 +25,11 @@ const integers = (keys) => Object.fromEntries(keys.split(' ').map((key) => [key,
 const object = (properties) => ({ type: 'object', properties });
 const sector = object(integers('length radius wideLength wideRadius grip wet'));
 const counters = integers('round speed charge elapsed limit penalty total');
+// First-look intent: the activity a newcomer should read from the title screen, then accepted short forms.
+const about = {
+  en: ['An electric kart time trial: two laps against the clock.', 'kart time trial', 'kart racing'],
+  'zh-CN': ['电动卡丁车计时赛：两圈和时间赛跑。', '卡丁车计时赛', '卡丁车竞速'],
+};
 const tutorial = { version: 1, goal: 'goal', steps: [
   { action: 'brake-inside', prompt: 'first', confirm: 'confirm' },
   { action: 'boost-inside', prompt: 'next', confirm: 'openingDone' },
@@ -76,7 +81,7 @@ export function racingFiles(name, options = {}) {
   const firstlook = Object.fromEntries(languages.map((lang) => {
     const copy = locales[lang];
     return [lang, {
-      about: [copy.title, copy.subtitle],
+      about: about[lang],
       goal: [copy.goal.replace('{limitLabel}', (cfg.limits[cfg.browserTier] / 1000).toFixed(2))],
       firstAction: [copy.first], confirmed: [copy.confirm], nextAction: [copy.next],
     }];
@@ -94,6 +99,10 @@ export function racingFiles(name, options = {}) {
       { id: 'opening-slide', actor: 'kart', seed: 1, prefix: [], action: 'drive-inside' },
       { id: 'boost-straight', actor: 'kart', seed: 1, prefix: ['brake-inside'], action: 'boost-inside' },
     ] } }, style: { pack: pack.id },
+    // A solo time trial: one kart races the clock and no other driver shares the circuit.
+    life: { cast: 'solo' },
+    // Every move drives exactly one sector; no action has a per-turn use limit to disclose.
+    ux: { turnLimits: false },
     onboarding: { firstAction: tutorial.steps[0].action }, firstlook,
     i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     anim: { cases: ids.filter((id) => id !== 'coast').map((action) => ({

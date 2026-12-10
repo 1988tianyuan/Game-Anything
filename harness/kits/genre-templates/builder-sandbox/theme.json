@@ -5,6 +5,8 @@
   "locales": {
     "en": {
       "title": "Light the Park",
+      "subtitle": "Wire the paths, light the lamps",
+      "about": "A building game about wiring park paths so the lamps come on",
       "names": [
         "Power",
         "Lamp"
@@ -17,10 +19,14 @@
       "first": "Start at the middle socket.",
       "confirm": "First wire in place.",
       "next": "Use heavy wire on the red socket.",
-      "tip": "Long runs need heavier wire."
+      "tip": "Long runs need heavier wire.",
+      "firstSpot": "middle socket",
+      "nextSpot": "red socket"
     },
     "zh-CN": {
       "title": "点亮公园",
+      "subtitle": "接通电线，点亮园路的灯",
+      "about": "给公园园路接电线、点亮路灯的建造游戏",
       "names": [
         "电源",
         "路灯"
@@ -33,7 +39,9 @@
       "first": "从中间的接点开始。",
       "confirm": "第一段线接好了。",
       "next": "红色接点要用粗线。",
-      "tip": "长距离供电需要较粗的线。"
+      "tip": "长距离供电需要较粗的线。",
+      "firstSpot": "中间的接点",
+      "nextSpot": "红色接点"
     }
   },
   "art": {

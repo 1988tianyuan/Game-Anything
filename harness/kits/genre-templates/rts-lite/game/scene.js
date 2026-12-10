@@ -18,7 +18,9 @@ const bend = [-1, 1];
 
 function place(layout) {
   const { w, h, phone } = layout;
-  const wide = Math.min(w, h * 1.95);
+  // Short landscape screens use the full width so the two fronts keep room for their orders.
+  const low = !phone && h < 520;
+  const wide = low ? w : Math.min(w, h * 1.95);
   const frame = { x: (w - wide) / 2, w: wide, scale: Math.min(w / 880, h / 680) };
   const X = (fraction) => frame.x + wide * fraction;
   const Y = (fraction) => h * fraction;
@@ -26,16 +28,16 @@ function place(layout) {
   const short = phone && h < 680;
   const band = (desktop, portrait, narrow) => short ? narrow : phone ? portrait : desktop;
   return {
-    ...frame, X, Y, W: w, H: h,
+    ...frame, X, Y, W: w, H: h, low, short,
     posts: crossX.map((x) => pos(x, band(.302, .296, .368))),
     crosses: crossX.map((x) => pos(x, band(.485, .427, .513))),
     builds: crossX.map((x) => pos(x, band(.397, .37, .438))),
-    sends: crossX.map((x) => [pos(phone ? x : x - .067, band(.641, .534, .614)),
-      pos(phone ? x : x + .067, band(.641, .604, .698))]),
+    sends: crossX.map((x) => [pos(phone ? x : x - (low ? .074 : .067), band(.641, .534, .6)),
+      pos(phone ? x : x + (low ? .074 : .067), band(.641, .604, .695))]),
     pumps: crossX.map((x) => [pos(x - .06, band(.569, .473, .551)), pos(x + .055, band(.569, .477, .553))]),
-    stocks: stockX.map((x) => pos(x, band(.835, .822, .87))),
+    stocks: stockX.map((x, i) => pos(x + (low ? [.03, -.03][i] : 0), band(.835, .822, .855))),
     piles: stockX.map((x) => pos(x, band(.756, .762, .806))),
-    yard: pos(.5, band(.785, .705, .782)),
+    yard: pos(.5, band(.785, .705, .81)),
   };
 }
 
@@ -53,11 +55,10 @@ export function view({ S, config, layout, status, t, tutorial, button, label, st
   const etaLabel = (cost, time) => t(time === 1 ? 'etaOne' : 'eta', { cost, time });
   const nowPlaying = status === 'playing';
   stat(t('supplies', { n: S.stock }));
-  const clockLabel = t('surgeIn', { time: Math.max(0, S.time * 7) });
-  const clock = stat(clockLabel, { style: 'surge-clock', meter: { max: Math.max(...config.windows) * 7,
-    threshold: 14, key: 'crest-timer', now: S.time * 7, warn: nowPlaying && S.time <= 2 && '!',
-    title: t('surgeIn', { time: '' }) } });
-  if (!clock.querySelector('b')) clock.id = 'clock';
+  // The surge clock is a countdown, not a scored meter: it turns red for the last two orders before the water.
+  const clock = stat(t('surgeIn', { time: Math.max(0, S.time * 7) }),
+    { style: 'surge-clock' + (nowPlaying && S.time <= 2 ? ' due' : '') });
+  clock.id = 'clock';
   if (!nowPlaying) {
     speak = null;
     const captions = S.report.map(([west, east], index) =>
@@ -70,15 +71,48 @@ export function view({ S, config, layout, status, t, tutorial, button, label, st
       { speaker: 'scout-tech', to: 'rig-tech', line: 'signalHeadsUp', group: 'yard-radio' },
       { speaker: 'rig-tech', to: 'scout-tech', line: 'signalCopy', group: 'yard-radio' },
     ],
-    bark: { speaker: 'driver', line: 'signalDispatch' },
+    // The crew member who was given the order answers it, so the bubble sits over the moving unit.
+    bark: { speaker: S.last.startsWith('send-1') ? 'rig-tech' : S.last.startsWith('send-0') ? 'scout-tech' : 'driver',
+      line: 'signalDispatch' },
   });
 
-  const width = layout.phone ? Math.min(148, layout.w * .35) : Math.min(155, map.w * .13);
-  const mark = (id, key, values, place, symbol, style, sub) => {
-    if (!legal.has(id)) return;
-    button(id, t(key, values), { ...place, w: width }, { symbol, style, sub,
-      hot: tutorial && (id === 'gather-0' && S.turn === 0 || id === 'build-0' && S.turn === 1) });
+  const width = layout.phone ? Math.min(148, layout.w * .35) : Math.min(155, map.w * (map.low ? .12 : .13));
+  // An order given on the last step before the surge also shows how many crossings it keeps dry.
+  const dryGain = (id) => {
+    if (S.time !== 1) return 0;
+    const next = JSON.parse(JSON.stringify(S));
+    const order = window.GAME_RULES.actions(next).find((action) => action.id === id);
+    if (!order) return 0;
+    window.GAME_RULES.apply(next, order);
+    return next.good - S.good;
   };
+  const mark = (id, key, values, place, symbol, style, sub, wide = width) => {
+    if (!legal.has(id)) return;
+    const order = button(id, t(key, values), { ...place, w: wide }, { symbol, style, sub,
+      hot: tutorial && (id === 'gather-0' && S.turn === 0 || id === 'build-0' && S.turn === 1) });
+    const preview = order.querySelector('.action-sub');
+    preview.dataset.gaPreview = '';
+    const gain = dryGain(id);
+    if (gain && gain === surge) order.setAttribute('aria-describedby', 'surge-forecast');
+    else if (gain) preview.append(gainChip(gain, 'dry-gain'));
+  };
+  const gainChip = (n, style) => {
+    const chip = document.createElement('b');
+    Object.assign(chip.dataset, { gaDelta: 'good', gaValue: String(n) });
+    chip.className = style;
+    chip.textContent = (n > 0 ? '+' : '') + n;
+    return chip;
+  };
+  // On the last step the dry tally forecasts the surge; an order that would change that result carries its own badge.
+  const surge = dryGain('wait');
+  const tally = document.querySelector('[data-ga-meter="good"]');
+  if (surge && tally) {
+    const forecast = document.createElement('span');
+    forecast.id = 'surge-forecast';
+    forecast.dataset.gaPreview = '';
+    forecast.append(gainChip(surge, 'dry-gain forecast-gain'));
+    tally.append(forecast);
+  }
   if (S.turn > 1) {
     const duty = S.hauler.job === 'idle' ? 'idleCrew' : S.hauler.job === 'build' ? 'crewBuilding' : 'crewMoving';
     label(t(duty, { n: S.hauler.eta }), map.yard, { style: 'crew-duty' });
@@ -102,9 +136,9 @@ export function view({ S, config, layout, status, t, tutorial, button, label, st
   for (const index of sides) {
     const parts = config.sources[index];
     mark('gather-' + index, index === 0 ? 'near' : 'far', {}, map.stocks[index], '◆', 'map-order stock-order',
-      etaLabel('+' + parts.yield, parts.first));
+      etaLabel('+' + parts.yield, parts.first), map.low ? Math.min(150, map.w * .17) : width);
   }
-  button('wait', t('waitClock'), { x: layout.w - (layout.phone ? 46 : 58), y: layout.h - 32 },
+  button('wait', t('waitClock'), { x: layout.w - (layout.phone ? 46 : 58), y: layout.h - (map.short ? 28 : 32) },
     { object: false, style: 'idle' });
 }
 
@@ -462,20 +496,38 @@ function paintReport(rows, p, dpr) {
   const c = crossingReport.getContext('2d');
   c.scale(dpr, dpr);
   const column = width / rows.length;
+  const water = mixed(p.mid, '#287184', .56);
+  // One small map per surge: the road, both streams, and what the water did at each crossing.
   for (const [index, crest] of rows.entries()) {
-    const x = index * column + 2;
-    const y = 2;
-    rect(c, x, y, column - 4, height - 4, p.ground, 5);
-    line(c, [[x + 9, height / 2], [x + column - 13, height / 2]], p.ink + '78', 3);
-    for (const { lane, spill } of crest) {
-      const cx = x + (lane === 0 ? .29 : .69) * column;
-      const cy = height / 2;
-      oval(c, cx, cy, 13, 13, spill ? p.danger : p.success);
-      const marks = spill ? [[cx - 5, cy - 4], [cx + 5, cy + 4]] :
-        [[cx - 5, cy], [cx - 1, cy + 4], [cx + 5, cy - 4]];
-      line(c, marks, p.surface, 2.4);
-      if (spill) line(c, [[cx - 5, cy + 4], [cx + 5, cy - 4]], p.surface, 2.4);
+    const x = index * column + 2, w = column - 4, h = height - 4;
+    c.save();
+    c.beginPath();
+    c.roundRect(x, 2, w, h, 6);
+    c.clip();
+    rect(c, x, 2, w, h, mixed(p.ground, p.surface, .35));
+    poly(c, [[x, 2 + h * .42], [x + w * .5, 2 + h * .3], [x + w, 2 + h * .4], [x + w, 2 + h], [x, 2 + h]], p.ground);
+    const roadY = 2 + h * .56;
+    for (const { lane } of crest) {
+      const sx = x + (lane === 0 ? .28 : .72) * w;
+      line(c, [[sx + (lane ? 9 : -9), 0], [sx, roadY], [sx + (lane ? -6 : 6), height]], water, 9);
     }
+    line(c, [[x - 4, roadY + 2], [x + w + 4, roadY - 2]], p.ink, 15);
+    line(c, [[x - 4, roadY + 2], [x + w + 4, roadY - 2]], mixed(p.night, p.sky, .27), 11);
+    for (const { lane, spill } of crest) {
+      const cx = x + (lane === 0 ? .28 : .72) * w;
+      if (spill) oval(c, cx, roadY, 17, 8, water);
+      const by = 2 + h * .24;
+      oval(c, cx, by, 11, 11, p.ink);
+      oval(c, cx, by, 9.5, 9.5, spill ? p.danger : p.success);
+      const marks = spill ? [[cx - 4, by - 4], [cx + 4, by + 4]] : [[cx - 4, by], [cx - 1, by + 3], [cx + 4, by - 3]];
+      line(c, marks, p.surface, 2.2);
+      if (spill) line(c, [[cx - 4, by + 4], [cx + 4, by - 4]], p.surface, 2.2);
+    }
+    c.fillStyle = p.ink;
+    c.font = '700 13px ' + getComputedStyle(crossingReport).fontFamily;
+    c.textAlign = 'center';
+    c.fillText(String(index + 1), x + w / 2, 2 + h - 7);
+    c.restore();
   }
 }
 

@@ -124,6 +124,6 @@ test('the OpenAI provider prepends the hero prompt and asks for transparency on 
   assert.deepEqual(hero.size, { w: 1, h: 1 });
   await generateAsset(pkg, { provider: 'openai', prompt: 'ink-wash hill', out: 'hill.png', kind: 'background', derivedFrom: 'fox.png',
     params: ['size=1536x1024'], env, fetchImpl, yes: true });
-  assert.deepEqual(calls[0], { model: 'gpt-image-1', prompt: 'ink-wash fox', size: '1024x1024', n: 1, background: 'transparent' });
-  assert.deepEqual(calls[1], { model: 'gpt-image-1', prompt: 'Match this established style exactly: ink-wash fox. ink-wash hill', size: '1536x1024', n: 1 });
+  assert.deepEqual(calls[0], { model: 'gpt-image-2.5-sunburst', prompt: 'ink-wash fox', size: '1024x1024', n: 1, background: 'transparent' });
+  assert.deepEqual(calls[1], { model: 'gpt-image-2.5-sunburst', prompt: 'Match this established style exactly: ink-wash fox. ink-wash hill', size: '1536x1024', n: 1 });
 });

@@ -1,0 +1,38 @@
+{
+  "_source": "https://docs.meshy.ai/en/api/v2/tasks, /v2/rigging, /v2/animation, /v2/errors (doc-shaped, 2026-12-09)",
+  "created": { "id": "018a-model", "type": "image-to-3d", "status": "PENDING", "progress": 0, "task_error": null, "input": {}, "output": null },
+  "running": { "id": "018a-model", "type": "image-to-3d", "status": "IN_PROGRESS", "progress": 40, "task_error": null, "output": null },
+  "succeeded": {
+    "id": "018a-model", "type": "image-to-3d", "status": "SUCCEEDED", "progress": 100,
+    "created_at": 1791846275575, "finished_at": 1791846334536, "expires_at": 1792105534536,
+    "consumed_credits": 30, "task_error": null, "input": { "texture_model": "meshy-7" },
+    "output": {
+      "model_urls": { "glb": "https://assets.meshy.ai/model.glb?Expires=1" },
+      "thumbnail_url": "https://assets.meshy.ai/preview.png?Expires=1",
+      "texture_urls": [{ "base_color": "https://assets.meshy.ai/texture_0.png?Expires=1" }]
+    }
+  },
+  "rigCreated": { "id": "018a-rig", "type": "rig", "status": "PENDING", "progress": 0, "task_error": null, "output": null },
+  "rigSucceeded": {
+    "id": "018a-rig", "type": "rig", "status": "SUCCEEDED", "progress": 100, "task_error": null,
+    "output": {
+      "rigged_character_glb_url": "https://assets.meshy.ai/rigged.glb?Expires=1",
+      "rigged_character_fbx_url": "https://assets.meshy.ai/rigged.fbx?Expires=1",
+      "basic_animations": {
+        "walking_glb_url": "https://assets.meshy.ai/walking.glb?Expires=1", "walking_fbx_url": null, "walking_armature_glb_url": null,
+        "running_glb_url": "https://assets.meshy.ai/running.glb?Expires=1", "running_fbx_url": null, "running_armature_glb_url": null
+      }
+    }
+  },
+  "animCreated": { "id": "018a-anim", "type": "animate", "status": "PENDING", "progress": 0, "task_error": null, "output": null },
+  "animSucceeded": {
+    "id": "018a-anim", "type": "animate", "status": "SUCCEEDED", "progress": 100, "task_error": null,
+    "output": { "animation_glb_url": "https://assets.meshy.ai/anim.glb?Expires=1", "animation_fbx_url": null }
+  },
+  "failed": {
+    "id": "018a-model", "type": "image-to-3d", "status": "FAILED", "consumed_credits": 0,
+    "task_error": { "type": "invalid_input", "code": "input_file_invalid", "message": "The image could not be read.", "doc_url": null },
+    "output": null
+  },
+  "httpError": { "type": "payment_required", "code": "insufficient_credits", "message": "Not enough credits for this task.", "doc_url": null }
+}

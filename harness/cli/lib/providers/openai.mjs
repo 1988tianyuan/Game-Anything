@@ -8,7 +8,8 @@ export default {
   termsUrl: 'https://openai.com/policies/terms-of-use',
   inputs: ['prompt'],
   params: {
-    model: { type: 'string', default: 'gpt-image-1', help: 'image model id' },
+    // gpt-image-1 was shut down on 2026-10-23 (developers.openai.com/api/docs/models/gpt-image-1).
+    model: { type: 'string', default: 'gpt-image-2.5-sunburst', help: 'image model id' },
     size: { type: 'enum', values: ['1024x1024', '1536x1024', '1024x1536', 'auto'], default: '1024x1024', help: 'output size' },
   },
   async generate({ prompt, kind, style, params, key, fetch }) {

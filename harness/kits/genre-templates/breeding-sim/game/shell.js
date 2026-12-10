@@ -22,6 +22,8 @@ let sound = false;
 let dirty = true;
 let frameTime = 0;
 let effect = null;
+let serial = 0;
+let origin = 0;
 let layout;
 let geometry;
 let palette;
@@ -32,6 +34,9 @@ let keyboardAction = null;
 
 window.__GA__ = G;
 window.__GA_READY__ = false;
+// Both witnesses describe the frame painted last.
+window.__GA_LIFE__ = () => scene.lifeWitness();
+window.__GA_ART_STAGE__ = () => scene.stageWitness(canvas);
 
 const t = (key, values = {}) => (dictionary[lang]?.[key] ?? key)
   .replace(/\{\s*(\w+)\s*\}/g, (_, name) => values[name] ?? '');
@@ -51,7 +56,7 @@ function act(id) {
 
 const roles = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
 function size() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
   if (layout?.w === w && layout?.h === h && layout?.dpr === dpr) return;
   const style = getComputedStyle(document.documentElement);
   palette = Object.fromEntries(roles.map((key) => [key, style.getPropertyValue('--ga-' + key).trim()]));
@@ -64,12 +69,7 @@ function size() {
 function tutorialTarget(id) {
   const action = ui.objects.querySelector(`[data-ga-action="${CSS.escape(id)}"]`);
   if (!action?.getClientRects().length) return null;
-  const rect = action.getBoundingClientRect();
-  if (innerWidth >= 680) return rect;
-  // A short band across the cradle places the shared prompt above the specimen
-  // rather than across the adjacent parent on narrow playfields.
-  const { top, left, right } = rect;
-  return { top, left, right, bottom: top + Math.min(rect.height, 46) };
+  return action.getBoundingClientRect();
 }
 
 function tutorialStrings() {
@@ -107,9 +107,9 @@ function update() {
   if (status !== 'playing') {
     text($('#end h2'), t(won ? 'win' : 'loss'));
     const cause = $('#end [data-ga-cause]');
-    cause.dataset.gaCause = won ? '' : { late: 'deadline', line: 'line', strikes: 'strikes' }[S.lost];
+    cause.dataset.gaCause = won ? '' : { late: 'filled', line: 'misfits', strikes: 'strikes' }[S.lost];
     text(cause, t(won ? 'winReason' : S.lost));
-    text($('#end .recap'), t('orderCount', observed));
+    text($('#end .recap'), t('recap', observed));
     scene.drawResult(ui.tally, S, t);
   }
 
@@ -139,11 +139,13 @@ function draw(now) {
     update();
   }
   const { w, h, dpr } = layout;
-  const time = now;
+  // Ambient motion counts from the last reset, so two replays of the same run paint the same frame
+  // however long each page waited before its first start.
+  const time = now - origin;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  scene.paint(ctx, { geometry, palette, w, h, dpr, art: presentation.art,
+  scene.paint(ctx, { geometry, palette, w, h, dpr, art: presentation.art, status: G.status(),
     time: reducedMotion.matches ? 0 : time / 1000,
-    age: !effect || fast || reducedMotion.matches ? 1200 : time - effect.at, effect });
+    age: !effect || fast || reducedMotion.matches ? 1200 : now - effect.at, effect });
 }
 
 kernel.on((event, action) => {
@@ -151,6 +153,7 @@ kernel.on((event, action) => {
   if (event === 'reset' || event === 'restore') {
     effect = null;
     if (event === 'reset') {
+      origin = window.GAPlayTime?.() ?? 0;
       guideFinished = false;
       guidePending = 'reset';
     } else {
@@ -160,7 +163,7 @@ kernel.on((event, action) => {
     }
   } else {
     guidePending = action.id;
-    effect = { at: window.GAPlayTime(), events: kernel.S.events };
+    effect = { at: window.GAPlayTime(), events: kernel.S.events, id: action.id, serial: ++serial };
   }
 });
 
@@ -183,7 +186,6 @@ function restart() {
   ui.objects.querySelector('[data-ga-action="pick-0"]')?.focus();
 }
 ui.restart.onclick = restart;
-document.fonts.ready.then(() => { dirty = true; });
 
 function frame(now) {
   frameTime = now;
@@ -200,6 +202,8 @@ try {
   G.reset(seed);
   guidance = createTutorial({ script: presentation.tutorial, strings: tutorialStrings(), targetFor: tutorialTarget, onReplay: restart });
   draw(window.GAPlayTime());
+  // Text sizes set the bench layout: report ready only once the display face has loaded.
+  await document.fonts.ready;
   performance.mark('ga:first-playable-frame');
   window.__GA_READY__ = true;
   requestAnimationFrame(frame);

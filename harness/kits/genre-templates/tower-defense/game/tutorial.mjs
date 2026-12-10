@@ -145,7 +145,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
       const liveRect = visibleRect(resolveTarget(targetId(done)), width, height);
       const bounds = liveRect ?? visibleRect(confirmedTarget, width, height);
       const anchor = bounds ?? { left: width / 2, right: width / 2, top: height * .72, bottom: height * .72 };
-      place(confirmation, anchor, [activeRect, promptRect, ...header].filter(Boolean), width, height, true);
+      place(confirmation, anchor, [bounds, activeRect, promptRect, ...header].filter(Boolean), width, height, true);
     }
   }
 

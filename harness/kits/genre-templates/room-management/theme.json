@@ -15,10 +15,19 @@
         "Bake bread",
         "Pack order"
       ],
-      "goal": "Fill {target} orders before closing.",
+      "goal": "Fill {target} orders by close.",
       "first": "Mix the first batch.",
       "confirm": "Made the dough.",
-      "next": "Next, bake it."
+      "next": "Next, bake it.",
+      "subtitle": "Run the corner bakery.",
+      "rules": "Follow each ticket. Each ⏳ is 7 seconds. The clock refills at the next rush.",
+      "roomTime": "Time",
+      "roomTurn": "One move per turn",
+      "roomCall": "My turn?",
+      "roomAnswer": "You’re next.",
+      "roomNext": "Looks good.",
+      "roomRework": "Check my ticket.",
+      "deadline": " {good}/{target} · {round}"
     },
     "zh-CN": {
       "title": "街角面包店",
@@ -35,7 +44,16 @@
       "goal": "关门前完成 {target} 单。",
       "first": "先和一盆面。",
       "confirm": "面团和好了。",
-      "next": "接着放进烤炉。"
+      "next": "接着放进烤炉。",
+      "subtitle": "按订单经营一家面包店。",
+      "rules": "按订单做工。每格沙漏代表 7 秒。下一轮会补满时间。",
+      "roomTime": "时间",
+      "roomTurn": "每回合可做一步",
+      "roomCall": "到我了吗？",
+      "roomAnswer": "下一个就是你。",
+      "roomNext": "好！",
+      "roomRework": "看看我的单子。",
+      "deadline": " {good}/{target} · {round} 轮"
     }
   },
   "runCard": {

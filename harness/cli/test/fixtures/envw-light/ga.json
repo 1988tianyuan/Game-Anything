@@ -1,0 +1,13 @@
+{
+  "id": "fixture-light", "title": "Light fixture", "knowledgeGoal": "Go on green, stop on red.", "genre": "gate fixture",
+  "entry": "game/index.html", "version": "1", "playtest": { "maxSteps": 12 },
+  "env": {
+    "version": 1,
+    "observationSpace": { "type": "object", "properties": {
+      "light": { "enum": ["red", "green"] }, "step": { "type": "integer" }, "correct": { "type": "integer" } } },
+    "actionSpace": { "go": {}, "stop": {} },
+    "tasks": { "difficulties": [0, 1, 2], "defaultDifficulty": 1,
+      "splits": { "train": { "from": 100000, "to": 199999 }, "heldout": { "from": 400000, "to": 499999 } } },
+    "capabilities": [{ "id": "signal", "description": "Act on the light shown", "eval": { "split": "heldout" } }]
+  }
+}

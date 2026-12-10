@@ -375,11 +375,13 @@
     // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
     const style = new CSSStyleSheet();
     style.replaceSync(`
-      [data-ga-flow-controls] { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
-      [data-ga-flow-controls]::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.01); }
+      [data-ga-flow-controls] { display: contents; }
+      /* An open run panel is modal: a near-clear backdrop marks the scene behind it as inert. In play the host has no box. */
+      [data-ga-flow-controls]:has(> .ga-panel:not([hidden])) { display: block; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: rgba(0,0,0,0.01); }
+      [data-ga-flow-controls] > :is(.ga-panel, button) { z-index: 2147483647; }
       [data-ga-flow-controls] [hidden] { display: none !important; }
       [data-ga-flow-controls] .ga-panel {
-        position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+        position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
         box-sizing: border-box; margin: 0; width: min(24rem, 92vw); max-height: 86dvh; overflow: auto;
         padding: var(--ga-space-lg, 1rem); background: var(--ga-surface, revert); color: var(--ga-ink, revert);
         pointer-events: auto; overflow-wrap: anywhere;
@@ -388,7 +390,7 @@
       [data-ga-run-ready][hidden], #pause[hidden], #end-reset[hidden] { display: none !important; }
       [data-ga-flow-controls] button { min-height: 44px; min-width: 44px; pointer-events: auto; }
       [data-ga-flow-controls] button + button { margin-inline-start: var(--ga-space-sm, .5rem); }
-      [data-ga-flow-controls] > button { position: absolute; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
+      [data-ga-flow-controls] > button { position: fixed; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
     `);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 

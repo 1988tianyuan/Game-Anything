@@ -79,7 +79,6 @@
         "Long course",
         "Headwind cup"
       ],
-      "keyHint": "Arrow keys to fly · Space to hold",
       "tutorial.skip": "Hide tips",
       "tutorial.replay": "Replay tips",
       "tutorial.faster": "Speed up to cross the sinking air.",
@@ -96,7 +95,9 @@
       "brief": "Heat pulses fade quickly. Catch one over the terraces.",
       "finishRecorded": "Your wing made it to the Seed Exchange.",
       "goalShort": "Reach Seed Exchange before time runs out.",
-      "cruise": "Hold your course"
+      "cruise": "Hold your course",
+      "subtitle": "Ride greenhouse lift to the Seed Exchange.",
+      "lowClearance": "Low"
     },
     "zh-CN": {
       "language": "English",
@@ -162,7 +163,6 @@
         "长赛道",
         "逆风杯赛"
       ],
-      "keyHint": "方向键操纵 · 空格保持",
       "tutorial.skip": "隐藏提示",
       "tutorial.replay": "重看提示",
       "tutorial.faster": "加速穿过下沉气流。",
@@ -179,7 +179,9 @@
       "brief": "梯田上的热流散得快，趁它还在时入弯。",
       "finishRecorded": "你的滑翔翼飞过了种站门。",
       "goalShort": "在计时结束前飞过种站门。",
-      "cruise": "保持航向"
+      "cruise": "保持航向",
+      "subtitle": "借暖棚热流飞到种站门。",
+      "lowClearance": "过低"
     }
   },
   "firstlook": {

@@ -59,7 +59,7 @@ for (const [name, options] of [
       const ui = (id) => page.locator(`[data-ga-ui="${id}"]:visible`);
       const initial = await snapshot();
       assert.equal(await flow(), 'ready');
-      if (name === 'room-management') assert.equal(await page.locator('.ga-tutorial').isVisible(), false);
+      if (name === 'room-management') assert.equal(await page.locator('.ga-tutorial__prompt').isVisible(), false);
       await page.evaluate(() => document.querySelector('[data-ga-action]')?.click());
       assert.equal(await flow(), 'ready');
       assert.deepEqual(await snapshot(), initial);
@@ -77,7 +77,8 @@ for (const [name, options] of [
       }
       await ui('start').tap();
       assert.equal(await flow(), 'playing');
-      if (name === 'room-management') assert.equal(await page.locator('.ga-tutorial').isVisible(), true);
+      // The prompt is placed on the next frame after play starts.
+      if (name === 'room-management') await page.locator('.ga-tutorial__prompt').waitFor({ state: 'visible', timeout: 1000 });
       await ui('pause').tap();
       assert.equal(await flow(), 'paused');
       const accepted = await page.evaluate(() => window.__GA__.step(window.__GA__.legalActions()[0]));

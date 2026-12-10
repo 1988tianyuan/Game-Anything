@@ -11,61 +11,96 @@ export const lossKey = 'roomMiss';
 
 const spread = [0, 1, 2];
 const art = style.slots;
+const shortPhone = ({ phone, h }) => phone && h < 680;
 
-function room({ w, h, phone }) {
-  const scale = Math.min(w / (phone ? 585 : 790), h / (phone ? 660 : 640));
-  const cx = w / 2, cy = h * (phone ? .565 : .61);
+// At the end of a shift the receipt sits at the side (desktop) or on top (phone), and the shop slides
+// over so the crew's reaction stays in view beside it.
+function room(layout, status = 'playing') {
+  const { w, h, phone } = layout;
+  const narrow = shortPhone(layout);
+  const ended = status !== 'playing';
+  const fit = Math.min((w - 20) / (narrow ? 880 : phone ? 770 : 840), h / (phone ? 660 : h < 500 ? 790 : 690));
+  const scale = ended && !phone ? fit * .9 : fit;
+  const cx = ended && !phone ? Math.max(w / 2, w - 16 - 440 * scale) : w / 2;
+  const cy = h * (ended && phone ? .79 : narrow ? .67 : phone ? .56 : h < 500 ? .63 : .61);
   const P = (x, y, z = 0) => [cx + (x + y * .42) * scale, cy + (y * .62 - x * .08 - z) * scale];
   return { scale, P, w, h, phone, cx, cy };
 }
 const sx = [-221, -24, 171];
 const sy = [30, 35, 51];
+const compact = ({ w, h }) => w < 680 || h < 500;
+const signed = (delta) => delta < 0 ? `−${-delta}` : `+${delta}`;
+
+function detail(parent, text, attrs = {}) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  for (const [key, value] of Object.entries(attrs)) span.setAttribute(key, value);
+  parent.append(span);
+  return span;
+}
 
 export const opening = () => '';
-export function view({ S, config, layout, status, t, locale, tutorial, button, label, stat, legal, cues }) {
+export function view({ S, config, layout, status, t, locale, tutorial, button, label, stat, legal }) {
+  for (const heading of document.querySelectorAll('#mast h1, #ready h2')) {
+    let subtitle = heading.nextElementSibling;
+    if (!subtitle.matches('.shop-subtitle')) {
+      subtitle = document.createElement('p');
+      subtitle.className = 'shop-subtitle';
+      subtitle.dataset.gaCopy = 'subtitle';
+      heading.after(subtitle);
+    }
+    if (subtitle.textContent !== locale.subtitle) subtitle.textContent = locale.subtitle;
+  }
   const r = room(layout);
   if (status !== 'playing') { speak = null; return; }
-  const neighbors = [
-    { speaker: 'guest-0', to: 'guest-1', line: 'roomCall', group: 'queue' },
-    { speaker: 'guest-1', to: 'guest-0', line: 'roomAnswer', group: 'queue' },
-  ];
-  const sharedQueue = [
-    { speaker: 'guest-0', to: 'guest-1', line: 'queueFirst', group: 'queue' },
-    { speaker: 'guest-1', to: 'guest-0', line: 'queueReply', group: 'queue' },
-  ];
-  speak = createCast(label, cues, t, { opening: neighbors, extra: sharedQueue,
-    bark: { speaker: 'guest-2', line: 'roomNext' }, reply: (S) => S.turn === 1 });
-  const wanted = S.queue[S.guest][S.part];
-  const width = layout.phone ? Math.min(108, layout.w * .277) : Math.min(154, r.scale * 178);
-  const meter = stat(t('seconds', { time: Math.max(0, S.time * 7) }), { style: 'clock',
-    meter: { max: config.limits[S.tier] * 7, threshold: 14, now: S.time * 7, key: 'time', title: t('seconds', { time: '' }),
-      warn: S.time <= 2 ? '!' : '' } });
-  meter.id = 'clock';
-  meter.dataset.gaTurn = 'turn';
-  stat(t('roomNow', { name: locale.names[S.guest], action: locale.objects[wanted], step: S.part + 1 }),
-    { style: 'order-ticket' });
-  const hudBottom = Math.ceil(meter.closest('#mast').getBoundingClientRect().bottom);
-  document.documentElement.style.setProperty('--tutorial-top', `calc(${hudBottom}px + var(--ga-space-sm))`);
+  const guest = S.notice === 'ticketDone' && S.guest > 0 ? S.guest - 1 : S.guest;
+  speak = createCast(label, null, t, {
+    opening: [
+      { speaker: 'guest-0', to: 'guest-1', line: 'roomCall' },
+      { speaker: 'guest-1', to: 'guest-0', line: 'roomAnswer' },
+    ],
+    bark: { speaker: 'guest-' + guest, line: S.ok ? 'roomNext' : 'roomRework' },
+  });
+  const order = S.queue[S.guest];
+  const wanted = order[S.part];
+  const width = layout.phone ? Math.min(114, (layout.w - 44) / 3) : 150;
+  const ticket = label('', {
+    x: layout.h < 500 && !layout.phone ? layout.w - 112 : layout.w / 2,
+    y: layout.phone ? layout.h * (shortPhone(layout) ? .436 : .36) : layout.h < 500 ? 114 : Math.max(152, r.P(0, -190, 180)[1]),
+  },
+    { style: 'order-ticket', attrs: { role: 'group', 'aria-label': t('order', {
+      name: locale.names[S.guest], first: locale.objects[order[0]], second: locale.objects[order[1]],
+    }) } });
+  detail(ticket, locale.names[S.guest]);
+  for (const [part, station] of order.entries()) {
+    const done = part < S.part;
+    detail(ticket, done ? '✓' : art.symbols[station], { class: `ticket-step ${part === S.part ? 'current' : ''}`,
+      role: 'img', 'aria-label': locale.objects[station], ...(part === S.part && { 'aria-current': 'step' }) });
+  }
+  const meter = stat(`${t('roomTime')} ${S.time} ⏳︎`, { style: 'clock',
+    meter: { max: config.limits[S.tier], threshold: 0, now: S.time, key: 'time', title: t('roomTime'),
+      warn: S.time <= Math.max(config.rework, ...config.stationCost) ? '!' : '' } });
+  detail(meter, t('seconds', { time: Math.max(0, S.time * 7) }), { id: 'clock' });
+  document.documentElement.dataset.gaTurn = 'turn';
+  document.documentElement.dataset.gaTurnBudget = '1';
   for (const index of spread) {
     const [x, y] = r.P(sx[index], sy[index] + 77, -13);
     const id = 'station-' + index;
     if (!legal.has(id)) continue;
-    const prompted = tutorial && wanted === index;
-    const margin = width / 2 + 8;
-    const buttonX = layout.phone ? Math.max(margin, Math.min(layout.w - margin, x)) : x;
-    button(id, locale.objects[index], { x: buttonX, y: y + (layout.phone ? 30 : layout.h < 500 ? 38 : 51), w: width },
-      { symbol: art.symbols[index], hot: prompted,
-        prompt: prompted ? t(S.turn === 0 ? 'first' : 'next') : null, style: 'station' });
+    const buttonX = compact(layout) ? layout.w / 2 + (index - 1) * (width + 12) : x;
+    const buttonY = compact(layout) ? layout.h * (shortPhone(layout) ? .772 : layout.phone ? .755 : .82) : y + 60;
+    const station = button(id, locale.objects[index], { x: buttonX, y: buttonY, w: width },
+      { symbol: art.symbols[index], hot: tutorial && wanted === index, style: 'station' });
+    const { refill, timeDelta, orders } = window.GAME_RULES.preview(S, id);
+    const info = detail(station, '', { class: 'station-info' });
+    const preview = detail(info, '', { 'data-ga-preview': '', class: 'station-preview' });
+    detail(preview, `${refill ? '↻ ' : ''}${signed(timeDelta)} ⏳︎`, { 'data-ga-delta': 'time', 'data-ga-value': timeDelta });
+    if (orders) detail(preview, ' +1 ▤', { 'data-ga-delta': 'good', 'data-ga-value': orders });
+    detail(info, '1/1', { class: 'move-limit', 'data-ga-limit': '1/1', 'aria-label': t('roomTurn') });
   }
-  button('wait', t('waitRoom'), { x: layout.w - (layout.phone ? 46 : 72), y: layout.h - (layout.phone ? 91 : 55) },
+  const wait = window.GAME_RULES.preview(S, 'wait');
+  button('wait', `${t('waitRoom')} −${wait.cost}`, { x: layout.w - 65, y: layout.h - 45 },
     { object: false, style: 'idle' });
-  for (const [index, name] of locale.names.entries()) {
-    if (index < S.guest) continue;
-    const [x, y] = r.P(sx[index] - 1, -89 - index * 12, 3);
-    label(name, { x, y: y + (layout.phone ? 21 : 30) }, { style: 'name ' + (S.guest === index ? 'current' : '') });
-  }
-  const [nx, ny] = r.P(-12, 3);
-  label(t(cues ? 'castNell' : 'crewName'), { x: nx, y: ny + 23 }, { style: 'name' });
 }
 
 function box(c, P, x, y, w, d, z, h, sides) {
@@ -77,22 +112,27 @@ function box(c, P, x, y, w, d, z, h, sides) {
   line(c, [a, b, f, e, a], sides[3] || sides[2], 1);
 }
 
-function worker(c, x, y, k, index, t, work, P) {
-  const stride = work ? Math.sin(t * 17) : Math.sin(t * 7 + index);
-  const rise = Math.abs(stride) * (work ? 5 : 3);
+function worker(c, x, y, k, index, t, pose, P) {
+  const stepping = pose === 'walk';
+  const happy = pose === 'celebrate' || pose === 'react';
+  const worried = pose === 'fail';
+  const stride = stepping ? Math.sin(t * 17) : Math.sin(t * 4 + index) * .35;
+  const rise = pose === 'celebrate' ? 8 + Math.abs(stride) * 9 : Math.abs(stride) * (stepping ? 5 : 2);
+  const hand = happy ? -63 : worried ? -47 : pose === 'work' ? -35 - Math.sin(t * 17) * 9 : -24 - stride * 7;
   oval(c, x, y, 21 * k, 7 * k, P.ink + '38');
   c.save();
   c.translate(x, y - rise * k);
   c.scale(k, k);
+  if (worried) c.rotate(-.14);
   const shirt = P.pack === 'template-default' ? art.clothes[index % art.clothes.length] :
     [P.accent, P.success, P.mid][index % 3];
   line(c, [[-7, -23], [-8 + stride * 7, -3]], P.ink, 9);
   line(c, [[7, -23], [9 - stride * 7, -2]], P.ink, 9);
   rect(c, -18, -49, 36, 29, shirt, 10);
   line(c, [[-11, -42], [-21, -24 + stride * 5]], shirt, 8);
-  line(c, [[11, -42], [24, -24 - stride * 7]], shirt, 8);
+  line(c, [[11, -42], [24, hand]], shirt, 8);
   oval(c, -21, -23 + stride * 5, 4, 4, '#edaf82');
-  oval(c, 24, -23 - stride * 7, 4, 4, '#edaf82');
+  oval(c, 24, hand, 4, 4, '#edaf82');
   rect(c, -11, -41, 22, 20, P.surface, [2, 2, 7, 7]);
   oval(c, 0, -58, 19, 18, P.ink);
   oval(c, 1, -54, 16, 14, '#ffd8a7');
@@ -103,8 +143,16 @@ function worker(c, x, y, k, index, t, work, P) {
   } else line(c, [[-14, -62], [-7, -69], [7, -69], [13, -62]], shirt, 6);
   oval(c, -5, -54, 1.8, 2.5, P.ink);
   oval(c, 6, -54, 1.8, 2.5, P.ink);
-  line(c, [[-1, -47], [4, -47]], '#a75551', 1.5);
+  const mouth = happy ? [[-4, -48], [1, -44], [6, -48]] : worried ? [[-4, -44], [1, -48], [6, -44]] : [[-1, -47], [4, -47]];
+  line(c, mouth, '#a75551', 1.5);
   c.restore();
+  const top = y - (82 + rise) * k;
+  const height = (82 + rise) * k;
+  return { x, y: top, height, state: pose, root: { x, y },
+    bounds: { x: x - 25 * k, y: top, width: 50 * k, height: 82 * k },
+    face: { x: x - 13 * k, y: y - (65 + rise) * k, width: 28 * k, height: 24 * k },
+    contact: rise > 2 ? null : { point: { x: x + (9 - stride * 7) * k, y: y + (2.5 - rise) * k }, surface: { x: x + (9 - stride * 7) * k, y } },
+  };
 }
 
 function prop(c, x, y, k, i, p, time) {
@@ -162,9 +210,10 @@ function shelf(c, P, k, center, p, variation) {
   }
 }
 let speak;
+let lastEffect, crewX, crewStart;
 
 export function paint(c, { S, layout, p, time, motion, effect, age, status }) {
-  const r = room(layout), { P, scale: k, w, h } = r;
+  const r = room(layout, status), { P, scale: k, w, h } = r;
   backdrop(c, w, h, p.sky, p.mid);
   const textured = p.pack === 'textured-wash';
   for (let i = 0; i < (textured ? 310 : 120); i++) {
@@ -216,28 +265,50 @@ export function paint(c, { S, layout, p, time, motion, effect, age, status }) {
     const y = 74 + i * 13;
     line(c, [P(-300, y, 2), P(-239, y, 2)], p.surface + '85', k);
   }
+  const reacting = effect && age < 1020;
   const guests = spread.map((i) => {
-    const leaving = i < S.guest && S.last === effect?.id && age < 1000 && i === S.guest - 1;
-    if (i < S.guest && !leaving) return null;
-    const entering = effect?.newRound && age < 1120 && i >= S.guest;
+    const leaving = reacting && S.notice === 'ticketDone' && !effect.newRound && i === S.guest - 1;
+    // A won shift ends with the whole last round back at the counter, parcels in hand.
+    if (i < S.guest && !leaving && status !== 'won') return null;
+    const entering = reacting && effect.newRound && status === 'playing';
     const u = entering ? Math.max(0, Math.min(1, age / 1000 - i * .04)) : 1;
-    const exit = leaving ? Math.min(age / 950, 1) : 0;
-    const [x, y] = P(sx[i] - (1 - u) * 48 - exit * 86, -89 - i * 12 + exit * 97);
+    const exit = leaving ? Math.min(Math.max(0, age / 950), 1) : 0;
+    const [x, y] = P(sx[i] - (1 - u) * 28 - exit * 86, -89 - i * 12 + exit * 97);
     const xx = x + (motion ? Math.sin(time * 2 + i) * 5 * k : 0);
-    worker(c, xx, y, k * 1.36, i, time, entering || leaving, p);
-    if (leaving) rect(c, xx + 15 * k, y - 31 * k, 16 * k, 20 * k, p.ground, k);
-    return [xx, y, 'guest-' + i, entering || leaving ? 'walk' : 'idle'];
+    const pose = status === 'won' ? 'react' : status === 'lost' ? 'fail' : leaving ? 'celebrate' : entering ? 'walk'
+      : reacting && i === S.guest ? (effect.good ? 'react' : 'fail') : 'idle';
+    if (i === S.guest && status === 'playing') {
+      oval(c, xx, y, 33 * k, 12 * k, p.accent);
+      oval(c, xx, y, 29 * k, 9 * k, p.surface);
+    }
+    const actor = worker(c, xx, y, k * 1.36, i, time, pose, p);
+    if (leaving || status === 'won') rect(c, xx + 15 * k, y - 31 * k, 16 * k, 20 * k, p.ground, k);
+    return { ...actor, id: 'guest-' + i, role: 'npc' };
   }).filter(Boolean);
   const dest = Number(effect?.id.at(-1));
-  const idleX = -32 + Math.sin(time * 2) * 26;
-  const active = Number.isInteger(dest) && dest < 3 && age < 1020;
-  const walk = active ? Math.min(1, Math.max(0, age / 335)) : 0;
-  const [ax, ay] = P(idleX + (active ? (sx[dest] - idleX) * (1 - (1 - walk) ** 2) : 0), 12);
-  worker(c, ax, ay, k * 1.56, 3, time, active, p);
+  // Between shifts of work the baker waits in the gap between the mixing bowl and the oven.
+  const idleX = -122 + Math.sin(time * 2) * 16;
+  if (effect !== lastEffect) {
+    crewStart = crewX ?? idleX;
+    lastEffect = effect;
+  }
+  const working = Number.isInteger(dest) && dest < 3;
+  const active = reacting && working;
+  // The walk takes longer across the room, so a far station is a few steady strides, never a hop.
+  const goal = working ? sx[dest] : crewStart ?? idleX;
+  const stride = 160 + Math.abs(goal - (crewStart ?? goal)) * 1.1;
+  const walk = Math.min(1, Math.max(0, age / stride));
+  crewX = effect && motion ? crewStart + (goal - crewStart) * walk * walk * (3 - 2 * walk) : idleX;
+  const [ax, ay] = P(crewX, 12);
+  const pose = status === 'won' ? 'celebrate' : status === 'lost' ? 'fail' : !reacting ? 'idle'
+    : age < stride ? 'walk' : !effect.good ? 'fail' : S.notice === 'ticketDone' ? 'celebrate'
+      : age < stride + 420 ? 'work' : 'react';
+  const crew = worker(c, ax, ay, k * 1.56, 3, time, pose, p);
+  const wanted = status === 'playing' ? S.queue[S.guest][S.part] : -1;
   for (let i = 0; i < 3; i++) {
     const x = sx[i], y = sy[i];
     box(c, P, x - 65, y, 131, 84, 0, 47, [p.surface, p.accent, p.ink, p.ink]);
-    line(c, [P(x - 53, y + 84, 23), P(x + 52, y + 84, 23)], p.surface + '8a', 3 * k);
+    line(c, [P(x - 53, y + 84, 23), P(x + 52, y + 84, 23)], i === wanted ? p.surface : p.surface + '66', (i === wanted ? 7 : 3) * k);
     prop(c, ...P(x, y + 34, 48), k, i, p, time);
     const [cx, cy] = P(x + 50, y + 46, 48);
     for (let j = 0; j < 3; j++) {
@@ -249,7 +320,7 @@ export function paint(c, { S, layout, p, time, motion, effect, age, status }) {
     line(c, [[ex - 6 * k, ey - 7 * k], [ex + 8 * k, ey - 7 * k]], p.surface, k);
   }
   if (S.notice === 'ticketDone' && age < 980) {
-    const [qx, qy] = P(sx[Math.max(0, S.guest - 1)], -78, 58);
+    const [qx, qy] = P(sx[effect?.newRound ? 2 : Math.max(0, S.guest - 1)], -78, 58);
     const flight = Math.sin(Math.PI * Math.min(1, age / 880)) * 62 * k;
     rect(c, qx - 18 * k, qy - flight, 36 * k, 25 * k, p.ground, 4 * k);
     line(c, [[qx - 13 * k, qy + 6 * k - flight], [qx + 13 * k, qy + 6 * k - flight]], p.surface, 3 * k);
@@ -271,16 +342,37 @@ export function paint(c, { S, layout, p, time, motion, effect, age, status }) {
     const drift = motion ? (time * 20 + i * 29) % 300 : i * 25;
     oval(c, r.cx + (seeded(i + 20) - .5) * 275 * k, r.cy - (164 + drift) * k, (2 + i % 3) * k, (2 + i % 3) * k, p.surface + 'a0');
   }
+  if (status === 'won') {
+    const colours = [p.surface, p.accent, p.success];
+    for (let i = 0; i < 38; i++) {
+      const fall = (seeded(i + 980) * 260 + time * (38 + i % 8)) % 260;
+      const x = r.cx + (seeded(i + 640) - .5) * 510 * k + Math.sin(time * 2 + i) * 10 * k;
+      const y = r.cy + (fall - 220) * k;
+      rect(c, x, y, (6 + i % 4) * k, (7 + i % 5) * k, colours[i % 3], 1);
+    }
+  }
   latest = {
     depth: Object.fromEntries([['origin', P(0, 0)], ['across', P(22, 0)], ['away', P(0, 22)], ['raised', P(0, 0, 22)]]
       .map(([id, [x, y]]) => [id, { x, y }])),
-    actors: [[ax, ay, 'crew'], ...guests].map(([x, y, id, pose], i) => ({
-      x, y: y - (i ? 97 : 126) * k, id, role: i ? 'npc' : 'player', height: (i ? 101 : 132) * k, revision: S.turn,
-      state: i ? pose : age < 230 ? 'walk' : age < 650 ? 'work' : age < 860 ? 'react' : 'idle', action: i ? null : effect?.id,
+    actors: [{ ...crew, id: 'crew', role: 'player' }, ...guests].map((actor) => ({
+      ...actor, revision: S.turn, action: reacting && actor.state !== 'idle' ? effect.id : null,
     })),
   };
   latest.depth.mode = 'isometric';
+  stage = {
+    scene: art.props.join('/'),
+    subjects: [
+      ...latest.actors.map(({ id, bounds, face, root, height, contact }) =>
+        ({ id, kind: 'actor', layer: c.canvas, bounds, face, root, height, contact })),
+      ...spread.map((i) => {
+        const [x, y] = P(sx[i], sy[i] + 34, 48);
+        return { id: 'station-' + i, kind: 'target', layer: c.canvas,
+          bounds: { x: x - 50 * k, y: y - 45 * k, width: 100 * k, height: 45 * k } };
+      }),
+    ],
+  };
   speak?.({ S, time, age, width: w, actors: latest.actors, palette: p, status });
 }
-let latest;
+let latest, stage;
 window.__GA_LIFE__ = () => latest;
+window.__GA_ART_STAGE__ = () => stage;

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title data-i18n="title"></title>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "./assets/three/three.module.js" } }</script>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!-- The world is a lit diorama built from the kit in diorama/. Actions are hotspots that follow things
+     in the scene; the HUD is two thin bands. No side panels, no cards, no menus of worded buttons. -->
+<div id="world" data-ga-art-stage>
+  <div id="hotspots"></div>
+  <div id="bubbles" data-ga-feedback></div>
+</div>
+<header id="hud" class="ga-hud band top" data-ga-hud></header>
+<footer class="band bottom">
+  <section data-ga-history-container hidden></section>
+  <div id="hud-actions"></div>
+  <button class="ga-button" id="pause" type="button"></button>
+</footer>
+<div class="ga-toast" id="ceremony" aria-live="polite"></div>
+<script src="ga-kernel.js"></script>
+<script src="rules.js"></script>
+<script src="i18n.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

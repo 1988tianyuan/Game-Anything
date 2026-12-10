@@ -1,0 +1,86 @@
+{
+ "aarfontein_dawn": {
+  "name": "Aarfontein Dawn",
+  "type": 0,
+  "categories": [
+   "outdoor",
+   "nature",
+   "natural light",
+   "medium contrast",
+   "clear",
+   "sunrise-sunset",
+   "skies"
+  ],
+  "tags": [
+   "hilltop",
+   "moon",
+   "dawn",
+   "twilight",
+   "blue hour",
+   "scrubland",
+   "boulders",
+   "arid",
+   "rocky plateau",
+   "grassland"
+  ],
+  "authors": {
+   "Jarod Guest": "processing",
+   "Greg Zaal": "photography"
+  },
+  "download_count": 1662,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/aarfontein_dawn.png?width=256&height=256&format=webp&v=01ff5c8d",
+  "description": "Free 24K unclipped HDRI of a rocky grassland at dawn, with a pale blue sky, faint stars, soft horizon glow, and bright moonlight."
+ },
+ "kloofendal_48d_partly_cloudy_puresky": {
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "type": 0,
+  "categories": [
+   "outdoor",
+   "skies",
+   "nature",
+   "midday",
+   "partly cloudy",
+   "high contrast",
+   "natural light",
+   "pure skies"
+  ],
+  "tags": [
+   "pure skies"
+  ],
+  "authors": {
+   "Greg Zaal": "Original",
+   "Jarod Guest": "Sky edits"
+  },
+  "download_count": 905467,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/kloofendal_48d_partly_cloudy_puresky.png?width=256&height=256&format=webp&v=691edf4f",
+  "description": "Free 16K unclipped HDRI - midday partly-cloudy pure sky with bright sun, high-contrast natural light and crisp clouds for realistic outdoor lighting."
+ },
+ "kloofendal_43d_clear": {
+  "name": "Kloofendal 43d Clear",
+  "type": 0,
+  "categories": [
+   "outdoor",
+   "natural light",
+   "nature",
+   "partly cloudy",
+   "clear",
+   "skies",
+   "high contrast",
+   "midday",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "sun",
+   "grass",
+   "rock",
+   "hilltop",
+   "view"
+  ],
+  "authors": {
+   "Greg Zaal": "All"
+  },
+  "download_count": 84011,
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/kloofendal_43d_clear.png?width=256&height=256&format=webp&v=d517dd85",
+  "description": "Unclipped, free 24K HDRI - bright midday sun with a clear, high-contrast sky, warm sunflare and subtle haze over a grassy, rocky hilltop."
+ }
+}

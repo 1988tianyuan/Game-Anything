@@ -8,6 +8,9 @@ description: Set the look of a Game-Anything game before polishing. Show the own
 ## Approve the style
 
 Make a mock-up of an original game screen in its art style for each supported platform and locale before building the playable scene.
+Take its subjects from the concept's look in [experience first](../ga-game-design/references/mda.md):
+the place, the cast who react, the first screenshot and the payoff shot. Tokens on a plain panel
+with counters along the top is not a style.
 Use a compatible built-in pack or the project's own art direction. Show the camera,
 scale, title, first actionable object and interface at desktop 1280×800 and phone
 390×844 in the required release locales. List the stills in

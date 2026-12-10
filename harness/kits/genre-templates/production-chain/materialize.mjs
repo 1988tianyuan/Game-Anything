@@ -2,6 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const json = (value) => JSON.stringify(value, null, 2) + '\n';
+// Apply each [from, to, all] edit to a shared file, and fail the build if one no longer matches.
+function patch(source, edits) {
+  return edits.reduce((text, [from, to, all]) => {
+    const found = typeof from === 'string' ? text.includes(from) : from.test(text);
+    if (!found) throw new Error('Production Chain could not patch the shared shell at: ' + from);
+    return all ? text.replaceAll(from, to) : text.replace(from, to);
+  }, source);
+}
 const read = (file) => readFileSync(file, 'utf8');
 const integer = { type: 'integer' };
 const pair = { type: 'array', minItems: 2, maxItems: 2, items: integer };
@@ -91,7 +99,7 @@ export function productionChainFiles(root, config, theme, options, styleFiles, {
   const firstlook = Object.fromEntries(languages.map((lang) => {
     const copy = locales[lang];
     return [lang, {
-      about: [copy.title, copy.subtitle],
+      about: theme.intent?.[lang] ?? [copy.title, copy.subtitle],
       goal: [copy.goal.replace('{target}', target)],
       firstAction: [copy.feedStart, copy.first],
       confirmed: [copy.confirm],
@@ -111,6 +119,10 @@ export function productionChainFiles(root, config, theme, options, styleFiles, {
     catalogue: { setting: theme.art.site, era: 'contemporary', coreVerb: 'route-production',
       layout: 'forked-line', paletteFamily: pack.id },
     anim: { cases: animationCases(config) },
+    // The shift lead is the one acting character; the crew by the rack and bay are part of the yard.
+    life: { cast: 'solo' },
+    // Every order is the whole tick: no action has a use limit within a turn.
+    ux: { turnLimits: false },
     onboarding: { firstAction: 'feed' }, firstlook,
     i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },
@@ -168,24 +180,29 @@ export function productionChainFiles(root, config, theme, options, styleFiles, {
   ] };
   const environment = readShared('environment.js');
   const domain = at('rules/domain.js');
-  const template = readShared('index.html')
-    .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-pack="' + pack.id + '">')
-    .replace(/(<section id="end"[^>]*>\s*)<div class="seal" aria-hidden="true"><\/div>/,
-      '$1<canvas class="receipt-plot" aria-hidden="true"></canvas>')
-    .replace('<p class="goal"', '<p class="subtitle" data-ga-copy="subtitle"></p>\n      <p class="goal"');
-  const shell = readShared('shell.js')
-    .replace("text($('#mast h1'), t('title'));", "text($('#mast h1'), t('title'));\n    text($('.subtitle'), t('subtitle'));")
-    .replace('Math.min(2, devicePixelRatio || 1)', 'Math.min(3, devicePixelRatio || 1)')
-    .replace('config.rounds * (scene.clock ? 3 : 1)', 'S.target')
-    .replace('t(scene.winKey)', 't(scene.winKey, S)')
-    .replace('locale.names[announcementGuest ?? S.guest]', 'locale.names?.[announcementGuest ?? S.guest]')
-    .replace("item(tally, 'span', t('failedCount', S), { class: 'measure' });",
-      "item(tally, 'span', t('failedCount', S), { class: 'measure' });\n      scene.receipt($('#end .receipt-plot'), S, palette);")
-    .replace("ui.news.hidden = !notice || status !== 'playing';",
-      "ui.news.hidden = !notice || status !== 'playing' || ['feed', 'process-0'].includes(guidePending);")
-    .replace('S.turn < 2 && guideStep < 2', 'guideStep < presentation.tutorial.steps.length')
-    .replaceAll('S.turn > 2', 'S.turn > presentation.tutorial.steps.length')
-    .replace("if (sound) playCue(kernel.S.ok ?", "if (sound) playCue(G.status() === 'won' || kernel.S.ok ?");
+  const template = patch(readShared('index.html'), [
+    ['<html lang="zh-CN">', '<html lang="zh-CN" data-pack="' + pack.id + '">'],
+    [/(<section id="end"[^>]*>\s*)<div class="seal" aria-hidden="true"><\/div>/,
+      '$1<canvas class="receipt-plot" aria-hidden="true"></canvas>'],
+    ['<p class="goal"', '<p class="subtitle" data-ga-copy="subtitle"></p>\n      <p class="goal"'],
+  ]);
+  const shell = patch(readShared('shell.js'), [
+    ["text($('#mast h1'), t('title'));", "text($('#mast h1'), t('title'));\n    text($('.subtitle'), t('subtitle'));"],
+    ['config.rounds * (scene.clock ? 3 : 1)', 'S.target'],
+    // The profit meter names the tick counter beside it as its deadline.
+    ["stat(t(scene.roundKey, { round, total: config.rounds }), { style: 'round' });",
+      "set(stat(t(scene.roundKey, { round, total: config.rounds }), { style: 'round' }), { id: 'tick' });"],
+    ["set(el, { 'data-ga-deadline': 'round',", "set(el, { 'aria-describedby': 'tick', 'data-ga-deadline': 'round',"],
+    ['t(scene.winKey)', 't(scene.winKey, S)'],
+    ['locale.names[announcementGuest ?? S.guest]', 'locale.names?.[announcementGuest ?? S.guest]'],
+    ["item(tally, 'span', t('failedCount', S), { class: 'measure' });",
+      "item(tally, 'span', t('failedCount', S), { class: 'measure' });\n      scene.receipt($('#end .receipt-plot'), S, palette);"],
+    ["ui.news.hidden = !notice || status !== 'playing';",
+      "ui.news.hidden = !notice || status !== 'playing' || ['feed', 'process-0'].includes(guidePending);"],
+    ['S.turn < 2 && guideStep < 2', 'guideStep < presentation.tutorial.steps.length'],
+    ['S.turn > 2', 'S.turn > presentation.tutorial.steps.length', true],
+    ["if (sound) playCue(kernel.S.ok ?", "if (sound) playCue(G.status() === 'won' || kernel.S.ok ?"],
+  ]);
   return {
     'ga.json': json(document), 'requirements.json': json(requirements), 'theme.json': json(theme),
     'design/knowledge.json': json(knowledge), 'design/levels.json': json(levels),

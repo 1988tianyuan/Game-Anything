@@ -82,7 +82,6 @@ export function createTutorial({ mount = document.body, script, strings, targetF
   if (!script.steps.length) return null;
   const resolveTarget = targetFor ?? domTarget(mount.ownerDocument);
   const targetId = (step) => step.target ?? step.action;
-  const goalText = script.goal;
   const steps = script.steps.map((step) => ({ ...step }));
   if (typeof onReplay !== 'function') throw new TypeError('Tutorial replay requires a game reset callback');
 
@@ -99,17 +98,13 @@ export function createTutorial({ mount = document.body, script, strings, targetF
   const spot = element('div', 'ga-tutorial__spot', layer);
   spot.setAttribute('aria-hidden', 'true');
   const cue = element('span', 'ga-tutorial__cue', spot);
-  const goal = element('p', 'ga-tutorial__goal ga-card', layer);
-  goal.dataset.gaGoal = '';
   const prompt = element('p', 'ga-tutorial__prompt ga-tooltip', layer);
   const confirmation = element('p', 'ga-tutorial__confirmed ga-toast', layer);
+  prompt.setAttribute('aria-live', 'polite');
+  confirmation.setAttribute('aria-live', 'polite');
   confirmation.dataset.tone = 'success';
-  const controls = element('div', 'ga-tutorial__controls', layer);
-  const toggle = element('button', 'ga-tutorial__toggle ga-button', controls);
+  const toggle = element('button', 'ga-tutorial__toggle ga-button', layer);
   toggle.type = 'button';
-  const live = element('div', 'ga-tutorial__live', layer);
-  live.setAttribute('aria-live', 'polite');
-  live.setAttribute('aria-atomic', 'true');
 
   let index = 0;
   let skipped = false;
@@ -125,7 +120,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
     const active = current(), done = previous();
     const activeRect = active ? visibleRect(resolveTarget(targetId(active)), width, height) : null;
     spot.hidden = prompt.hidden = !activeRect;
-    const header = [controls, goal].filter((node) => !node.hidden).map((node) => node.getBoundingClientRect());
+    const keepClear = [toggle.getBoundingClientRect()];
     let promptRect;
     if (activeRect) {
       lastTarget = activeRect;
@@ -135,7 +130,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
       const spotHeight = `${Math.round(bottom - top)}px`;
       if (spot.style.width !== spotWidth) spot.style.width = spotWidth;
       if (spot.style.height !== spotHeight) spot.style.height = spotHeight;
-      promptRect = place(prompt, activeRect, [activeRect, ...header], width, height);
+      promptRect = place(prompt, activeRect, [activeRect, ...keepClear], width, height);
       const useRight = width - right >= 24;
       const cueSide = useRight ? 'right' : 'left';
       if (cue.dataset.side !== cueSide) cue.dataset.side = cueSide;
@@ -144,7 +139,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
       const liveRect = visibleRect(resolveTarget(targetId(done)), width, height);
       const bounds = liveRect ?? visibleRect(confirmedTarget, width, height);
       const anchor = bounds ?? { left: width / 2, right: width / 2, top: height * .72, bottom: height * .72 };
-      place(confirmation, anchor, [activeRect, promptRect, ...header].filter(Boolean), width, height, true);
+      place(confirmation, anchor, [bounds, activeRect, promptRect, ...keepClear].filter(Boolean), width, height, true);
     }
   }
 
@@ -155,8 +150,6 @@ export function createTutorial({ mount = document.body, script, strings, targetF
 
   function render() {
     const active = current(), done = previous();
-    goal.hidden = !active;
-    goal.textContent = copy(strings, goalText);
     prompt.textContent = active ? copy(strings, active.prompt) : '';
     if (active) prompt.dataset.gaPrompt = active.action;
     else delete prompt.dataset.gaPrompt;
@@ -167,7 +160,6 @@ export function createTutorial({ mount = document.body, script, strings, targetF
     const controlKey = active ? 'tutorial.skip' : 'tutorial.replay';
     toggle.textContent = copy(strings, controlKey);
     toggle.dataset.tutorialControl = active ? 'skip' : 'replay';
-    live.textContent = [confirmation.textContent, prompt.textContent].filter(Boolean).join(' ');
     view.cancelAnimationFrame(frame);
     if (active) follow();
     else layout();
@@ -211,7 +203,7 @@ export function createTutorial({ mount = document.body, script, strings, targetF
     start, skip, replay,
     setStrings(table) {
       if (disposed) return;
-      validateScript({ version: 1, goal: goalText, steps }, table);
+      validateScript(script, table);
       strings = table;
       render();
     },

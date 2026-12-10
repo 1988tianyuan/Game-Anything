@@ -20,7 +20,8 @@
   "locales": {
     "en": {
       "title": "Lamplight Hatchery",
-      "goal": "Fill {orders} lantern orders. Pair lanternlings to hatch the requested traits.",
+      "about": "Breeding lanternlings to fill customer orders",
+      "goal": "Fill {orders} orders: pair lanternlings to hatch what each customer wants.",
       "creature": "Lanternling",
       "colour": [
         "Ivory",
@@ -65,7 +66,8 @@
     },
     "zh-CN": {
       "title": "灯灵孵坊",
-      "goal": "完成 {orders} 单灯灵订单。让灯灵配对，孵出客人要的样子。",
+      "about": "培育灯灵，按客人的订单孵出想要的样子",
+      "goal": "完成 {orders} 单：配对灯灵，孵出客人要的样子。",
       "creature": "灯灵",
       "colour": [
         "象牙白",

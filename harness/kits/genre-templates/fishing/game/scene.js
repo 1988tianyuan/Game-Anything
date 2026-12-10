@@ -9,10 +9,21 @@ export const lossKey = 'fishMiss';
 
 const sites = [0, 1];
 const point = (layout, spot) => ({
-  x: layout.w * (spot === 0 ? .29 : .70),
+  x: layout.w * (spot === 0 ? (layout.phone ? .27 : .29) : (layout.phone ? .74 : .70)),
   y: layout.h * (layout.phone ? .52 : .535) + spot * layout.h * .055,
 });
 const releaseCopy = (t, { fish, size }) => t('releaseCard', { fish: t('fish' + fish), size });
+
+// Feedback hangs on the water just below the float or cast target it describes;
+// y is the top edge, under the lowest label of that spot.
+export function feedbackAt(layout, S) {
+  const { x, y } = point(layout, S.spot);
+  const { phone } = layout;
+  // Between casts both spots are labelled, so the note drops below the lower spot's name.
+  const base = S.mode === 'ready' ? point(layout, 1).y + (phone ? 82 : 90) : y + (S.mode === 'fight' ? (phone ? 148 : 92) : phone ? 80 : 88);
+  // On phones the far spot sits beside the rod, so its feedback opens toward open water.
+  return { x: phone && S.spot === 1 ? x - layout.w * .22 : x, y: base };
+}
 
 export function record(log, t) {
   return log.map((entry) => releaseCopy(t, entry));
@@ -35,17 +46,22 @@ export function view({ S, config, layout, status, t, button, label, stat, legal 
   const light = t(S.light === 'soft' ? 'early' : S.light === 'fading' ? 'fading' : 'midday');
   stat(t('conditions', { light, wind: t('wind' + S.weather) }), { style: 'weather' });
   if (S.mode === 'ready') {
+    // Each spot is a place on the water: the cast lands inside the rings, the other spot is a move,
+    // and the spot's name sits on the water below it.
     for (const site of sites) {
       const at = point(layout, site);
-      label(t('site' + site), { x: at.x, y: phone ? h * .441 : at.y - 60 },
-        { style: 'site-name' });
       if (site === S.spot) {
-        button('cast', t('cast'), { x, y: y + 37, w: phone ? 113 : 150 }, { style: 'cast-action', hot: true });
+        button('cast', t('cast'), { x, y, w: phone ? 113 : 150 }, { style: 'cast-action', hot: true });
+        label(t('site' + site), { x, y: y + (phone ? 50 : 56) }, { style: 'site-name' });
       } else if (legal.has('spot-' + site)) {
-        button('spot-' + site, t('cue' + site), { x: at.x, y: at.y + 37 }, {
+        button('spot-' + site, t('cue' + site), { x: at.x, y: at.y }, {
           style: 'move-action', sub: t('timeCost'), label: t('site' + site) + ' · ' + t('timeCost'),
         });
-      } else label(t('cue' + site), { x: at.x, y: at.y + 36 }, { style: 'site-cue' });
+        label(t('site' + site), { x: at.x, y: at.y + (phone ? 58 : 64) }, { style: 'site-name' });
+      } else {
+        label(t('cue' + site), { x: at.x, y: at.y }, { style: 'site-cue' });
+        label(t('site' + site), { x: at.x, y: at.y + (phone ? 42 : 46) }, { style: 'site-name' });
+      }
     }
     label(t('rig', { bait: t('bait-' + S.bait), depth: t('depth-' + S.depth) }),
       { x: w * .5, y: deck - 46 }, { style: 'rig' });
@@ -63,16 +79,18 @@ export function view({ S, config, layout, status, t, button, label, stat, legal 
     const load = S.tension + S.fight[S.pulse % S.fight.length] + 16;
     const max = config.lineLimit[S.tier] - (S.round >= config.beats[1] ? 8 : 0);
     const surge = load >= max || S.fight[S.pulse % S.fight.length] >= 20;
-    label(t(surge ? 'run' : 'lull'), { x, y: y - 86 }, { style: 'tug ' + (surge ? 'surge' : 'lull') });
-    const meter = label(t('load', { load: Math.max(0, load), max }), { x, y: y - 33 },
+    // On phones the fight reads downward from the fish, clear of the stats above the water.
+    const row = (i) => phone ? y + 50 + i * 38 : [y - 86, y - 33, y + 72][i];
+    label(t(surge ? 'run' : 'lull'), { x, y: row(0) }, { style: 'tug ' + (surge ? 'surge' : 'lull') });
+    const meter = label(t('load', { load: Math.max(0, load), max }), { x, y: row(1) },
       { style: 'line-gauge', attrs: { 'data-ga-hud': 'line', 'aria-label': t('tension') } });
     meter.dataset.gaLevel = surge ? 'danger' : 'ok';
-    label(t('distance', { length: S.distance }), { x, y: y + 72 }, { style: 'distance' });
-    button('yield', t('yield'), { x: w * .24, y: deck + 13, w: phone ? 135 : 164 },
+    label(t('distance', { length: S.distance }), { x, y: row(2) }, { style: 'distance' });
+    button('yield', t('yield'), { x: w * (phone ? .19 : .24), y: deck + 13, w: phone ? Math.min(118, w * .33) : 164 },
       { style: 'fight-action', hot: surge });
-    button('reel', t('reel'), { x: w * .61, y: deck + 13, w: phone ? 123 : 164 },
+    button('reel', t('reel'), { x: w * (phone ? .555 : .61), y: deck + 13, w: phone ? Math.min(110, w * .31) : 164 },
       { style: 'fight-action', hot: !surge });
-    button('wait', t('hold'), { x: w * .88, y: deck + 13 }, { object: false, style: 'idle' });
+    button('wait', t('hold'), { x: w * (phone ? .875 : .88), y: deck + 13 }, { object: false, style: 'idle' });
     return;
   }
 
@@ -136,12 +154,23 @@ export function paint(c, frame) {
   const reel = { x: shoulder[0] - 13, y: shoulder[1] - 14 };
   const radius = phone ? 17 : 24;
   const moving = motion && effect?.id.startsWith('spot-') && age < 620;
-  const reacts = motion && effect && age < 620 &&
-    ['cast', 'mend', 'recast', 'strike', 'reel', 'yield'].includes(effect.id);
-  const flex = reacts ? Math.sin(Math.PI * hookAge) * (effect.id === 'reel' ? 13 : 32) : 0;
+  // Every move shows on the rod: a nod while waiting, a dip while re-rigging, a lift on casts and strikes.
+  const reacts = motion && effect && age < 620;
+  const kind = effect?.id.replace(/-\d$/, '');
+  const flexBy = { reel: 13, wait: 10, bait: -18, depth: -18, spot: 14 }[kind] ?? 32;
+  const flex = reacts ? Math.sin(Math.PI * hookAge) * flexBy : 0;
   const lastX = moving ? point(layout, 1 - S.spot).x : x;
-  const tipX = x + (lastX - x) * (1 - hookAge) + Math.min(w * .14, 148);
-  const tip = [tipX, y - 110 + (loaded ? pulse * .82 : 0) + bob * 4 - flex];
+  // The tip leans past a near spot; over a spot beside the reel it stays just right of the float,
+  // so the rod neither folds back nor crosses that spot's labels.
+  const lean = Math.min(w * .14, 148);
+  const near = (px) => px + lean < shoulder[0] - 90;
+  const tipFor = (px) => px + (near(px) ? lean : Math.min(w * .07, 90));
+  const tipX = tipFor(x) + (tipFor(lastX) - tipFor(x)) * (1 - hookAge);
+  // A far rod bows out to the right of its own line instead of curling over the tip.
+  const bowX = near(x) ? Math.min(shoulder[0] - w * .2, (shoulder[0] + tipX) / 2 + 40) : Math.max(shoulder[0], tipX) + 18;
+  // On phones the rod stays low, below the stats that share the top of the screen.
+  const tipY = phone ? 80 : 110;
+  const tip = [tipX, y - tipY + (loaded ? pulse * .82 : 0) + bob * 4 - flex];
   const rodBend = (loaded ? pulse * 1.4 + 15 : 9) - flex * .46;
   const splash = motion && age >= 0 && age < 470 &&
     (['cast', 'strike', 'reel', 'yield'].includes(effect?.id) || S.notice === 'firmBite');
@@ -153,7 +182,8 @@ export function paint(c, frame) {
   c.lineCap = 'round';
   c.beginPath();
   c.moveTo(...shoulder);
-  c.quadraticCurveTo(shoulder[0] - w * .2, y - 180 + rodBend, ...tip);
+  const bowY = near(x) ? y - tipY - 70 : (shoulder[1] + tip[1]) / 2 - 30;
+  c.quadraticCurveTo(bowX, bowY + rodBend, ...tip);
   c.strokeStyle = art.trim;
   c.lineWidth = phone ? 7 : 9;
   c.stroke();
@@ -169,7 +199,7 @@ export function paint(c, frame) {
   line(c, [[reel.x - dx, reel.y - dy], [reel.x + dx, reel.y + dy]], art.glint, 2);
   const root = { x: shoulder[0], y: shoulder[1] };
   const face = { x: reel.x - radius, y: reel.y - radius, width: radius * 2, height: radius * 2 };
-  const rodTop = Math.min(tip[1], y - 130 + rodBend);
+  const rodTop = Math.min(tip[1], y - tipY - 20 + rodBend);
   const corners = { x: Math.min(tip[0], face.x), y: rodTop,
     width: Math.max(shoulder[0] + 14, tip[0] + 5) - Math.min(tip[0], face.x),
     height: root.y + 9 - rodTop };
@@ -200,11 +230,17 @@ export function paint(c, frame) {
     paintLife(c, { x, y: fy, S, config, art, motion, time, age, splash, drawFish, phone });
   }
   if (S.mode === 'ready' && !drawFish) {
-    const r = 16 + (bob + 1) * 2;
-    const yy = y - 1;
-    c.beginPath(); c.ellipse(x, yy, r + 4, r * .46, 0, 0, Math.PI * 2);
-    c.strokeStyle = art.glint; c.lineWidth = 2; c.stroke();
-    oval(c, x, yy - 3, 4, 3, art.float);
+    // Feeding rings spread around the cast target, so the button sits inside them.
+    const reach = phone ? 92 : 118;
+    for (let i = 0; i < 3; i++) {
+      const grow = motion ? (time * .45 + i / 3) % 1 : i / 3;
+      const rx = reach * (.62 + grow * .55);
+      c.save();
+      c.globalAlpha = 1 - grow * .8;
+      c.beginPath(); c.ellipse(x, y + 2, rx, rx * .34, 0, 0, Math.PI * 2);
+      c.strokeStyle = i % 2 ? art.sun : art.glint; c.lineWidth = 2.2; c.stroke();
+      c.restore();
+    }
   }
   tackle(c, layout, S, effect, age, motion);
   if (art.site === 'lantern') {

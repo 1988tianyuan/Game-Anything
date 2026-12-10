@@ -91,9 +91,12 @@ function packageMetadata(config, theme, options, locales, pack) {
       { ...animCase('reject-missing-credit', toSwitch, 'right'), actor: 'editor' },
     ] } }, style: { pack: pack.id },
     onboarding: { firstAction: 'open' },
+    // Losses are verdicts on the release (rights, credit, hold, handoff, audience), named by data-ga-cause.
+    // Each scene is one pick that advances the story, so there is no per-turn charge to disclose.
+    ux: { loss: 'event', turnLimits: false },
     firstlook: Object.fromEntries(langs.map((lang) => {
       const C = locales[lang];
-      return [lang, { about: [C.title, C.subtitle], goal: [C.goal], firstAction: [C.first, C.beats.packet.left],
+      return [lang, { about: [C.subtitle, C.title], goal: [C.goal], firstAction: [C.first, C.beats.packet.left],
         confirmed: [C.confirm], nextAction: [C.next, C.beats.license.left] }];
     })),
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n', switchKeys: ['language'],

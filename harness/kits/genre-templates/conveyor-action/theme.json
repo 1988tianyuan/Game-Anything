@@ -34,7 +34,7 @@
       "mute": "Mute",
       "title": "Orchard Apple Sort",
       "goal": "Sort {target} apples into the right bins.",
-      "score": "{good}/{target} sorted · Apple {shown}/{total}",
+      "score": "{good}/{target} · Apple {shown}/{total}",
       "size": "Ø {size} mm",
       "cutLow": "< {low} mm",
       "cutMid": "{low}–{last} mm",
@@ -46,7 +46,7 @@
       "won": "Crates ready",
       "lost": "Crates short",
       "wonReason": "The bins have enough apples in the right sizes.",
-      "lostReason": "Too few apples reached the right bins.",
+      "lostReason": "Too few apples sorted into the right bins.",
       "finalScore": "{good}/{target} apples sorted",
       "controls": {
         "bin-1": "Bin 1",
@@ -62,7 +62,11 @@
       "gateLocked": "Gate locked",
       "gateMoving": "Gate moving",
       "lateSwitch": "Too late. The gate stayed in place.",
-      "gateReady": "Pick a bin · Belt starts in {seconds}s"
+      "gateReady": "Pick a bin · Belt starts in {seconds}s",
+      "quota": "Sorted",
+      "quotaTight": "Tight",
+      "quotaNoSlack": "No misses left",
+      "quotaOut": "Out of reach"
     },
     "zh-CN": {
       "switchLanguage": "英语",
@@ -73,7 +77,7 @@
       "mute": "静音",
       "title": "果园苹果分拣",
       "goal": "把 {target} 个苹果分进正确的筐。",
-      "score": "已分拣 {good}/{target} · 第 {shown}/{total} 个",
+      "score": "{good}/{target} · 第 {shown}/{total} 个",
       "size": "直径 {size} 毫米",
       "cutLow": "< {low} 毫米",
       "cutMid": "{low}–{last} 毫米",
@@ -85,7 +89,7 @@
       "won": "苹果装好了",
       "lost": "苹果没装够",
       "wonReason": "各筐已经装进足量的合规格苹果。",
-      "lostReason": "进对筐的苹果太少。",
+      "lostReason": "已分拣的合格苹果太少。",
       "finalScore": "分对了 {good}/{target} 个苹果",
       "controls": {
         "bin-1": "1 号筐",
@@ -101,7 +105,11 @@
       "gateLocked": "闸门已锁定",
       "gateMoving": "正在切换闸门",
       "lateSwitch": "拨晚了，闸门没换。",
-      "gateReady": "先选筐 · 传送带 {seconds} 秒后启动"
+      "gateReady": "先选筐 · 传送带 {seconds} 秒后启动",
+      "quota": "已分拣",
+      "quotaTight": "吃紧",
+      "quotaNoSlack": "不能再错",
+      "quotaOut": "配额已落空"
     }
   },
   "firstlook": {

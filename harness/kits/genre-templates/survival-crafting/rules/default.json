@@ -79,11 +79,11 @@
     ]
   ],
   "capacity": 3,
-  "heat": 3,
+  "heat": 4,
   "maxFuel": 2,
   "screenCost": 1,
-  "shield": 7,
+  "shield": 5,
   "matCost": 2,
-  "insulation": 5,
+  "insulation": 4,
   "prep": 5
 }

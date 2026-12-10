@@ -17,12 +17,18 @@
     "en": {
       "title": "Last Relay",
       "goal": "Rebuild the spans. Get the battery sled through.",
+      "about": "Build truss bridges over relay shafts: pick members for pull and push, then run the battery sled across.",
       "first": "Tap to fit an end brace.",
       "next": "Fit the other end brace.",
       "materials": {
         "timber": "Tube brace",
         "steel": "Core rail",
         "cable": "Pull wire"
+      },
+      "short": {
+        "timber": "Tube",
+        "steel": "Rail",
+        "cable": "Wire"
       },
       "sites": {
         "service-deck": "Service deck",
@@ -40,9 +46,15 @@
     "zh-CN": {
       "title": "末班中继",
       "goal": "修好跨段，把电池滑车运过去。",
+      "about": "在中继井上搭桁架桥：按受拉、受压选构件，再让电池滑车开过去。",
       "first": "点这里装上端撑。",
       "next": "再装另一侧端撑。",
       "materials": {
+        "timber": "管撑",
+        "steel": "芯轨",
+        "cable": "拉线"
+      },
+      "short": {
         "timber": "管撑",
         "steel": "芯轨",
         "cable": "拉线"

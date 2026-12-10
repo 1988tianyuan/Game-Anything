@@ -28,11 +28,13 @@ export function geometry(w, h, dpr) {
   const sx = rinkWidth / (sheet.side * 2);
   const sy = Math.max(120, floor - top) / 1065;
   const P = (x, y) => [cx + sx * x, top + (232 - y) * sy];
-  return { w, h, dpr, phone, rinkWidth, cx, top, floor, sx, sy, P,
+  const spread = phone ? rinkWidth * .32 : 154;
+  return { w, h, dpr, phone, rinkWidth, cx, top, floor, sx, sy, P, spread,
     pixel: art.pack === 'cozy-pixel', comic: art.pack === 'bold-comic',
-    buttonWidth: phone ? Math.min(109, w * .29) : 126, spread: phone ? rinkWidth * .32 : 154 };
+    buttonWidth: phone ? Math.min(96, spread - 14) : 126 };
 }
 
+// Moves sit on the delivery end of the sheet: the lane a rock leaves from is where the button stands.
 export function controls(S, action, r) {
   const { id } = action;
   if (S.mode === 'measure') {
@@ -41,27 +43,38 @@ export function controls(S, action, r) {
   if (S.mode === 'brush') {
     const lane = id === 'wait' ? -1 : id === 'sweep' ? 0 : 1;
     return { x: r.cx + lane * r.spread, y: r.floor, w: r.buttonWidth, style: 'brush',
-      mark: ['coast', 'broom', 'hard'][lane + 1], label: id === 'wait' ? 'waitBrush' : id, object: true };
+      mark: ['coast', 'broom', 'hard'][lane + 1], label: ['waitBrush', 'sweep', 'hardShort'][lane + 1], object: true };
   }
   if (id === 'wait') {
     return { x: r.phone ? r.cx : r.w - 75, y: r.h - (r.phone ? 27 : 42), style: 'pass', label: 'waitAim' };
   }
   const lane = byLane[id.split('-')[1]];
-  return { x: r.cx + r.spread * lane, y: r.floor + (action.type === 'draw' ? -13 : 37),
-    w: r.buttonWidth, style: 'shot ' + action.type, mark: action.type === 'draw' ? 'draw-icon' : 'hit-icon', object: true };
+  const draw = action.type === 'draw';
+  return { x: r.cx + r.spread * lane, y: r.floor + (draw ? -16 : 40), w: r.buttonWidth,
+    style: 'shot ' + action.type, mark: draw ? 'draw-icon' : 'hit-icon', label: draw ? 'drawShort' : 'hitShort',
+    impact: draw ? 'low' : 'high', object: true };
 }
 
 export function annotate(S, r, label) {
   if (S.mode === 'aim' && S.turn > 0) {
     const key = S.ice.speed < -50 ? 'roadShort' : S.ice.speed > 0 ? 'roadLong' : 'roadEven';
-    const [x, y] = r.P(0, -520);
-    label(key, 'ice-sign annotation', { x, y });
-  }
-  if (S.mode === 'brush' && S.throws !== 0) {
-    label('broomTitle', 'brush-sign annotation', { x: r.cx, y: r.floor - 70 });
+    const [x, y] = r.P(0, sheet.hog);
+    label(key, 'ice-sign annotation', r.phone ? { x: r.cx - r.rinkWidth / 2 + 46, y: r.floor - 66 }
+      : { x: r.cx - r.rinkWidth / 2 - 70, y });
   }
   const [x, y] = r.P(0, sheet.hog);
   if (!r.phone) label('hog', 'hog-sign annotation', { x: x + r.rinkWidth / 2 + 52, y });
+}
+
+// Feedback sits at the object acted on: the club rock that just stopped, or the house after a count.
+export function noticeAnchor(S, r) {
+  if (S.mode === 'brush') return null;
+  const house = () => { const [x, y] = r.P(0, -sheet.house - 20); return { x, y: y + 6 }; };
+  if (S.mode === 'measure' || S.notice === 'newEnd') return house();
+  const shot = S.lastShots.find(({ rock }) => rock.team === 0);
+  if (!shot) return house();
+  const [x, y] = r.P(...shot.path.at(-1));
+  return { x, y: y + 22 };
 }
 
 function pebble(c, r, p, x, y) {
@@ -177,51 +190,69 @@ function staticStage(r, p) {
     rect(c, x, top, 8, depth, r.comic ? p.ink : p.mid);
     rect(c, x + 1, top + 7, 4, depth - 14, p.ground);
   }
-  for (let i = 0; i < 3; i++) {
-    const x = r.cx + (i - 1) * r.spread;
-    const y = r.floor - 48;
-    const markInk = blend(p.mid, p.ink, .45);
-    poly(c, [[x - 15,y + 8],[x,y - 7],[x + 15,y + 8],[x + 9,y + 8],[x,y],[x - 9,y + 8]], markInk);
-  }
   return plate;
 }
 
-function athlete(c, x, foot, scale, team, p, r, clock, reach = 0) {
+// Poses: idle (set in the hack), work (sliding or calling the sweep), walk, react, celebrate, fail.
+function athlete(c, x, foot, scale, team, p, r, clock, reach = 0, pose = 'idle') {
   const jersey = team === 0 ? p.accent : r.comic || r.pixel ? p.success : p.danger;
   const lit = blend(p.surface, p.onAccent, .45);
   const limb = r.comic ? 8 : r.pixel ? 7 : 6;
-  const pose = r.pixel ? Math.floor(clock * 8) / 8 : clock;
-  const move = Math.sin(pose * 4 + team) * 2 + reach * 7;
+  const beat = r.pixel ? Math.floor(clock * 8) / 8 : clock;
+  const move = Math.sin(beat * 4 + team) * 2 + reach * 7;
+  const sink = pose === 'fail' ? 7 : pose === 'work' ? 5 : 0;
+  const stride = pose === 'walk' ? Math.sin(beat * 9) * 7 : 0;
   c.save();
   c.translate(x, foot);
   c.scale(scale, scale);
   oval(c, 1, 5, 22, 6, blend(p.mid, p.surface, .28));
   if (r.pixel) {
-    rect(c, -20, -3, 17, 7, p.ink);
-    rect(c, 9, -4, 18, 8, p.ink);
+    rect(c, -20 - stride, -3, 17, 7, p.ink);
+    rect(c, 9 + stride, -4, 18, 8, p.ink);
     rect(c, -14, -21, 11, 20, p.night);
     rect(c, 8, -22, 11, 20, p.night);
-    rect(c, -17, -48, 35, 30, jersey);
-    rect(c, -17, -36, 35, 4, lit);
-    rect(c, -10, -64, 21, 17, p.surface);
-    rect(c, -14, -70, 29, 8, p.ink);
-    rect(c, 13, -44, 14, 7, jersey);
+    rect(c, -17, -48 + sink, 35, 30, jersey);
+    rect(c, -17, -36 + sink, 35, 4, lit);
+    rect(c, -10, -64 + sink * 1.4, 21, 17, p.surface);
+    rect(c, -14, -70 + sink * 1.4, 29, 8, p.ink);
+    if (pose === 'celebrate') rect(c, 13, -76, 7, 30, jersey);
+    else rect(c, 13, -44 + sink, 14, 7, jersey);
   } else {
-    line(c, [[-6,-23],[-10,-9],[-19,1]], p.night, limb + 1);
-    line(c, [[8,-24],[12,-8],[22,0]], p.night, limb + 1);
-    line(c, [[-23,1],[-13,1]], p.ink, limb);
-    line(c, [[16,1],[29,1]], p.ink, limb);
-    poly(c, [[-19,-43],[-12,-56],[4,-55],[19,-47],[15,-22],[-14,-22]], jersey, r.comic ? p.ink : null, 2.5);
+    line(c, [[-6,-23],[-10 - stride,-9],[-19 - stride,1]], p.night, limb + 1);
+    line(c, [[8,-24],[12 + stride,-8],[22 + stride,0]], p.night, limb + 1);
+    line(c, [[-23 - stride,1],[-13 - stride,1]], p.ink, limb);
+    line(c, [[16 + stride,1],[29 + stride,1]], p.ink, limb);
+    c.translate(0, sink);
+    poly(c, [[-19,-43],[-12,-56],[4,-55],[19,-47],[15,-22 - sink],[-14,-22 - sink]], jersey, r.comic ? p.ink : null, 2.5);
     line(c, [[-14,-36],[-6,-37],[12,-35]], lit, 3);
-    line(c, [[-15,-45],[-19,-29],[-10,-23]], jersey, limb);
-    line(c, [[13,-45],[23,-31+move],[31,-38+move]], jersey, limb);
-    oval(c, -1, -60, 11, 13, p.ink);
-    oval(c, 2, -60, 9, 10, p.surface);
-    poly(c, [[-13,-65],[-5,-75],[9,-71],[13,-63],[1,-63]], p.night);
-    oval(c, 7, -60, 1.4, 1.4, p.ink);
+    if (pose === 'celebrate') {
+      line(c, [[-15,-45],[-23,-62],[-19,-79 + move]], jersey, limb);
+      line(c, [[13,-45],[22,-64],[18,-80 - move]], jersey, limb);
+    } else if (pose === 'react') {
+      line(c, [[-15,-45],[-25,-55],[-12,-66]], jersey, limb);
+      line(c, [[13,-45],[23,-31+move],[31,-38+move]], jersey, limb);
+    } else {
+      line(c, [[-15,-45],[-19,-29],[-10,-23]], jersey, limb);
+      line(c, [[13,-45],[23,-31+move],[31,-38+move]], jersey, limb);
+    }
+    const nod = pose === 'fail' ? 6 : 0;
+    oval(c, -1 + nod * .4, -60 + nod, 11, 13, p.ink);
+    oval(c, 2 + nod * .4, -60 + nod, 9, 10, p.surface);
+    poly(c, [[-13,-65 + nod],[-5,-75 + nod],[9,-71 + nod],[13,-63 + nod],[1,-63 + nod]], p.night);
+    oval(c, 7 + nod * .4, -60 + nod * 1.3, 1.4, 1.4, p.ink);
+    if (pose === 'celebrate') line(c, [[3,-55],[6,-53],[9,-55]], p.ink, 1.6);
+    if (pose === 'fail') line(c, [[3,-50],[9,-51]], p.ink, 1.6);
   }
-  line(c, [[33,-61+move],[31,-11],[24,-1]], p.ink, r.pixel ? 4 : 3);
-  line(c, [[17,-1],[31,-1]], jersey, 5);
+  if (pose === 'celebrate') {
+    line(c, [[14,-80 - move],[24,-120 - move]], p.ink, r.pixel ? 4 : 3);
+    line(c, [[17,-121 - move],[31,-119 - move]], jersey, 5);
+  } else if (pose === 'fail') {
+    line(c, [[30,-34],[40,-1]], p.ink, r.pixel ? 4 : 3);
+    line(c, [[33,-1],[47,-1]], jersey, 5);
+  } else {
+    line(c, [[33,-61+move],[31,-11],[24,-1]], p.ink, r.pixel ? 4 : 3);
+    line(c, [[17,-1],[31,-1]], jersey, 5);
+  }
   c.restore();
 }
 
@@ -287,23 +318,73 @@ function stone(c, r, p, rock, mark = false, alpha = 1) {
   c.restore();
 }
 
-function showDelivery(c, r, p, S, time, age) {
-  const stroke = S.selected;
-  const start = K.destination(S.ice, stroke, 0);
-  const x0 = start.x - start.bend;
-  const from = r.P(x0, sheet.hack);
-  const to = r.P(start.x, start.y);
-  c.save();
-  c.setLineDash([7, 8]);
-  line(c, [from, r.P(mix(x0, start.x, .25), (start.y + sheet.hack) / 2), to], p.mid, 2);
-  c.restore();
-  oval(c, ...to, 13, 7, p.mid);
-  oval(c, ...to, 10, 5, p.onAccent);
-  const u = ease(clamp(age / 300, 0, 1));
-  const lead = { x: x0 + start.bend * .04 * u, y: sheet.hack + 166 * u, team: 0 };
+export const DELIVER_MS = 1000;
+export const SHOT_MS = 450;
+const BEAT_MS = 600;
+const RETURN_MS = 500;
+// The rock waits a little up the sheet from the hack so the lane buttons never cover it, and the
+// slide ends before the hog line, where the rules require the release.
+const HACK = sheet.hack + 70;
+const SLIDE = 65;
+const HOME = { x: 36, y: HACK + 17 };
+const behind = (rock) => ({ x: rock.x + 36, y: rock.y + 17 });
+const rivalInk = (r, p) => r.comic || r.pixel ? p.success : p.danger;
+
+// Where the rock leaves the thrower's hand for the selected line, before any sweeping.
+function release(S) {
+  const { x, bend } = K.destination(S.ice, S.selected, 0);
+  return { x: x - bend, y: HACK + SLIDE, team: 0 };
+}
+
+export const shotTime = (S, effect) => effect ? SHOT_MS * S.lastShots.length : 0;
+
+// The club thrower is the acting character. Their place on the sheet is continuous within an end:
+// set in the hack, slide out with the rock, call the sweep at release, then walk back.
+let witness = { at: { ...HOME } };
+export const throwerAt = () => ({ ...witness.at });
+function thrower(S, effect, age, status) {
+  const shots = shotTime(S, effect);
+  const start = effect?.start ?? HOME;
+  if (S.mode === 'brush') {
+    const end = behind(release(S));
+    const u = effect?.from === 'aim' ? ease(clamp(age / DELIVER_MS, 0, 1)) : 1;
+    return { at: { x: mix(start.x, end.x, u), y: mix(start.y, end.y, u) }, pose: 'work' };
+  }
+  if (!effect) return { at: { ...HOME }, pose: status === 'won' ? 'celebrate' : status === 'lost' ? 'fail' : 'idle' };
+  if (status !== 'playing') {
+    return { at: start, pose: age < shots ? 'work' : status === 'won' ? 'celebrate' : status === 'lost' ? 'fail' : 'react' };
+  }
+  const hold = shots + (effect.from === 'measure' ? 0 : BEAT_MS);
+  const u = ease(clamp((age - hold) / RETURN_MS, 0, 1));
+  const at = { x: mix(start.x, HOME.x, u), y: mix(start.y, HOME.y, u) };
+  if (effect.from === 'measure') return { at, pose: age < BEAT_MS ? 'walk' : 'idle' };
+  if (effect.from === 'aim') return { at, pose: age < hold ? 'react' : 'idle' };
+  const pose = age < shots ? 'work' : age < hold ? (S.ok ? 'celebrate' : 'react') : u < 1 ? 'walk' : 'idle';
+  return { at, pose };
+}
+
+function showDelivery(c, r, p, S, time, age, effect) {
+  const end = release(S);
+  const u = effect?.from === 'aim' ? ease(clamp(age / DELIVER_MS, 0, 1)) : 1;
+  const lead = { x: mix(0, end.x, u), y: mix(HACK, end.y, u), team: 0 };
+  // Where the rock would stop with each sweep level still affordable: coast, sweep, hard sweep.
+  const levels = [0, 1, 2].filter((cost) => cost <= S.energy);
+  const reveal = clamp((u - .15) / .85, 0, 1);
+  for (const cost of levels) {
+    const stop = K.destination(S.ice, S.selected, cost);
+    const to = r.P(stop.x, stop.y);
+    const from = r.P(end.x, end.y);
+    const mid = r.P(mix(end.x, stop.x, .25), (stop.y + end.y) / 2);
+    c.save();
+    c.globalAlpha = reveal * (cost ? .85 : 1);
+    c.setLineDash([7, 8]);
+    if (!cost) line(c, [from, mid, to], p.mid, 2);
+    c.setLineDash([]);
+    oval(c, ...to, 13 - cost * 2, 7 - cost, cost ? p.accent : p.mid);
+    oval(c, ...to, 9 - cost * 2, 4.5 - cost, p.onAccent);
+    c.restore();
+  }
   stone(c, r, p, lead);
-  const [x, y] = r.P(lead.x, lead.y);
-  athlete(c, x - (r.phone ? 27 : 44), y + 12, r.phone ? .61 : .87, 0, p, r, time, u);
 }
 
 function pathAt(path, u) {
@@ -314,14 +395,14 @@ function pathAt(path, u) {
 
 function animateShots(c, r, p, S, effect, age, time) {
   const startsRound = S.rivalThrows === 1 && !S.throws && effect.id === 'wait';
-  const turnLength = 350;
-  const index = Math.floor(age / turnLength);
+  const index = Math.floor(age / SHOT_MS);
   const shot = S.lastShots[index];
   if (!shot || startsRound && index > 0) return false;
   const previous = index === 0 ? startsRound ? S.fixture.setup.map(([team,x,y], i) =>
     ({ team, x: x * S.fixture.mirror, y, id: i + 1 })) : effect.before : S.lastShots[index - 1].after;
-  const u = ease(clamp((age % turnLength) / 250, 0, 1));
-  const settle = clamp((age % turnLength - 245) / 105, 0, 1);
+  const local = age % SHOT_MS;
+  const u = ease(clamp(local / (SHOT_MS * .72), 0, 1));
+  const settle = clamp((local - SHOT_MS * .7) / (SHOT_MS * .3), 0, 1);
   const rockId = shot.rock.id;
   const old = previous.filter((rock) => rock.id !== rockId);
   for (const rock of old) {
@@ -329,13 +410,18 @@ function animateShots(c, r, p, S, effect, age, time) {
     if (!settle || !after) stone(c, r, p, rock, false, after ? 1 : 1 - settle);
     else stone(c, r, p, { ...rock, x: mix(rock.x, after.x, settle), y: mix(rock.y, after.y, settle) });
   }
-  const [x, y] = pathAt(shot.path, u);
+  // Shots leave from the release point, just short of the hog line.
+  const path = shot.path.map((point, i) => i ? point : [point[0], Math.max(point[1], HACK + SLIDE)]);
+  const [x, y] = pathAt(path, u);
   const landing = shot.after.some(({ id }) => id === rockId);
   stone(c, r, p, { ...shot.rock, x, y }, false, landing ? 1 : 1 - settle);
   const [nodeX, nodeY] = r.P(x, y);
   line(c, [[nodeX,nodeY+6],[nodeX,nodeY+18],[nodeX+(shot.rock.team === 0 ? -5 : 5),nodeY+32]], p.mid, 1.6);
-  if ((effect.id === 'sweep' || effect.id === 'sweep-hard') && index === 0 && u < .77) {
-    athlete(c, nodeX - (r.phone ? 30 : 48), nodeY + 15, r.phone ? .60 : .82, 0, p, r, time, u);
+  const swept = shot.rock.team === 0 && ['sweep', 'sweep-hard'].includes(effect.id);
+  if (swept && u < .95) {
+    const scale = r.phone ? .55 : .78;
+    athlete(c, nodeX - (r.phone ? 26 : 40), nodeY + 16, scale, 0, p, r, time * (effect.id === 'sweep-hard' ? 2 : 1.4), 1, 'work');
+    if (effect.id === 'sweep-hard') athlete(c, nodeX + (r.phone ? 26 : 40), nodeY + 16, scale, 0, p, r, time * 2 + .5, 1, 'work');
   }
   if (shot.touched && settle > 0) {
     const hit = r.P(...shot.touched);
@@ -344,6 +430,37 @@ function animateShots(c, r, p, S, effect, age, time) {
       [hit[0]+4,hit[1]-5],[hit[0]+12,hit[1]-9],[hit[0]+8,hit[1]+7]], p.surface, p.ink, 2);
   }
   return true;
+}
+
+// The final count in the winners' colours: banners down both stands, bunting over the sheet, confetti.
+function finale(c, r, p, status, time) {
+  const color = status === 'won' ? p.accent : status === 'lost' ? rivalInk(r, p) : p.mid;
+  const trim = status === 'draw' ? p.surface : p.onAccent;
+  const { w, h, top } = r;
+  const wide = r.phone ? w * .11 : w * .15;
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? 0 : w;
+    const inner = x0 - side * wide;
+    const sway = Math.sin(time * 2 + side) * 6;
+    // On a wide screen the left stand keeps the score column clear; the banner hangs below it.
+    const from = !r.phone && side < 0 ? h * .54 : top - 12;
+    const to = Math.max(from + 80, h * .74);
+    poly(c, [[x0, from], [inner + sway, from + 20], [inner + sway * .5, to], [x0 - side * wide * .5, to - 30], [x0, to - 10]],
+      color, p.ink, r.comic ? 4 : 2);
+    line(c, [[inner + sway, from + 40], [inner + sway * .5, to - 6]], trim, 4);
+  }
+  const [left] = r.P(-sheet.side, 0), [right] = r.P(sheet.side, 0);
+  const rope = top - (r.phone ? 6 : 14);
+  line(c, [[left - 20, rope], [right + 20, rope]], p.ink, 2);
+  for (let i = 0; i < 9; i++) {
+    const x = mix(left - 10, right + 10, i / 8);
+    poly(c, [[x - 15, rope], [x + 15, rope], [x, rope + 30 + Math.sin(time * 3 + i) * 3]], i % 2 ? color : trim, p.ink, 2);
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = seeded(i + 311) * w;
+    const y = (seeded(i + 97) * h + time * (60 + seeded(i) * 50)) % h;
+    rect(c, x, y, 9, 5, i % 3 ? color : trim);
+  }
 }
 
 export function paint(c, { S, layout: r, palette, time, age, effect, status }) {
@@ -355,14 +472,42 @@ export function paint(c, { S, layout: r, palette, time, age, effect, status }) {
   c.drawImage(plate, 0, 0, r.w, r.h);
   crowd(c, r, p, time);
   pennants(c, r, p, time);
-  if (effect && age < 700 && S.lastShots.length && animateShots(c, r, p, S, effect, age, time)) return;
-  const marked = new Set(S.mode === 'measure' ? K.score(S.stones).counting : []);
-  for (const rock of S.stones) stone(c, r, p, rock, marked.has(rock.id));
-  if (S.mode === 'brush') showDelivery(c, r, p, S, time, age);
-  else if (status === 'playing' && S.mode === 'aim') {
-    const [x, y] = r.P(0, sheet.hack + 51);
-    const lift = Math.sin(time * 3.8) * 2;
-    stone(c, r, p, { x: 0, y: sheet.hack + 23 + lift, team: 0 });
-    athlete(c, x + (r.phone ? 31 : 48), y + 15, r.phone ? .7 : .92, 0, p, r, time, .4);
+  const shots = shotTime(S, effect);
+  const animating = effect && age < shots && S.lastShots.length && animateShots(c, r, p, S, effect, age, time);
+  if (!animating) {
+    const marked = new Set(S.mode === 'measure' ? K.score(S.stones).counting : []);
+    for (const rock of S.stones) stone(c, r, p, rock, marked.has(rock.id));
+    if (S.mode === 'brush') showDelivery(c, r, p, S, time, age, effect);
   }
+  const actor = thrower(S, effect, age, status);
+  if (status === 'playing' && S.mode === 'aim') {
+    stone(c, r, p, { x: 0, y: HACK + Math.sin(time * 3.8) * 2, team: 0 });
+  }
+  const scale = r.phone ? .7 : .92;
+  const [x, foot] = r.P(actor.at.x, actor.at.y);
+  athlete(c, x, foot, scale, 0, p, r, time, S.mode === 'brush' ? 1 : .4, actor.pose);
+  if (status !== 'playing' && age >= shots) finale(c, r, p, status, time);
+  publish(c, r, x, foot, scale, actor, effect);
 }
+
+// Painted-frame witnesses for staging and character checks, in page pixels.
+const poses = new Map();
+function publish(c, r, x, foot, scale, actor, effect) {
+  const action = effect?.id ?? null;
+  const key = action && effect.at;
+  let entry = poses.get('thrower');
+  if (!entry || entry.state !== actor.pose || entry.key !== key) {
+    entry = { state: actor.pose, key, revision: (entry?.revision ?? -1) + 1 };
+    poses.set('thrower', entry);
+  }
+  const height = 78 * scale;
+  const face = { x: x - 13 * scale, y: foot - 74 * scale, width: 26 * scale, height: 27 * scale };
+  const root = { x, y: foot };
+  witness = { at: actor.at, stage: { scene: 'sheet', subjects: [{ id: 'thrower', kind: 'actor', layer: c.canvas, root, height, face,
+    bounds: { x: x - 24 * scale, y: foot - height, width: 58 * scale, height },
+    contact: { point: root, surface: { x, y: foot } } }] },
+    life: { actors: [{ id: 'thrower', role: 'player', x: face.x + face.width / 2, y: face.y, height,
+      state: entry.state, action, revision: entry.revision }] } };
+}
+window.__GA_ART_STAGE__ = () => witness.stage;
+window.__GA_LIFE__ = () => witness.life;

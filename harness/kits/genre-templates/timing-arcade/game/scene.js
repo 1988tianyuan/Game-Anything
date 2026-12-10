@@ -233,49 +233,124 @@ function orchardWindow(c, g, p, color) {
   }
 }
 
-function keeper(c, g, p, age, receipt, reduced) {
-  if (g.phone) return;
-  const x = g.faceX - Math.min(66, g.faceX * .32);
-  const y = g.control.y + 43;
+// The orchard keeper works the swing: tracks it while it moves, pushes on a contact, cheers a lit
+// lantern and drops his shoulders on a miss. The pose is the cast witness for the life check.
+function keeperSpot(g) {
+  if (g.phone) return { x: g.x - 128, y: g.control.y + 40, s: .62 };
+  return { x: g.faceX - Math.min(66, g.faceX * .32), y: g.control.y + 43, s: 1 };
+}
+
+function keeper(c, g, p, pose, lean, age, reduced) {
+  const { x, y, s } = keeperSpot(g);
   const skin = blend(p.sky, p.danger, .38);
   const coat = blend(p.night, p.mid, .29);
-  const motion = !reduced && receipt ? Math.sin(Math.min(1, age / 690) * Math.PI) : 0;
-  oval(c, x+8,y+6,39,8,blend(p.night,p.accent,.32));
-  line(c, [[x-12,y-31],[x-16,y-3],[x-5,y-3]], p.night, 11);
-  line(c, [[x+4,y-27],[x+11,y],[x+23,y]], p.night, 12);
-  poly(c, [[x-13,y-84],[x+10,y-81],[x+18,y-36],[x+11,y-26],[x-19,y-26],[x-23,y-57]], coat, p.night, 2);
-  oval(c,x+2,y-92,14,16,skin);
-  poly(c, [[x-16,y-94],[x-12,y-110],[x+6,y-115],[x+16,y-104],[x+17,y-96]],
-    p.accent,p.night,2);
-  line(c, [[x-16,y-96],[x+22,y-96]], p.night, 5);
-  line(c, [[x-15,y-80],[x+15,y-80],[x+7,y-61]], blend(p.danger, p.sky, .24), 8);
-  line(c, [[x+9,y-74],[x+19,y-57+motion*7],[x+35+motion*6,y-70-motion*12]], coat, 10);
-  oval(c,x+35+motion*6,y-70-motion*12,5,6,skin);
-  const crateX = g.faceX + g.faceW + Math.min(64,g.faceX*.30);
+  const beat = reduced ? 1 : Math.sin(Math.min(1, age / 520) * Math.PI);
+  const hop = pose === 'celebrate' && !reduced ? Math.abs(Math.sin(age / 170)) * 6 : 0;
+  const slump = pose === 'fail' ? 7 : 0;
+  const tilt = (pose === 'work' ? lean * 7 : 0) + (pose === 'fail' ? -3 : 0);
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  const k = (px, py) => [px + tilt * (-py / 110), py - hop + (py < -40 ? slump * (-py / 110) : 0)];
+  oval(c, 8, 6, 39, 8, blend(p.night, p.accent, .32));
+  line(c, [k(-12, -31), [-16, -3], [-5, -3]], p.night, 11);
+  line(c, [k(4, -27), [11, 0], [23, 0]], p.night, 12);
+  poly(c, [k(-13, -84), k(10, -81), k(18, -36), k(11, -26), k(-19, -26), k(-23, -57)], coat, p.night, 2);
+  const [hx, hy] = k(2, -92 + slump * .6);
+  oval(c, hx, hy, 14, 16, skin);
+  poly(c, [[hx - 18, hy - 2], [hx - 14, hy - 18], [hx + 4, hy - 23], [hx + 14, hy - 12], [hx + 15, hy - 4]], p.accent, p.night, 2);
+  line(c, [[hx - 18, hy - 4], [hx + 20, hy - 4]], p.night, 5);
+  line(c, [k(-15, -80), k(15, -80), k(7, -61)], blend(p.danger, p.sky, .24), 8);
+  const shoulder = k(9, -74);
+  const back = k(-11, -74);
+  let hand, other;
+  if (pose === 'celebrate') {
+    hand = [shoulder[0] + 16, shoulder[1] - 34 - beat * 6];
+    other = [back[0] - 16, back[1] - 32 - beat * 6];
+  } else if (pose === 'fail') {
+    hand = [shoulder[0] + 18, shoulder[1] + 22];
+    other = [back[0] - 18, back[1] + 22];
+  } else if (pose === 'work' && age < 520) {
+    hand = [shoulder[0] + 24 + beat * 8, shoulder[1] + 2 - beat * 14];
+    other = [back[0] - 6, back[1] + 30];
+  } else {
+    hand = [shoulder[0] + 16 + lean * 6, shoulder[1] + 18];
+    other = [back[0] - 6, back[1] + 30];
+  }
+  for (const [from, to] of [[shoulder, hand], [back, other]]) {
+    line(c, [from, [(from[0] + to[0]) / 2 + 3, (from[1] + to[1]) / 2 + 6], to], coat, 10);
+    oval(c, to[0], to[1], 5, 6, skin);
+  }
+  c.restore();
+  const top = y - (124 + hop) * s;
+  return { x, y: top, height: 132 * s };
+}
+
+function crate(c, g, p) {
+  if (g.phone) return;
+  const y = g.control.y + 43;
+  const crateX = g.faceX + g.faceW + Math.min(64, g.faceX * .30);
   plate(c, crateX-28,y-37,62,38,blend(p.danger, p.ground, .53),p.night,3,2.5);
   line(c, [[crateX-22,y-23],[crateX+28,y-23]], p.night, 2);
   line(c, [[crateX-22,y-9],[crateX+28,y-9]], p.night, 2);
   shapeLantern(c, crateX-7,y-53,18,blend(p.sky,p.danger,.19),blend(p.ground,p.danger,.35),p.night);
 }
 
-function shapeLantern(c, x, y, s, body, rim, ink) {
+// Fireflies drift over the dark rows; dusk never stands still.
+function fireflies(c, g, p, time, reduced, color) {
+  const count = g.phone ? 9 : 16;
+  for (let i = 0; i < count; i++) {
+    const t = reduced ? 0 : time;
+    const bx = seeded(i * 7 + 1) * g.w;
+    const by = g.h * (.62 + seeded(i * 3 + 2) * .34);
+    const x = bx + Math.sin(t * .7 + i * 1.9) * 26;
+    const y = by + Math.cos(t * .9 + i * 2.3) * 14;
+    const glow = reduced ? .6 : .35 + .65 * Math.max(0, Math.sin(t * 2.1 + i * 1.3));
+    c.save();
+    c.globalAlpha = .22 * glow;
+    oval(c, x, y, 9, 9, color.hit);
+    c.globalAlpha = .55 + .45 * glow;
+    oval(c, x, y, 2.4, 2.4, color.pointer);
+    c.restore();
+  }
+}
+
+function shapeLantern(c, x, y, s, body, rim, ink, flame) {
   poly(c, [[x-s*.54,y-s*.55],[x+s*.54,y-s*.55],[x+s*.66,y-s*.29],
     [x+s*.59,y+s*.48],[x+s*.34,y+s*.65],[x-s*.34,y+s*.65],[x-s*.59,y+s*.48],
     [x-s*.66,y-s*.29]], body, ink, Math.max(1, s * .09));
   line(c, [[x-s*.5,y-s*.29],[x+s*.5,y-s*.29]], rim, Math.max(1, s * .08));
   line(c, [[x-s*.47,y+s*.39],[x+s*.47,y+s*.39]], rim, Math.max(1, s * .08));
-  line(c, [[x,y-s*.25],[x,y+s*.35]], rim, Math.max(1, s * .075));
+  // A lit lantern shows a flame glowing through the paper instead of its bare frame.
+  if (flame) {
+    oval(c, x, y + s * .05, s * .44, s * .4, flame.halo);
+    poly(c, [[x, y - s * .2], [x + s * .13, y + s * .04], [x + s * .1, y + s * .2], [x, y + s * .25],
+      [x - s * .1, y + s * .2], [x - s * .13, y + s * .04]], flame.core);
+  } else line(c, [[x,y-s*.25],[x,y+s*.35]], rim, Math.max(1, s * .075));
   plate(c, x-s*.47, y-s*.63, s*.94, s*.16, ink, null, 2);
 }
 
-function receipts(c, g, p, S, config, color, device) {
+function receipts(c, g, p, S, config, color, device, time, reduced) {
   const spacing = g.faceW * .90 / config.rounds;
   for (let i = 0; i < config.rounds; i++) {
     const x = g.x + (i - (config.rounds - 1) / 2) * spacing;
     const y = g.receiptY - spacing * Math.pow((i - (config.rounds - 1) / 2) / (config.rounds / 2), 2) * .52;
     const past = S.history[i];
     const material = past ? (past.ok ? color.hit : color.miss) : color.dim;
-    if (device === 'lantern') shapeLantern(c, x, y, spacing * .61, material, color.trim, p.night);
+    if (device === 'lantern' && past?.ok) {
+      // A lit lantern on the string flickers like a flame.
+      const flicker = reduced ? .7 : .55 + .45 * Math.sin(time * 5.3 + i * 2.1) * Math.sin(time * 2.9 + i);
+      const reach = spacing * (1.05 + .15 * flicker);
+      const halo = c.createRadialGradient(x, y, 0, x, y, reach);
+      halo.addColorStop(0, color.glow);
+      halo.addColorStop(1, color.glow + '00');
+      c.save();
+      c.globalAlpha = .45 + .35 * flicker;
+      c.fillStyle = halo;
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+      c.restore();
+    }
+    if (device === 'lantern') shapeLantern(c, x, y, spacing * .61, material, color.trim, p.night, past?.ok && color.flame);
     else {
       plate(c, x - spacing*.4, y - spacing*.51, spacing*.8, spacing*1.1, color.dim, color.trim, 1, 1.4);
       plate(c, x - spacing*.27, y - spacing*.28, spacing*.54, spacing*.61, material, null, 0);
@@ -335,9 +410,17 @@ function wave(c, g, p, S, phase, active, color) {
   return [px, py];
 }
 
+const swingLimit = (g) => Math.min(.84, Math.asin(Math.min(.9, g.faceW * .30 / g.radius)));
+// Where the swinging body is at a phase tick, and how far through its arc (-1 to 1).
+function swingAt(g, period, tick) {
+  const share = Math.sin(tick / period * TAU);
+  const angle = share * swingLimit(g);
+  return [g.x + Math.sin(angle) * g.radius, g.pivot + Math.cos(angle) * g.radius, share];
+}
+
 function swing(c, g, p, S, phase, active, color, device) {
-  const { x, pivot, radius, phone, faceW } = g;
-  const maxAngle = Math.min(.84, Math.asin(Math.min(.9, faceW * .30 / radius)));
+  const { x, pivot, radius, phone } = g;
+  const maxAngle = swingLimit(g);
   const point = (angle, length = radius) => [x + Math.sin(angle) * length, pivot + Math.cos(angle) * length];
   const angleAt = (tick) => Math.sin(tick / S.cue.period * TAU) * maxAngle;
   const angle = angleAt(phase);
@@ -367,7 +450,7 @@ function swing(c, g, p, S, phase, active, color, device) {
       oval(c, bx, by, scale*1.12, scale*1.02, color.hit);
       c.restore();
     }
-    shapeLantern(c, bx, by, scale, active ? color.hit : color.pointer, color.trim, p.ink);
+    shapeLantern(c, bx, by, scale, active ? color.hit : color.pointer, color.trim, p.ink, active && color.flame);
   } else {
     oval(c, bx, by, scale*.7, scale*.7, color.trim);
     oval(c, bx, by, scale*.61, scale*.61, active ? color.hit : p.night);
@@ -377,12 +460,15 @@ function swing(c, g, p, S, phase, active, color, device) {
   return [bx, by];
 }
 
+function contactPoint(g, receipt, device) {
+  if (device === 'relay') return [g.x, (g.top + g.gaugeY) / 2];
+  const [x, y] = swingAt(g, receipt.period, receipt.anchor + receipt.delta);
+  return [x, y];
+}
+
 function contact(c, g, p, receipt, age, reduced, color, device) {
   if (!receipt || age >= 1170) return;
-  const { x, pivot, radius, top, gaugeY } = g;
-  const a = (receipt.anchor + receipt.delta) / receipt.period * TAU;
-  const ax = device === 'relay' ? x : x + Math.sin(Math.sin(a)*.7) * radius;
-  const ay = device === 'relay' ? (top + gaugeY) / 2 : pivot + Math.cos(Math.sin(a)*.7) * radius;
+  const [ax, ay] = contactPoint(g, receipt, device);
   const tone = receipt.ok ? color.hit : color.miss;
   const progress = reduced ? .35 : age / 1170;
   const size = (receipt.ok ? 39 : 29) + 106 * (1 - (1 - progress) ** 2);
@@ -449,16 +535,18 @@ export function mountScene(canvas, { device, pack }) {
   const p = Object.fromEntries(roles.map((role) => [role, tokens.getPropertyValue('--ga-' + role).trim()]));
   const render = ({ 'flat-vector':'vector', 'monochrome-dither':'dither', 'bold-comic':'comic' })[pack];
   const colors = {
-    vector: { hit: blend(p.surface, p.danger, .27), miss: p.danger, dim: blend(p.accent, p.ground, .37),
+    vector: { flame: { halo: blend(p.surface, p.danger, .36), core: blend(p.danger, p.surface, .4) },
+      glow: blend(p.surface, p.danger, .42), hit: blend(p.surface, p.danger, .27), miss: p.danger, dim: blend(p.accent, p.ground, .37),
       trim: blend(p.ground, p.danger, .34), pointer: p.surface, board: blend(p.night, p.accent, .46), marker: p.accent },
-    dither: { hit: p.surface, miss: p.mid, dim: blend(p.ink, p.mid, .33), trim: blend(p.mid, p.surface, .51),
+    dither: { glow: p.surface, hit: p.surface, miss: p.mid, dim: blend(p.ink, p.mid, .33), trim: blend(p.mid, p.surface, .51),
       pointer: p.ground, board: blend(p.ink, p.mid, .23), marker: p.surface },
-    comic: { hit: p.surface, miss: blend(p.danger, p.ground, .48), dim: blend(p.mid, p.ground, .26), trim: p.ground,
+    comic: { glow: p.surface, hit: p.surface, miss: blend(p.danger, p.ground, .48), dim: blend(p.mid, p.ground, .26), trim: p.ground,
       pointer: blend(p.surface, p['on-accent'], .3), board: blend(p.ink, p.mid, .55), marker: p.surface },
   }[render];
   const drawBackground = ({ lantern: orchard, camera: studio, relay: switchBay })[device];
   let g;
   let witness;
+  let actors = [];
 
   function resize() {
     const w = innerWidth, h = innerHeight, dpr = devicePixelRatio || 1;
@@ -472,7 +560,7 @@ export function mountScene(canvas, { device, pack }) {
     return g;
   }
 
-  function paint({ S, config, status, time, age, recovering, receipt, fraction, reduced }) {
+  function paint({ S, config, status, time, age, recovering, receipt, fraction, reduced, steps = 0, last = null }) {
     ctx.setTransform(1,0,0,1,0,0);
     ctx.drawImage(background,0,0);
     ctx.setTransform(g.dpr,0,0,g.dpr,0,0);
@@ -482,7 +570,7 @@ export function mountScene(canvas, { device, pack }) {
     const pos = S.cue.anchor + delta + actualFraction;
     const active = status === 'playing' && Math.abs(delta) <= S.cue.half;
     ambient(ctx, g, p, reduced ? 0 : time, reduced, colors, device);
-    if (device === 'lantern') keeper(ctx, g, p, age, receipt, reduced);
+    if (device === 'lantern') fireflies(ctx, g, p, time, reduced, colors);
     const [bx, by] = device === 'relay' ? wave(ctx, g, p, S, pos, active, colors)
       : swing(ctx, g, p, S, pos, active, colors, device);
     const diameter = device === 'relay' ? 20 : g.phone ? 52 : 77;
@@ -492,10 +580,37 @@ export function mountScene(canvas, { device, pack }) {
     witness = { scene: device, subjects: [{ id: 'instrument', kind: 'actor', layer: canvas, bounds, face: bounds,
       root: pivot, height: diameter, contact: { point: pivot, surface: pivot } }] };
     gauge(ctx, g, p, S, active, colors, actualFraction);
-    receipts(ctx, g, p, S, config, colors, device);
+    receipts(ctx, g, p, S, config, colors, device, time, reduced);
+    actors = [];
+    if (device === 'lantern') {
+      crate(ctx, g, p);
+      // The keeper cheers or slumps after a lantern is decided, pushes on a contact, and otherwise
+      // follows the swing while it moves.
+      const ended = status !== 'playing';
+      // With reduced motion the keeper holds the result pose until the next move instead of animating through it.
+      const verdict = last?.ok ? 'celebrate' : 'fail';
+      const pose = ended ? (status === 'won' ? 'celebrate' : 'fail')
+        : !last ? 'idle'
+        : last.round && reduced ? verdict
+        : last.round && recovering ? (age < 360 && !last.idle ? 'work' : verdict)
+        : 'work';
+      const lean = S.round >= 2 && !ended ? swingAt(g, S.cue.period, pos)[2] : 0;
+      const body = keeper(ctx, g, p, pose, lean, ended ? time * 1000 % 1040 : age, reduced);
+      actors.push({ id: 'keeper', role: 'player', ...body, state: pose, revision: steps, action: last?.id ?? null });
+    }
     contact(ctx, g, p, receipt, reduced && (S.round < 2 || recovering) ? 150 : age, reduced, colors, device);
   }
 
+  // The feedback card sits just above the lantern where the contact happened.
+  function feedbackAt(receipt) {
+    if (!receipt) return null;
+    const [x, y] = contactPoint(g, receipt, device);
+    const lift = device === 'relay' ? 70 : (g.phone ? 39 : 59) * .9 + 18;
+    return { x, y: y - lift };
+  }
+
+  // The result card replays the night as the lantern string: each lantern hangs above the centre line
+  // when it was pushed late and below it when early; lit ones glow, missed ones stay dark.
   function paintReceipt(element, S) {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0 || height === 0) return;
@@ -504,18 +619,29 @@ export function mountScene(canvas, { device, pack }) {
     const c = element.getContext('2d');
     c.scale(g.dpr, g.dpr);
     const midpoint = height / 2;
-    const step = (width - 22) / S.history.length;
+    const step = (width - 22) / Math.max(1, S.history.length);
     plate(c, 1, 1, width - 2, height - 2, colors.board, p.ink, 3, 2);
-    line(c, [[11,midpoint],[width-11,midpoint]], colors.trim, 1.4);
+    line(c, [[11, midpoint], [width - 11, midpoint]], colors.trim, 1.4);
+    const size = Math.min(step * .7, height * .24);
     for (const [i, { ok, delta, period }] of S.history.entries()) {
       const x = 11 + step * i + step / 2;
-      const bar = Math.max(4, Math.abs(delta) / (period / 2) * midpoint * .86);
-      const floor = delta < 0 ? midpoint : midpoint - bar;
-      rect(c, x - step*.31, floor, step*.62, bar, ok ? colors.hit : colors.miss, 1);
-      if (delta === 0) oval(c, x, midpoint-8, Math.min(2.6, step*.2), 2.6, colors.hit);
+      const y = midpoint - clamp(delta / (period / 2), -1, 1) * (midpoint - size * .9);
+      line(c, [[x, midpoint], [x, y]], colors.trim, 1.2);
+      if (device === 'lantern') {
+        if (ok) {
+          const halo = c.createRadialGradient(x, y, 0, x, y, size * 1.3);
+          halo.addColorStop(0, colors.glow);
+          halo.addColorStop(1, colors.glow + '00');
+          c.fillStyle = halo;
+          c.fillRect(x - size * 1.3, y - size * 1.3, size * 2.6, size * 2.6);
+        }
+        shapeLantern(c, x, y, size, ok ? colors.hit : colors.miss, colors.trim, p.night, ok && colors.flame);
+      } else {
+        oval(c, x, y, size * .45, size * .45, ok ? colors.hit : colors.miss);
+      }
     }
   }
 
-  return { resize, paint, paintReceipt, stage: () => witness };
+  return { resize, paint, paintReceipt, feedbackAt, stage: () => witness, life: () => ({ actors }) };
 }
 

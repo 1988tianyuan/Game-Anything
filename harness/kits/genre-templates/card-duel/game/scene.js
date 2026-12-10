@@ -183,8 +183,10 @@ export function createBenchPainter(canvas, instrument, side) {
   let resize = true;
   let background;
   let lastStill;
-  let subject;
-  let reaction;
+  let meter;
+  let pose;
+  const id = side ? 'rival-meter' : 'bench-meter';
+  const role = side ? 'npc' : 'player';
   const observer = new ResizeObserver(() => { resize = true; });
   observer.observe(canvas);
   const draw = ({ time, reduced, parts, effect, reading, target }) => {
@@ -192,7 +194,7 @@ export function createBenchPainter(canvas, instrument, side) {
       const rect = canvas.getBoundingClientRect();
       w = rect.width;
       h = rect.height;
-      dpr = window.devicePixelRatio || 1;
+      dpr = Math.min(devicePixelRatio || 1, 2);
       if (w <= 0 || h <= 0) return;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -206,17 +208,19 @@ export function createBenchPainter(canvas, instrument, side) {
       resize = false;
       lastStill = null;
     }
-    const still = reduced ? parts.map(({ join, value }) => join + value).join() + ':' + (effect?.age <= 1120) : null;
-    if (still !== null && still === lastStill) return;
+    const still = [reduced ? 0 : time, reading, target, effect?.revision, effect?.age <= 1120,
+      ...parts.map(({ join, value }) => join + value)].join(':');
+    if (still === lastStill) return;
     lastStill = still;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(background, 0, 0);
     ctx.scale(dpr, dpr);
     const layout = shape(parts);
     const margin = Math.min(35, w * .10);
-    const anchor = parts.length ? h * .65 : h * .53;
-    const unit = Math.min(1.24, (w - margin * 2) / (layout.w * 65), h / 80);
-    const row = Math.min(30, (anchor - 13) / Math.max(1, layout.h - 1));
+    const anchor = parts.length ? h * .7 : h * .6;
+    const ceiling = meterRadius(w, h) * 2 + 20;
+    const row = Math.min(40, (anchor - ceiling) / Math.max(1, layout.h - 1));
+    const unit = Math.min(1.9, (w - margin * 2) / (layout.w * 65), h / 90, layout.h > 1 ? row / 26 : Infinity);
     const y = Math.max(0, anchor);
     const end = network(ctx, layout, margin, w - margin, y, row, colors, instrument, unit);
     for (const x of [margin, w - margin]) {
@@ -229,38 +233,71 @@ export function createBenchPainter(canvas, instrument, side) {
       spot(ctx, Math.max(margin, x - 12), y, 3, side ? colors.mid : colors.danger);
     }
     impact(ctx, end, w, h, colors, instrument, effect, reduced);
-    const meter = mountMeter(ctx, w, h, colors, reading, target, effect, instrument);
-    if (!side) {
-      const { left, top } = canvas.getBoundingClientRect();
-      const { x, y, radius } = meter;
-      const root = { x: left + x, y: top + y + radius + 5 };
-      const bounds = { x: left + x - radius, y: top + y - radius, width: radius * 2, height: radius * 2 + 5 };
-      const face = { ...bounds, height: radius * 2 };
-      subject = { id: 'bench-meter', kind: 'actor', layer: canvas, root, bounds, face,
-        height: bounds.height, contact: { point: root, surface: root } };
-      reaction = { id: subject.id, action: effect?.action ?? '', revision: effect?.revision ?? 0,
-        state: effect && effect.age < 900 ? 'measuring' : 'idle' };
-    }
+    const active = effect && effect.age < 300;
+    const state = active ? (effect.kind === 'lock' ? 'react' : 'work') : 'idle';
+    meter = mountMeter(ctx, w, h, colors, reading, target, effect, instrument, reduced);
+    pose = { id, role, action: effect?.action ?? '', revision: effect?.revision ?? 0, state };
   };
-  return { draw, subject: () => subject, reaction: () => reaction };
+  function subject() {
+    if (!meter) return null;
+    const { left, top } = canvas.getBoundingClientRect();
+    const { x, y, radius } = meter;
+    const root = { x: left + x, y: top + y + radius + 5 };
+    const bounds = { x: left + x - radius, y: top + y - radius, width: radius * 2, height: radius * 2 + 5 };
+    const face = { ...bounds, height: radius * 2 };
+    return { id, kind: 'actor', layer: canvas, root, bounds, face, height: bounds.height,
+      contact: { point: root, surface: root } };
+  }
+  return { draw, subject, reaction(world) {
+    const actor = subject();
+    return actor && { ...pose, x: actor.root.x - world.left, y: actor.bounds.y - world.top, height: actor.height };
+  } };
 }
 
-function mountMeter(ctx, w, h, colors, reading, target, effect, instrument) {
-  const radius = Math.min(20, h * .16, w * .10);
+const meterRadius = (w, h) => Math.min(32, h * .17, w * .1);
+
+function mountMeter(ctx, w, h, colors, reading, target, effect, instrument, reduced) {
+  const radius = meterRadius(w, h);
   const x = w * .18;
   const y = radius + 8;
-  const ring = effect && effect.age >= 0 && effect.age < 700;
+  const active = effect && effect.age <= (reduced ? 1120 : 300);
+  const lock = active && effect.kind === 'lock';
   const line = instrument === 'spring' ? 2.5 : 1.5;
   box(ctx, x - radius - 4, y + radius + 5, (radius + 4) * 2, 4, colors.ink);
   box(ctx, x - radius * .55, y, radius * 1.1, radius + 5, colors.mid, colors.ink, line);
   spot(ctx, x, y, radius, colors.ink);
-  spot(ctx, x, y, radius - line, ring ? colors.ground : colors.surface);
-  const fraction = Math.min(1, reading / Math.max(target * 2, reading));
+  spot(ctx, x, y, radius - line, lock ? colors.success : active ? colors.ground : colors.surface);
+  const progress = active && !reduced ? Math.min(1, effect.age / 210) : 1;
+  const needle = reading + ((effect?.from ?? reading) - reading) * (1 - progress) ** 2;
+  const fraction = Math.min(1, needle / Math.max(target * 2, needle));
   const angle = Math.PI * (1.18 + .72 * fraction);
   path(ctx, [[x, y], [x + Math.cos(angle) * radius * .75, y + Math.sin(angle) * radius * .75]],
-    ring ? colors.danger : colors.accent, 2.4);
-  spot(ctx, x, y, 2.8, colors.ink);
+    active ? colors.danger : colors.accent, 2.4);
+  const eye = radius * .27;
+  for (const dx of [-eye, eye]) {
+    if (lock) path(ctx, [[x + dx - 2, y + eye], [x + dx, y + eye - 2], [x + dx + 2, y + eye]], colors.ink, 1.8);
+    else spot(ctx, x + dx, y + eye, active ? 2.7 : 1.5, colors.ink);
+  }
   return { x, y, radius };
+}
+
+function perimeter(width, height, inset) {
+  const c = Math.min(28, inset.x * 1.5 + 10);
+  const [l, t, r, b] = [inset.x, inset.y, width - inset.x, height - inset.y];
+  return [[l + c, t], [r - c, t], [r, t + c], [r, b - c], [r - c, b], [l + c, b], [l, b - c], [l, t + c], [l + c, t]];
+}
+
+function along(points, lengths, total, distance) {
+  let d = ((distance % total) + total) % total;
+  for (let i = 1; i < points.length; i++) {
+    if (d <= lengths[i - 1]) {
+      const f = d / lengths[i - 1];
+      const [a, b] = [points[i - 1], points[i]];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    }
+    d -= lengths[i - 1];
+  }
+  return points[0];
 }
 
 export function createHallPainter(canvas, instrument) {
@@ -268,9 +305,9 @@ export function createHallPainter(canvas, instrument) {
   let width = 0;
   let height = 0;
   let ratio = 1;
-  let colors, backingLayer, rotors;
+  let colors, backingLayer, loop, lengths, total;
   let resized = true;
-  let wasReduced = false;
+  let lastTime;
   new ResizeObserver(() => { resized = true; }).observe(canvas);
 
   return (time, reduced) => {
@@ -291,50 +328,53 @@ export function createHallPainter(canvas, instrument) {
       colors = palette();
       bg.fillStyle = colors.sky;
       bg.fillRect(0, 0, width, height);
-      bg.globalAlpha = .48;
-      bg.fillStyle = colors.ground;
-      bg.fillRect(0, height * .16, width, height * .70);
-      bg.globalAlpha = .23;
-      const angle = instrument === 'wall' ? 11 : 22;
-      for (let x = 0; x < width + height; x += angle) {
-        path(bg, [[x, height * .16], [x - width * .54, height * .86]], colors.mid, instrument === 'spring' ? 2 : 1);
-      }
-      const extent = Math.min(63, Math.max(28, width * .058));
-      rotors = [[.055, .25], [.945, .42], [.055, .66], [.945, .84]].map(([x, y]) =>
-        ({ x: width * x, y: height * y, r: extent }));
-      bg.globalAlpha = .65;
-      for (const { x, y, r } of rotors) {
-        spot(bg, x, y, r + 5, colors.mid);
-        spot(bg, x, y, r + 2, colors.surface);
-        spot(bg, x, y, r, colors.sky);
-        path(bg, [[x, 0], [x, height]], colors.mid, 2);
-      }
-      ctx.drawImage(backingLayer, 0, 0);
+      // Workshop paper: a soft lamp pool and a faint drafting grid.
+      const glow = bg.createRadialGradient(width / 2, height * .42, 20, width / 2, height * .42, Math.max(width, height) * .7);
+      glow.addColorStop(0, colors.surface);
+      glow.addColorStop(1, colors.sky);
+      bg.fillStyle = glow;
+      bg.fillRect(0, 0, width, height);
+      bg.globalAlpha = instrument === 'spring' ? .16 : .12;
+      const step = instrument === 'wall' ? 18 : 28;
+      bg.beginPath();
+      for (let x = (width / 2) % step; x < width; x += step) { bg.moveTo(x, 0); bg.lineTo(x, height); }
+      for (let y = 0; y < height; y += step) { bg.moveTo(0, y); bg.lineTo(width, y); }
+      bg.strokeStyle = colors.mid;
+      bg.lineWidth = 1;
+      bg.stroke();
+      bg.globalAlpha = 1;
+      // A bus bar framing the room; current runs around it at rest.
+      const side = (width - Math.min(1112, width)) / 2;
+      const inset = { x: side > 56 ? side / 2 : 6, y: 6 };
+      loop = perimeter(width, height, inset);
+      lengths = loop.slice(1).map((p, i) => Math.hypot(p[0] - loop[i][0], p[1] - loop[i][1]));
+      total = lengths.reduce((a, b) => a + b, 0);
+      bg.globalAlpha = .55;
+      path(bg, loop, colors.mid, instrument === 'spring' ? 4 : 3);
+      bg.globalAlpha = 1;
+      for (let i = 1; i < loop.length; i++) spot(bg, loop[i][0], loop[i][1], 4, colors.mid);
       resized = false;
     }
-    if (reduced && wasReduced && !redraw) return;
-    wasReduced = reduced;
-    for (const [index, { x, y, r }] of rotors.entries()) {
-      const clipX = Math.max(0, Math.floor((x - r - 4) * ratio));
-      const clipY = Math.max(0, Math.floor((y - r - 4) * ratio));
-      const clipW = Math.min(canvas.width - clipX, Math.ceil((r * 2 + 8) * ratio));
-      const clipH = Math.min(canvas.height - clipY, Math.ceil((r * 2 + 8) * ratio));
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(backingLayer, clipX, clipY, clipW, clipH, clipX, clipY, clipW, clipH);
-      ctx.scale(ratio, ratio);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(index * 1.18 + (index % 2 ? 1 : -1) * (reduced ? 0 : time / 1800));
-      ctx.globalAlpha = .75;
-      for (let i = 0; i < 3; i++) {
-        ctx.rotate(Math.PI * 2 / 3);
-        path(ctx, [[0, 0], [r * .44, -r * .30], [r * .84, -r * .08], [r * .68, r * .37]],
-          null, 0, colors.mid);
+    const tick = reduced ? 0 : time;
+    if (!redraw && tick === lastTime) return;
+    lastTime = tick;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(backingLayer, 0, 0);
+    ctx.scale(ratio, ratio);
+    // Charge packets: a bright head with a fading tail, alternating polarity colours.
+    for (let n = 0; n < 6; n++) {
+      const head = tick / 12 + n * total / 6;
+      const color = n % 2 ? colors.accent : colors.danger;
+      for (let k = 0; k < 6; k++) {
+        const [x, y] = along(loop, lengths, total, head - k * 11);
+        ctx.globalAlpha = 1 - k * .15;
+        spot(ctx, x, y, 6.5 - k * .8, color);
       }
-      ctx.globalAlpha = 1;
-      spot(ctx, 0, 0, 5, colors.ink);
-      ctx.restore();
+      const [x, y] = along(loop, lengths, total, head);
+      ctx.globalAlpha = .22;
+      spot(ctx, x, y, 13, color);
     }
+    ctx.globalAlpha = 1;
   };
 }
 
@@ -348,17 +388,46 @@ export function paintCertificate(canvas, status) {
   ctx.scale(ratio, ratio);
   const colors = palette();
   const ink = status === 'won' ? colors.success : status === 'lost' ? colors.danger : colors.accent;
-  const x = width / 2;
-  const y = 44;
-  ctx.globalAlpha = .45;
-  box(ctx, 9, 9, width - 18, height - 18, 'transparent', ink, 1);
-  spot(ctx, x, y, 26, ink);
-  spot(ctx, x, y, 22, colors.surface);
+  // Certificate paper: warm fill, a double rule frame and faint guilloche waves.
+  box(ctx, 0, 0, width, height, colors.surface);
+  ctx.globalAlpha = .12;
+  for (let row = 0; row < 7; row++) {
+    const base = height * (row + .5) / 7;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 6) {
+      const y = base + Math.sin(x / 23 + row) * 5 + Math.sin(x / 9 + row * 2) * 2;
+      x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = .8;
+  box(ctx, 5, 5, width - 10, height - 10, 'transparent', ink, 2, 12);
+  box(ctx, 10, 10, width - 20, height - 20, 'transparent', ink, 1, 9);
   ctx.globalAlpha = 1;
+  // Seal in the art column (left on wide screens, top-left on phones).
+  const phone = width < 500;
+  const r = (phone ? 64 : 92) / 2 - 3;
+  const x = (phone ? 12 : 18) + r + 3;
+  const y = phone ? 12 + r + 6 : height / 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = i * Math.PI / 12;
+    const rr = i % 2 ? r : r * .86;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.fillStyle = ink;
+  ctx.fill();
+  spot(ctx, x, y, r * .68, colors.surface);
+  spot(ctx, x, y, r * .58, ink);
+  const s = r * .3;
+  ctx.lineCap = 'round';
   if (status === 'won') {
-    path(ctx, [[x - 10, y], [x - 2, y + 8], [x + 10, y - 9]], ink, 3);
+    path(ctx, [[x - s, y], [x - s * .25, y + s * .75], [x + s, y - s * .8]], colors.surface, 4);
   } else {
-    path(ctx, [[x - 8, y], [x + 8, y]], ink, 3);
-    if (status === 'draw') path(ctx, [[x - 8, y + 5], [x + 8, y + 5]], ink, 3);
+    const lift = status === 'draw' ? s * .3 : 0;
+    path(ctx, [[x - s, y - lift], [x + s, y - lift]], colors.surface, 4);
+    if (status === 'draw') path(ctx, [[x - s, y + lift], [x + s, y + lift]], colors.surface, 4);
   }
 }

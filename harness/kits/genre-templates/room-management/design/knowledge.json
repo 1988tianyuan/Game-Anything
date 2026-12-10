@@ -7,7 +7,12 @@
       "statement": "Complete the steps of an order in sequence before the deadline.",
       "misconception": "Working a station out of order consumes time and cannot finish the ticket.",
       "source": "Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.",
+      "sourceId": "room-ticket-rules",
+      "section": "apply: ordered station steps, rework and rush closing",
       "accuracy": "simplified",
+      "boundary": "fictionalised",
+      "boundaryNote": "The recipes and tick costs are authored shop rules. They do not model real baking, bicycle repair, or printing procedures.",
+      "verification": "From seed 1, use station-0 then station-1 to serve the first customer. Replay from the same seed with station-1 first: the wrong move spends time without advancing either ticket step or the order count.",
       "dependsOn": []
     }
   ]

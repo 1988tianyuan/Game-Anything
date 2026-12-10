@@ -66,6 +66,15 @@ export const commands = {
     'Pass provider settings as --param name=value; ga assets providers lists each provider, its key and its parameters.'],
   'assets providers': ['', 'List the generation providers, the media each makes, its key and its parameters.', 'json',
     'Add a provider by putting its file in a GA_PROVIDER_PATH folder.'],
+  'art recipes': ['', 'List the generated-art recipes (cast, props, backdrop, keyart …).', ''],
+  'art bible': ['[<dir>]', 'Write or check the game’s art bible: its own look, specific and not a repeat.', ''],
+  'art prompt': ['<dir> <recipe>', 'Build an image-generation prompt from the art bible and a recipe.', 'items= item= scene= zone= cols= rows= name='],
+  'art gen': ['<dir>', 'Generate one image from a saved prompt with the person’s own key (for hosts without an image tool).', 'as= provider= yes?'],
+  'art tier': ['<dir>', 'Show which art, 3D and audio routes this machine can run: code only, open assets, local models or paid keys.', 'json?'],
+  'art search': ['<dir> "<query>"', 'Search open-licence assets (images, textures, HDRIs, models, sounds) before generating anything.', 'kind= limit='],
+  'art use': ['<dir> <id>', 'Download a searched asset, record it in the ledger and credit it in THIRD_PARTY_NOTICES.md.', 'out= kind='],
+  'art make': ['<dir> <kind>', 'Cut out an image here; make images, 3D models, sound, voice or music with a local model or tool, or with the person’s own Meshy, Tripo or ElevenLabs key.', 'as= image= prompt= text= voice= seconds= rig= animations= provider= yes?'],
+  'art add': ['<dir> <image>', 'Add a generated image: key and cut a sheet into sprites, record its prompt and link it to the key art.', 'as= provider= grid= names='],
   'art-shots': ['<dir>', 'Capture a fixed art-review shot set.', 'round= all'],
   'art-board': ['<dir>', 'Build the local art review board.', ''],
   'art-check': ['<dir>', 'Check asset provenance and visual evidence.', diagnostic],
@@ -89,7 +98,7 @@ export const commands = {
     'Without --preview the in-game run must have passed. --preview lists a build still awaiting that run as untested.'],
 };
 
-const parents = new Set(['style', 'content', 'registry', 'assets', 'session', 'mod']);
+const parents = new Set(['style', 'content', 'registry', 'assets', 'art', 'session', 'mod']);
 const minOptional = (usage) => usage.split(' ').filter((word) => word.startsWith('<') || word.includes('|')).length;
 const maxPositionals = (usage) => usage.split(' ').filter(Boolean).length;
 

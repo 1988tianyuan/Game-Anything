@@ -1,5 +1,80 @@
-.annotation.endpoint { background: var(--ga-ink); color: var(--ga-surface); border-radius: var(--ga-radius-edge); }
-.annotation.legend { border: var(--ga-border) solid var(--ga-ink); }
-.annotation.job-grade { font-size: var(--ga-type-label); border: var(--ga-border) solid var(--ga-ink); }
-.target.piece { white-space: nowrap; }
-.target.piece .symbol { margin-inline-end: 0; }
+/* Header: the subtitle sits under the title on the mast and on the ready card. */
+.site-subtitle { width: fit-content; max-width: 100%; margin-top: 2px; color: var(--ga-ink); font-weight: var(--ga-weight); }
+#ready .site-subtitle { margin: 0 auto var(--ga-space-sm); }
+#mast h1 { font-size: clamp(30px, 4.2vw, var(--ga-type-display)); }
+#stats .measure.low { color: var(--ga-on-accent); background: var(--ga-danger); }
+
+/* The tutorial layer spans the screen but only its cards should paint or catch hits. */
+.ga-tutorial { visibility: hidden; }
+.ga-tutorial > * { visibility: visible; }
+body:has(#menu:not([hidden])) .ga-tutorial > *, body:has(#end:not([hidden])) .ga-tutorial > *,
+html:is([data-ga-state="ready"], [data-ga-state="paused"]) .ga-tutorial > *,
+.past-tutorial .ga-tutorial > :is(.ga-tutorial__confirmed, .ga-tutorial__controls) { visibility: hidden; }
+
+/* The spotlight and the prompt already point at the move; the arrow would cover the neighbouring piece. */
+.ga-tutorial__cue { display: none; }
+
+/* Feedback reads as one line of world news at the bottom centre. */
+#news { left: 50%; translate: -50% 0; width: max-content; max-width: min(78vw, 540px); padding: 6px 12px; }
+
+/* Pieces are tokens on the board: a material mark over its cost. */
+.target.piece {
+  min-width: 44px; box-sizing: border-box;
+  display: grid; justify-items: center; align-content: center; gap: 0;
+  min-height: 46px; padding: 3px 4px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.target.piece .symbol { margin: 0; font-size: 18px; line-height: 1; }
+.target.piece.undo { display: flex; gap: 4px; }
+.target.piece [data-ga-preview] { line-height: 1.1; }
+.target.piece.heavy { border-width: calc(var(--ga-border) + 2px); }
+.target.piece.undo { border-style: dashed; }
+.target.primary-control { white-space: nowrap; }
+.target.primary-control .action-sub { margin-top: 2px; font-size: 1em; }
+
+.annotation.endpoint { background: var(--ga-ink); color: var(--ga-surface); border-radius: var(--ga-radius-edge); padding: 2px 8px; }
+.annotation.verdict { width: max-content; padding: 4px 12px; border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-edge); box-shadow: var(--ga-shadow); }
+.annotation.verdict.pass { background: var(--ga-success); color: var(--ga-on-accent); }
+.annotation.verdict.fail { background: var(--ga-danger); color: var(--ga-on-accent); }
+.annotation.speech { width: max-content; max-width: min(190px, 46vw); padding: 2px 6px; gap: 4px; }
+
+/* The result card: each line carries its own paper so the card itself stays open. */
+#end { width: min(320px, calc(100% - 34px)); text-align: start; background: none; border: 0; box-shadow: none; padding: 0; }
+#end::before { inset: -100vmax; background: var(--veil-local); box-shadow: none; z-index: -1; }
+#end .seal { position: absolute; right: 8px; top: 6px; width: 30px; height: 30px; margin: 0; }
+#end .seal::before { inset: 5px 8px 8px; }
+[data-status="lost"] #end .seal::before { inset: 12px 6px; }
+#end :is(p, h2) { width: fit-content; max-width: calc(100% - 44px); margin-bottom: 4px; padding: 3px 8px; background: var(--ga-surface); }
+#end #tally { margin-block: var(--ga-space-xs); }
+#end #tally .measure { width: fit-content; }
+#end button { width: 100%; }
+#end-reset { margin-top: var(--ga-space-xs); }
+
+@media (max-width: 679px) {
+  :root { --tutorial-top: var(--board-top, 168px); }
+  /* After the last guided step there is no prompt left; its closing toast would sit on the next row of pieces. */
+  .ga-tutorial:has(> .ga-tutorial__prompt[hidden]) > .ga-tutorial__confirmed { visibility: hidden; }
+  #news { top: var(--news-top, 200px); bottom: auto; left: var(--safe); translate: none; max-width: calc(100% - 2 * var(--safe)); padding: 4px 10px; }
+  #stats .measure { padding: 3px 6px; }
+  .target.piece { min-height: 46px; }
+  .annotation.speech { max-width: min(230px, 62vw); }
+}
+
+@media (max-height: 500px) and (min-width: 680px) {
+  .ga-tutorial__controls { inset: auto auto 8px var(--safe); }
+  .target.piece { min-height: 44px; padding: 1px 4px; line-height: 1.05; }
+  .target.piece.heavy { border-width: var(--ga-border); box-shadow: inset 0 0 0 2px var(--ga-ink), var(--ga-shadow); }
+}
+
+@media (max-width: 679px) and (max-height: 739px) {
+  /* A short phone tightens the header so the whole route, its pieces and the crew fit one screen. */
+  #mast h1 { font-size: 24px; }
+  .site-subtitle, #mast > p, #news { font-size: 15px; }
+  #stats .measure { font-size: 14px; padding: 2px 5px; }
+  /* The tutorial toggle shares the news row; the news keeps clear of it and may wrap into the reserved line. */
+  .ga-tutorial__controls { inset: var(--news-top, 200px) var(--safe) auto auto; }
+  .ga-tutorial__toggle { font-size: 14px; padding: 4px 6px; }
+  #news { max-width: calc(100% - 2 * var(--safe) - 126px); }
+  .target.piece.undo { display: grid; gap: 0; }
+  .target.piece { min-height: 44px; padding: 0; gap: 0; }
+  .target.piece .symbol { font-size: 16px; }
+}

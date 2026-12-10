@@ -19,9 +19,11 @@ node harness/cli/ga.mjs serve .ga-tmp/kiln-relay
 node harness/cli/ga.mjs arena .ga-tmp/kiln-relay --n 8 --policies informed,random
 ```
 
-Use the five order positions, then send a crew signal or stay silent. Some opening shifts allow
-only small adjustments. The illuminated duct marks show which earlier orders reach the site
-this shift. The outlook assumes no new incidents and keeps the current instrument setting.
+Pick a notch on the throttle rail by the fan, then raise a crew flag on the mast or say nothing.
+Some opening shifts allow only small adjustments. The lit duct beads show which earlier orders reach
+the site this shift. The arrow on the thermometer is the outlook, which assumes no new incidents and
+keeps the current instrument setting. Before a signal, the Next shift card gives the range each readout
+can land in across this shift's possible incidents.
 The language button preserves the shift. Append `?lang=en`, `?lang=zh-CN` or `?seed=17` to the play URL.
 Escape pauses or resumes. Replay restarts the same seed.
 
@@ -33,7 +35,7 @@ generated from that pair.
 
 | File | Knobs |
 | --- | --- |
-| `theme.json` | Package ID, world name, 2D style pack, and complete English and Chinese titles, goal, instrument names, tutorial lines and incident bulletins. Every incident ID and tail needs a localized bulletin. |
+| `theme.json` | Package ID, world name, 2D style pack, and complete English and Chinese titles, a one-sentence `about`, goal, instrument names, tutorial lines and incident bulletins. Every incident ID and tail needs a localized bulletin. |
 | `theme.json` `art` | The `orchard`, `kiln` and `observatory` scene slots pair with `rotor`, `wheel` or `baffle`, `flag`, `bell` or `lamp`, and `flat`, `hatch` or `pixel` drawing. |
 | `rules/<slug>.json` | Domain slug, instrument range, opening limits and neutral setting. Weighted lag stages sum to 1 and set the outlook horizon. Tune activity, reading, pulse and expectation responses, guidance and trust, and crisis thresholds. |
 | `rules/<slug>.json` `tiers` and `incidents` | Four tiers control shift count, starting pressure, incident intensity and the three handover limits. Incident entries choose a signed load or pulse, arrival fraction, jitter, spread, optional decaying tail and optional difficulty filter. |

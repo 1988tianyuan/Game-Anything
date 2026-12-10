@@ -20,39 +20,64 @@
       <p class="goal" data-ga-goal></p>
       <div id="settings" data-ga-hud role="group">
         <button type="button" class="ga-button setting" data-ga-locale-switch id="locale"></button>
-        <button type="button" class="ga-button setting" id="sound" aria-pressed="false"></button>
+        <button type="button" class="ga-button setting" id="sound" aria-pressed="false">
+          <svg class="speaker" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="cone" d="M3 9h4l5-4v14l-5-4H3z"></path>
+            <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>
+            <path class="slash" d="M15 9l6 6M21 9l-6 6"></path>
+          </svg>
+        </button>
         <button type="button" class="ga-button setting" id="pause"></button>
       </div>
       <div id="stats" data-ga-hud="critical">
         <div class="measure" id="shift" data-ga-meter="period" data-ga-deadline="period">
           <span data-ga-meter-label id="window"></span>
-          <div id="progress" aria-hidden="true"></div>
+          <small class="next" id="next-period" data-ga-preview><span data-ga-delta="period"></span></small>
+          <svg id="progress" aria-hidden="true"></svg>
         </div>
         <div class="measure" id="delay" data-ga-meter="avgDelay" data-ga-fail="above">
           <span data-ga-meter-label></span> <b></b>
+          <i class="jam" data-ga-warning hidden></i>
+          <small class="next" id="next-delay" data-ga-preview><span data-ga-delta="avgDelay"></span></small>
+        </div>
+        <div class="measure" id="blocked" data-ga-meter="strikes" data-ga-fail="above">
+          <span data-ga-meter-label></span> <b></b>
+          <i class="jam" data-ga-warning hidden></i>
+          <small class="next" id="next-blocked" data-ga-preview><span data-ga-delta="strikes"></span></small>
         </div>
         <div class="measure" id="changes" data-ga-meter="changes">
           <span data-ga-meter-label></span> <b></b>
+          <small class="cost" id="edit-cost" data-ga-preview><i class="pre"></i><span data-ga-delta="changes"></span><i class="post"></i></small>
+          <small class="next" id="next-changes" data-ga-preview><span data-ga-delta="changes"></span></small>
         </div>
       </div>
     </header>
     <div id="news" class="ga-toast" data-ga-feedback role="status" hidden></div>
-    <footer id="desk">
-      <div id="dial" data-ga-hud>
-        <span id="cycle-label"></span>
-        <b id="cycle"></b>
-        <button type="button" class="ga-button" id="shorter" data-ga-action="cycle-down" data-ga-world-object="dial"></button>
-        <button type="button" class="ga-button" id="longer" data-ga-action="cycle-up" data-ga-world-object="dial"></button>
+    <div id="dispatch" data-ga-hud>
+      <div id="dial">
+        <button type="button" class="ga-button dial-step" id="shorter" data-ga-action="cycle-down" data-ga-world-object="dial"></button>
+        <span id="dial-read"><svg id="cycle-label" viewBox="0 0 24 24" role="img"><circle cx="12" cy="13" r="8"></circle><path d="M12 13V8.5M12 13l3 2M10 3h4"></path></svg> <b id="cycle"></b></span>
+        <button type="button" class="ga-button dial-step" id="longer" data-ga-action="cycle-up" data-ga-world-object="dial"></button>
       </div>
-      <button id="run" type="button" class="ga-button" data-primary data-ga-action="run" data-ga-world-object="release">
+      <button id="run" type="button" class="ga-button" data-primary data-ga-action="run" data-ga-world-object="release"
+        aria-describedby="next-period next-delay next-blocked next-changes">
         <span id="run-label"></span><span class="triangle" aria-hidden="true"></span>
       </button>
-    </footer>
+    </div>
     <section id="end" class="ga-menu" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
-      <div class="seal" aria-hidden="true"></div>
-      <h2 id="end-title"></h2>
+      <div class="end-head">
+        <svg class="stamp" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="29"></circle>
+          <path class="tick" d="M18 33 L28 43 L47 22"></path>
+          <path class="cross" d="M21 21 L43 43 M43 21 L21 43"></path>
+        </svg>
+        <div>
+          <h2 id="end-title"></h2>
+          <p class="recap"></p>
+        </div>
+      </div>
       <p data-ga-cause></p>
-      <p class="recap"></p>
+      <svg class="trend" role="img"></svg>
       <button type="button" class="ga-button" data-primary data-ga-ui="restart" id="restart"></button>
     </section>
     <section id="menu" class="ga-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>

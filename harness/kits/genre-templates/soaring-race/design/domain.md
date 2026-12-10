@@ -23,7 +23,9 @@ Runs integrate four half-second updates per crew command.
    The margin is a forecast. The verifier uses measured crossing or ground
    contact. Beating the rival gives 20 more points.
 5. **Visibility.** Young, far and cloudless columns can be missed by sight.
-   The instrument reports vertical air at the wing. No private vent schedule,
+   The practice tier opens over an unmarked column on the first leg, with
+   broader columns than the cup tiers. The instrument reports vertical air at
+   the wing. No private vent schedule,
    exact lift strength, generator state or seed enters the policy observation.
 
 The course is reduced to one track axis and the cross-track component of an

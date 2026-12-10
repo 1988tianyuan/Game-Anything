@@ -18,31 +18,29 @@
   "locales": {
     "en": {
       "title": "Heatline",
-      "setting": "Wall specimen trials",
+      "setting": "Wall heat duel",
+      "about": "Play wall layers and thermal bridges to match a target heat resistance and outscore your rival.",
       "component": "Specimen",
-      "measurement": "Thermal resistance",
       "unit": "K/W",
       "series": "Layer",
       "parallel": "Bridge",
       "rival": "Venn",
       "first": "Play the Layer card.",
       "confirm": "The layer raises the reading to {raised}.",
-      "next": "Play Bridge to hit {target}.",
-      "openingDone": "On target. Lock the reading."
+      "next": "Play Bridge to hit {target}."
     },
     "zh-CN": {
       "title": "一线温差",
-      "setting": "墙体试样赛",
+      "setting": "墙体热阻",
+      "about": "用叠层牌和热桥牌调节墙体热阻，比对手更接近目标热阻。",
       "component": "试样",
-      "measurement": "热阻",
       "unit": "K/W",
       "series": "叠层",
       "parallel": "热桥",
       "rival": "温恩",
       "first": "打出叠层牌。",
       "confirm": "叠层把读数提高到 {raised}。",
-      "next": "打出热桥牌，命中 {target}。",
-      "openingDone": "命中目标。锁定读数。"
+      "next": "打出热桥牌，命中 {target}。"
     }
   }
 }

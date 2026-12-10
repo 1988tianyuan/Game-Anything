@@ -10,16 +10,23 @@ export const opening = () => '';
 
 const symbols = { wood: '╱', fiber: '≋', haul: '◇', screen: '◀', mat: '▧', stoke: '✦', wait: '☾' };
 const workDuration = 650;
+// Lowest painted edge of each object below its anchor, in scene units.
+const footing = { wood: 0, fiber: 0, haul: 6, screen: 4, mat: 22, stoke: 20 };
 
 function landmarks({ w, h, phone }) {
-  const scale = Math.min(phone ? w / 450 : w / 1060, h / 760);
+  // Three framings: portrait phone, short landscape (a phone on its side) and desktop.
+  const short = !phone && h < 560;
+  const scale = short ? Math.min(w / 1180, h / 600) : Math.min(phone ? w / 450 : w / 1060, h / 760);
   const compact = phone && h < 650;
   const positions = phone ? {
     camp: [.50, .49], flag: [.38, .347], screen: [.20, .445], stoke: [.79, .465], mat: [.49, .566],
-    wood: [.21, .676], fiber: [.79, .685], haul: [.78, .342], wait: [.49, .808],
+    wood: [.20, .71], fiber: [.79, .71], haul: [.78, .342], wait: [.56, .87],
+  } : short ? {
+    camp: [.60, .56], flag: [.52, .33], screen: [.44, .58], stoke: [.76, .58], mat: [.53, .76],
+    wood: [.13, .64], fiber: [.88, .80], haul: [.88, .32], wait: [.70, .87],
   } : {
     camp: [.50, .545], flag: [.40, .378], screen: [.295, .544], stoke: [.66, .54], mat: [.52, .68],
-    wood: [.167, .716], fiber: [.826, .715], haul: [.797, .405], wait: [.495, .83],
+    wood: [.215, .74], fiber: [.826, .715], haul: [.797, .405], wait: [.495, .83],
   };
   return {
     scale,
@@ -28,38 +35,88 @@ function landmarks({ w, h, phone }) {
   };
 }
 
-function supplies(S, config, t, id) {
+const lightCost = (id) => id === 'haul' ? 2 : 1;
+
+// What a move changes, shown on its control before use: the stock it brings, the loss it blocks,
+// the heat it adds and, on the day's last light, whether tonight will count as a warm night.
+function preview(S, config, t, id) {
+  const now = window.GAME_RULES.env.observe(S);
+  const next = window.GAME_RULES.env.observe({ ...S, fuel: S.fuel + Number(id === 'stoke'),
+    screen: id === 'screen' ? S.weather.side : S.screen, mat: S.mat || id === 'mat' });
+  // A full bag (capacity) caps what a source can add.
+  const add = (source, item) => Math.min(config.yield[source][item], config.capacity - S[item ? 'fiber' : 'wood']);
+  const parts = {
+    wood: [t('woodGain', { n: add(0, 0) })],
+    fiber: [t('fiberGain', { n: add(1, 1) })],
+    haul: [add(2, 0) > 0 && t('woodGain', { n: add(2, 0) }), add(2, 1) > 0 && t('fiberGain', { n: add(2, 1) }),
+      t('lightCost', { cost: lightCost(id) })],
+    screen: [S.screen < 0 && t('woodCost', { cost: config.screenCost }), t('windCut', { n: now.draft - next.draft })],
+    mat: [t('fiberCost', { cost: config.matCost }), t('groundCut', { n: now.floor - next.floor })],
+    stoke: [t('woodCost', { cost: 1 }), t('heatGain', { n: next.heat - now.heat })],
+  }[id].filter(Boolean);
+  const night = S.time - lightCost(id) <= 0 ? Number(next.margin >= 0) : null;
+  return { parts, night };
+}
+
+// Per-day limits, shown apart from the preview: what is left at a source, or how often a move fits.
+function limit(S, config, t, id) {
   switch (id) {
-    case 'wood': return t('find', { left: S.supply[0] });
-    case 'fiber': return t('find', { left: S.supply[1] });
-    case 'haul': return t('lightCost', { cost: 2 });
-    case 'screen': return S.screen < 0 ? t('woodCost', { cost: config.screenCost }) : '';
-    case 'mat': return t('fiberCost', { cost: config.matCost });
-    case 'stoke': return t('woodCost', { cost: 1 });
+    case 'wood': return t('left', { n: S.supply[0] });
+    case 'fiber': return t('left', { n: S.supply[1] });
+    case 'haul': return t('left', { n: S.supply[2] });
+    case 'screen': return t('perDay', { n: 1 });
+    case 'mat': return t('once');
+    case 'stoke': return t('left', { n: config.maxFuel - S.fuel });
     default: return '';
   }
 }
 
+function span(parent, text, attrs = {}) {
+  const el = document.createElement('span');
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
 export function view({ S, config, layout, status, t, tutorial, button, stat, legal, label }) {
   document.querySelector('.subtitle').textContent = t('subtitle');
+  // Turn limits reset each day: the kernel's round counter is the turn.
+  document.documentElement.dataset.gaTurn = 'round';
   if (status !== 'playing') return;
   const { points, scale } = landmarks(layout);
   const forecast = window.GAME_RULES.env.observe(S);
   stat(t('light', S), { style: S.time === 1 ? 'light last-light' : 'light' });
-  for (const id of ['woodStock', 'fiberStock']) stat(t(id, S), { style: 'stock' });
-  stat(t('losses', forecast), { style: 'losses' });
-  stat(t('heat', forecast), { style: 'heat' });
+  // The night's whole sum in one line: heat minus the two losses. Stocks are drawn at the tent.
   const margin = forecast.margin >= 0 ? '+' + forecast.margin : forecast.margin;
-  stat(t('margin', { margin }), { style: forecast.margin < 0 ? 'margin cold' : 'margin warm' });
+  stat(t('ledger', { ...forecast, margin }), { style: forecast.margin < 0 ? 'ledger cold' : 'ledger warm' });
   label(t(S.weather.side ? 'windRight' : 'windLeft'), { x: points.flag[0], y: points.flag[1] - 6 * scale },
     { style: 'wind-label' });
   for (const id of legal) {
     const [x, y] = points[id];
-    button(id, t(id === 'screen' && S.screen >= 0 ? 'turn' : id),
-      { x, y: y + (id === 'wait' ? 3 : 20) * scale },
+    // Each control hangs from its top edge just under the lowest edge of its object, so a longer
+    // preview grows downward and the object stays in view. Rest stays centred on its basket.
+    const drop = id === 'wait' ? 3 * scale : footing[id] * scale + 4;
+    const el = button(id, t(id === 'screen' && S.screen >= 0 ? 'turn' : id),
+      { x, y: y + drop },
       { style: id === 'wait' ? 'idle camp-control' : 'camp-control', symbol: symbols[id],
         hot: tutorial && (S.turn === 0 ? id === 'wood' : id === 'screen'),
-        sub: supplies(S, config, t, id), label: id === 'wait' ? t('wait') + '. ' + t('wake') : undefined });
+        label: id === 'wait' ? t('wait') + '. ' + t('wake') : undefined });
+    if (id === 'wait') continue;
+    // Short parts stay whole; the line may break between them on a narrow control.
+    const line = span(el, '', { class: 'action-sub' });
+    const { parts, night } = preview(S, config, t, id);
+    const shown = span(line, '', { 'data-ga-preview': '' });
+    parts.forEach((part, i) => { if (i) shown.append(' · '); span(shown, part, { class: 'part' }); });
+    if (night !== null) {
+      shown.append(' · ');
+      span(shown, t('nightGain', { n: '+' + night }), { 'data-ga-delta': 'good', 'data-ga-value': String(night),
+        class: 'part ' + (night ? 'night-warm' : 'night-cold') });
+    }
+    // The day's limit is a small tally chip after the control's name, like a stack count.
+    const chip = span(el, limit(S, config, t, id), { class: 'action-limit' });
+    el.insertBefore(chip, line);
+    el.insertBefore(document.createTextNode(' '), chip);
   }
 }
 
@@ -205,6 +262,25 @@ function camp(c, p, time, S, mono) {
   if (S.fuel > 0) oval(c, -47, -47, 6, 9, mono ? p.surface : p.sky);
 }
 
+// What the ranger has carried home sits at the tent door: one log or one sheaf per unit.
+function stock(c, p, S, mono) {
+  oval(c, -96, 33, 50, 9, mono ? p.ink : p.night + '30');
+  for (let i = 0; i < S.wood; i++) {
+    const x = -134 + i * 6, y = 30 - i * 9;
+    line(c, [[x, y], [x + 34, y - 2]], p.ink, 10);
+    line(c, [[x, y - 1], [x + 34, y - 3]], mono ? p.surface : p.ground, 6);
+    oval(c, x + 34, y - 2, 5, 5, p.ink);
+    oval(c, x + 34, y - 2, 3.2, 3.2, p.surface);
+  }
+  for (let i = 0; i < S.fiber; i++) {
+    const x = -84 + i * 13, y = 32;
+    for (let j = 0; j < 5; j++) {
+      line(c, [[x, y], [x - 7 + j * 3.5, y - 24 - (j % 2) * 5]], mono ? p.ink : p.success, 2.2);
+    }
+    line(c, [[x - 4, y - 9], [x + 4, y - 9]], mono ? p.ink : p.accent, 2.5);
+  }
+}
+
 function fence(c, p, S, mono) {
   const ready = S.screen >= 0;
   const slant = ready && S.screen ? 1 : -1;
@@ -286,18 +362,29 @@ function bed(c, p, built, mono) {
   poly(c, [[-38, 2], [-16, -2], [1, 8], [-28, 13]], mono ? p.ink : p.accent);
 }
 
-function ranger(c, p, stride, reach, time, mono) {
+function ranger(c, p, stride, reach, time, mono, pose) {
+  const shiver = pose === 'fail' ? Math.sin(time * 40) * 1.5 : 0;
+  c.translate(shiver, 0);
   oval(c, 0, 1, 24, 6, mono ? p.ink : p.ink + '50');
   line(c, [[-7, -27], [-7 + stride, -3.5]], p.ink, 7);
   line(c, [[8, -27], [8 - stride, -3.5]], p.ink, 7);
-  poly(c, [[-11, -68], [15, -67], [25, -32], [12, -18], [-20, -26], [-22, -53]],
+  const hunch = pose === 'fail' ? 6 : 0;
+  poly(c, [[-11, -68 + hunch], [15, -67 + hunch], [25, -32], [12, -18], [-20, -26], [-22, -53 + hunch]],
     mono ? p.surface : p.accent, p.ink, 2);
-  rect(c, -22, -64, 19, 27, mono ? p.ink : p.mid, 4);
-  oval(c, 6, -73, 12, 15, p.ink);
-  oval(c, 11, -71, 8, 8, p.surface);
-  line(c, [[4, -82], [21, -81]], mono ? p.ink : p.accent, 4);
-  line(c, [[16, -57], [24 + reach * .3, -44 + stride - reach], [30 + reach * .45, -42 + stride - reach]], p.ink, 6);
-  line(c, [[3, -65], [18, -63], [29, -66 + Math.sin(time * 4) * 4]], mono ? p.ink : p.ground, 5);
+  rect(c, -22, -64 + hunch, 19, 27, mono ? p.ink : p.mid, 4);
+  oval(c, 6, -73 + hunch, 12, 15, p.ink);
+  oval(c, 11, -71 + hunch, 8, 8, p.surface);
+  line(c, [[4, -82 + hunch], [21, -81 + hunch]], mono ? p.ink : p.accent, 4);
+  if (pose === 'celebrate') {
+    const wave = Math.sin(time * 6) * 4;
+    line(c, [[-10, -60], [-22, -76], [-20 + wave, -92]], p.ink, 6);
+    line(c, [[16, -60], [28, -78], [26 - wave, -94]], p.ink, 6);
+  } else if (pose === 'fail') {
+    line(c, [[-12, -54], [4, -46], [20, -52]], p.ink, 6);
+  } else {
+    line(c, [[16, -57], [24 + reach * .3, -44 + stride - reach], [30 + reach * .45, -42 + stride - reach]], p.ink, 6);
+  }
+  line(c, [[3, -65 + hunch], [18, -63 + hunch], [29, -66 + hunch + Math.sin(time * 4) * 4]], mono ? p.ink : p.ground, 5);
 }
 
 let paintedStage;
@@ -305,7 +392,7 @@ let paintedLife;
 window.__GA_ART_STAGE__ = () => paintedStage;
 window.__GA_LIFE__ = () => paintedLife;
 
-function publishStage(layer, S, walker, stride, reach, scale, moving, id, target) {
+function publishStage(layer, S, walker, stride, reach, scale, moving, id, target, pose) {
   const [x, y] = walker;
   const box = ([left, top], a, b, w, h) => ({
     x: left + a * scale, y: top + b * scale, width: w * scale, height: h * scale,
@@ -324,12 +411,13 @@ function publishStage(layer, S, walker, stride, reach, scale, moving, id, target
     mat: [-54, -10, 109, 33], stoke: [-40, -29, 80, 42], wait: [-54, -10, 109, 33],
   }[id];
   paintedStage = {
-    scene: 'camp',
+    scene: pose ? 'result' : 'camp',
     subjects: [actor, { id, kind: 'target', layer, bounds: box(target, ...shape) }],
   };
   paintedLife = { actors: [{
     id: 'ranger', role: 'player', x: face.x + face.width / 2, y: face.y, height,
-    state: moving ? (id === 'wait' ? 'react' : 'work') : 'idle', revision: S.turn, action: moving ? id : null,
+    state: pose ?? (moving ? (id === 'wait' ? 'react' : 'work') : 'idle'), revision: S.turn,
+    action: moving || pose ? id : null,
   }] };
 }
 
@@ -348,10 +436,27 @@ function spindrift(c, { w, h }, { points, scale }, p, S, time, mono, gust) {
   }
 }
 
+// On a portrait phone the result card takes the top of the screen, so the camera drops to keep
+// the ranger and the camp below it.
+function resultLift({ phone, h }, { points, scale }, status) {
+  const card = document.querySelector('#end');
+  if (!phone || status === 'playing' || !card || card.hidden) return 0;
+  const face = points.camp[1] - 96 * scale;
+  const room = h - points.mat[1] - 36 * scale;
+  return Math.max(0, Math.min(room, card.getBoundingClientRect().bottom + 12 - face));
+}
+
 export function paint(c, { S, layout, time, p, motion, effect, age, status }) {
   const { w, h } = layout;
-  const { points, scale } = background(c, layout, p);
   const mono = p.pack === 'monochrome-dither';
+  const lift = resultLift(layout, landmarks(layout), status);
+  c.save();
+  if (lift) {
+    c.fillStyle = mono ? p.surface : p.sky;
+    c.fillRect(0, 0, w, h);
+    c.translate(0, lift);
+  }
+  const { points, scale } = background(c, layout, p);
   const gust = S.weather.side ? -1 : 1;
   const moving = Boolean(motion && effect && age >= 0 && age < workDuration);
   const nightFlash = moving && effect.newRound;
@@ -364,7 +469,10 @@ export function paint(c, { S, layout, time, p, motion, effect, age, status }) {
   at(c, points.haul, scale, () => pile(c, p, S, 'haul', mono));
   at(c, wood, scale, () => pile(c, p, S, 'wood', mono));
   at(c, fiber, scale, () => pile(c, p, S, 'fiber', mono));
-  at(c, points.camp, scale, () => camp(c, p, time, S, mono));
+  at(c, points.camp, scale, () => {
+    camp(c, p, time, S, mono);
+    stock(c, p, S, mono);
+  });
   at(c, points.screen, scale, () => fence(c, p, S, mono));
   at(c, points.mat, scale, () => bed(c, p, S.mat, mono));
   at(c, points.stoke, scale, () => hearth(c, p, S, time, mono, nightFlash && effect.good));
@@ -376,11 +484,14 @@ export function paint(c, { S, layout, time, p, motion, effect, age, status }) {
   });
   const idlePosition = [points.camp[0] + 41 * scale, points.camp[1] - 4 * scale];
   const route = [target[0] - idlePosition[0], target[1] - idlePosition[1]];
-  const walk = moving && focus !== 'wait' ? pulse * Math.min(1, 125 * scale / Math.hypot(...route)) : 0;
+  // On a small phone the controls sit close to the tent, so the ranger only steps out of the door.
+  const stepOut = (layout.phone && h < 650 ? 55 : 125) * scale;
+  const walk = moving && focus !== 'wait' ? pulse * Math.min(1, stepOut / Math.hypot(...route)) : 0;
   const walker = idlePosition.map((value, i) => value + route[i] * walk);
   const stride = Math.sin(time * 13) * (walk ? 8 : 1.5);
   const reach = moving ? 7 + 11 * pulse : 0;
-  at(c, walker, scale, () => ranger(c, p, stride, reach, time, mono));
+  const pose = status === 'won' ? 'celebrate' : status === 'lost' ? 'fail' : null;
+  at(c, walker, scale, () => ranger(c, p, stride, reach, time, mono, pose));
   at(c, points.wait, scale, () => {
     oval(c, -21, -15, 29, 7, mono ? p.ink : p.night + '40');
     rect(c, -38, -39, 27, 20, mono ? p.surface : p.ground, 5);
@@ -394,11 +505,12 @@ export function paint(c, { S, layout, time, p, motion, effect, age, status }) {
     if (effect.good) at(c, points.stoke, scale, () => hearth(c, p, S, time, mono, true));
   }
   if (moving) sparks(c, target[0], target[1] - 25 * scale, age, mono ? p.ink : p.surface, scale);
-  if (status === 'won' && !mono) {
-    oval(c, w * .69, h * .22, 98 * scale, 98 * scale, p.surface + '96');
-  } else if (status === 'lost') {
+  if (status === 'won' && !mono) oval(c, w * .69, h * .22, 98 * scale, 98 * scale, p.surface + '96');
+  c.restore();
+  if (status === 'lost') {
     c.fillStyle = mono ? p.ink + '23' : p.night + '55';
     c.fillRect(0, 0, w, h);
   }
-  publishStage(c.canvas, S, walker, stride, reach, scale, moving, focus, target);
+  const shift = ([x, y]) => [x, y + lift];
+  publishStage(c.canvas, S, shift(walker), stride, reach, scale, moving, focus, shift(target), pose);
 }

@@ -18,6 +18,7 @@
   ],
   "rushCost": 1,
   "rework": 2,
+  "waitCost": [1, 2, 2],
   "recipes": [
     [
       0,

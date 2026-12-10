@@ -18,13 +18,14 @@
 .annotation.tug { font-size: var(--ga-type-label); }
 .annotation.tug.surge, .annotation.line-gauge[data-ga-level="danger"] { color: var(--ga-on-accent); background: var(--ga-danger); }
 .annotation.line-gauge { border: var(--ga-border) solid var(--ga-ink); padding-inline: var(--ga-space-md); }
-#news { padding: var(--ga-space-xs) var(--ga-space-md); bottom: var(--ga-space-md); }
-#stage:not([data-status="playing"]) #stats { visibility: hidden; }
-#end { width: min(348px, calc(100% - 28px)); max-height: 88dvh; overflow: auto; padding: var(--ga-space-sm); }
+#news { padding: var(--ga-space-xs) var(--ga-space-sm); inset: auto; translate: -50% 0; width: max-content; max-width: min(84vw, 440px); line-height: 1.15; text-align: center; text-wrap: balance; }
+#stage:not([data-status="playing"]) :is(#stats, #mast h1, #mast .subtitle, #mast .goal) { visibility: hidden; }
+#end { width: min(320px, calc(100% - 28px)); max-height: 88dvh; overflow: auto; padding: var(--ga-space-sm); }
 #end #restart { display: block; width: 100%; }
-#end #specimen { display: block; width: 100%; height: clamp(100px, 16vh, 132px); margin-block: var(--ga-space-sm); }
-#catch-log { padding: 0; margin-block: var(--ga-space-sm); list-style: none; }
-#catch-log li { padding-block: var(--ga-space-xs); border-top: var(--ga-border) solid var(--ga-ink); }
+#end #end-reset { display: block; width: 100%; margin-top: var(--ga-space-sm); }
+#end #specimen { display: block; width: 100%; height: clamp(96px, 15vh, 120px); margin-block: var(--ga-space-sm); }
+#catch-log { padding: 0; margin-block: var(--ga-space-xs); list-style: none; }
+#catch-log li { padding-block: 0; border-top: var(--ga-border) solid var(--ga-ink); }
 .ga-tutorial__prompt, .ga-tutorial__confirmed {
   color: var(--ga-ink);
   background: var(--ga-surface);
@@ -39,17 +40,17 @@
 @media (max-width: 679px) {
   #mast { inset-inline: max(var(--ga-space-sm), 14px); top: 68px; }
   #mast h1 { font-size: var(--ga-type-title); }
+  #mast .subtitle { display: none; }
+  #news { max-width: 62vw; padding: var(--ga-space-xs); line-height: 1.1; }
   #mast .measure { font-size: var(--ga-type-readable); }
   #mast .measure.weather { flex-basis: 100%; padding: 0; }
   #settings { top: -56px; }
   .target { padding-inline: var(--ga-space-xs); }
   .target.tackle .symbol { display: none; }
   .target.move-action .action-sub { font-size: var(--ga-type-body); }
-  #news { bottom: var(--ga-space-sm); }
 }
 @media (max-height: 500px) and (min-width: 680px) {
   #mast { top: var(--ga-space-sm); }
   #mast h1 { font-size: var(--ga-type-title); }
   .annotation.site-name { font-size: var(--ga-type-body); }
-  #news { bottom: var(--ga-space-xs); }
 }

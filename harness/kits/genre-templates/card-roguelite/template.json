@@ -53,15 +53,17 @@
     ]
   },
   "materializer": {
-    "module": "../build.mjs",
-    "export": "legacyPackageFiles",
+    "module": "./materialize.mjs",
+    "export": "cardRogueliteFiles",
     "args": [
-      "family",
       "name",
       "root",
-      "config",
+      "options",
       "theme",
-      "options"
+      "config",
+      "styleFiles",
+      "dependencies",
+      "repo"
     ]
   }
 }

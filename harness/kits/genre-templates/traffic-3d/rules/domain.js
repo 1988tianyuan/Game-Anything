@@ -17,9 +17,15 @@
   const idealOffset = (k, C) => mod(Math.round(travel(k)), C);
   const circ = (a, b, C) => { const d = mod(a - b, C); return Math.min(d, C - d); };
   const storage = (k, i) => Math.floor(JUNCTIONS[k].blocks[i] / CAR_M);  // vehicles per lane
+  // Hidden per-seed inputs: each later gate's feeder rush comes a period early, on time or late,
+  // and its feeder runs between the low and high bias.
+  const RUSH_SHIFT = [-1, 1];
+  const FEEDER_LOW = 0.92, FEEDER_SPAN = 0.16;
 
   // Seeded demand noise in [-1, 1], derived from the hidden noise seed (no stored table).
   function noise(S, i) {
+    // A forecast copy pins the hidden noise to an end of its range; live play never sets this.
+    if (S.noiseBound) return S.noiseBound;
     let h = Math.imul(S.noiseSeed ^ Math.imul(i + 1, 0x9e3779b1), 0x85ebca6b) >>> 0;
     h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
     h ^= h >>> 16;
@@ -223,12 +229,34 @@
     return after < before - 1e-9 ? ['K3:follow'] : after > before + 1e-9 ? ['K3:violate'] : [];
   }
 
+  // Run forecast: replay the coming window with every hidden input at an end of its range (rush timing
+  // early/on time/late at each later gate, feeder bias low/high, demand noise low/high). The real window
+  // lands inside the spread; the half-second pad and whole-second rounding cover inputs between two ends.
+  function runSpread(S) {
+    const spread = { avgDelay: [Infinity, -Infinity], strikes: [Infinity, -Infinity] };
+    const [early, late] = RUSH_SHIFT;
+    const rush = Array.from({ length: late - early + 1 }, (_, i) => early + i);
+    for (const noiseBound of [-1, 1]) for (const a of rush) for (const b of rush) {
+      for (const bias of [FEEDER_LOW, FEEDER_LOW + FEEDER_SPAN]) {
+        const copy = structuredClone(S);
+        Object.assign(copy, { noiseBound, shift: [0, a, b], crossBias: [1, bias, bias] });
+        simulatePeriod(copy);
+        for (const key in spread) {
+          const d = copy[key] - S[key];
+          spread[key] = [Math.min(spread[key][0], d), Math.max(spread[key][1], d)];
+        }
+      }
+    }
+    spread.avgDelay = [Math.floor(spread.avgDelay[0] - 0.5), Math.ceil(spread.avgDelay[1] + 0.5)];
+    return spread;
+  }
+
   const rules = {
     init(seed, tools) {
       const S = {
         period: 0, cycle: cycle.initial, changes: CHANGES, scale: 1, difficulty: config.defaultDifficulty,
-        shift: [0, tools.int(-1, 1), tools.int(-1, 1)],
-        crossBias: [1, 0.92 + tools.rand() * 0.16, 0.92 + tools.rand() * 0.16],
+        shift: [0, tools.int(...RUSH_SHIFT), tools.int(...RUSH_SHIFT)],
+        crossBias: [1, FEEDER_LOW + tools.rand() * FEEDER_SPAN, FEEDER_LOW + tools.rand() * FEEDER_SPAN],
         noiseSeed: tools.int(1, 0x7fffffff),
         junctions: JUNCTIONS.map((J) => ({ open: J.opens === 0, share: split.initial, offset: 0,
           flows: [0, 0, 0, 0], queues: [0, 0, 0, 0], peaks: [0, 0, 0, 0] })),
@@ -343,5 +371,5 @@
   window.YardTiming = {
     periods: PERIODS, periodSeconds: PERIOD_S, edits: CHANGES, delayLimit: DELAY_LIMIT,
     cycle, split, offsetStep: OFFSET_STEP, junctions: JUNCTIONS.map(({ opens, blocks, link }) => ({ opens, blocks, link })),
-    lanes: LANES, lost: L, greens, storage,
+    lanes: LANES, lost: L, greens, storage, runSpread,
   };

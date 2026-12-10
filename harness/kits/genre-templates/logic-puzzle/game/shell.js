@@ -7,7 +7,7 @@ import presentation from './presentation.js';
 const playTime = window.GAPlayTime ?? (() => performance.now());
 const $ = (selector) => document.querySelector(selector);
 const ui = Object.fromEntries(['stage', 'objects', 'settings', 'stats', 'news', 'end', 'menu', 'pause', 'resume',
-  'reset', 'restart', 'locale', 'sound', 'hint', 'workbar', 'operation', 'hint-note', 'new-layout', 'board-description']
+  'reset', 'restart', 'locale', 'sound', 'hint', 'workbar', 'budget', 'operation', 'hint-note', 'new-layout', 'board-description']
   .map((id) => [id, $('#' + id)]));
 const canvas = $('#signals');
 const ctx = canvas.getContext('2d');
@@ -29,14 +29,15 @@ window.__GA_ART_STAGE__ = () => ({ scene: 'wire-bench', subjects: tester ? [
     id: layer.dataset.gaWorldObject, kind: 'target', bounds: layer.getBoundingClientRect().toJSON(), layer,
   })),
 ] : [] });
+// The tester's painted pose is already one of the shared life states (idle, work, celebrate, fail).
 window.__GA_LIFE__ = () => ({ version: 1, actors: tester ? [{
-  id: tester.id, role: 'npc', x: tester.root.x, y: tester.face.top + 8, height: tester.height,
-  pose: tester.pose, state: effect && tester.pose !== 'idle' ? 'reacting' : 'idle',
-  revision: poseRevision, action: effect?.id ?? null,
+  id: tester.id, role: 'npc', x: tester.root.x, y: tester.bounds.y, height: tester.bounds.height,
+  pose: tester.pose, state: tester.pose, revision: poseRevision, action: effect?.id ?? null,
 }] : [] });
 
 const wires = 'ABC';
 const plugs = ['straight', 'cross-top', 'cross-bottom'];
+const TEST_ICON = 3;
 
 let seed = (Number(query.get('seed')) >>> 0) || 1;
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
@@ -68,6 +69,27 @@ function draw() {
   tester = paintTester(ctx, layout, facade, time, age, effect, reduced.matches, G.status());
 }
 
+// Change in moves left after this action, from the same rules applied to a copy of the state.
+function movesDelta(id) {
+  const action = G.legalActions().find((entry) => entry.id === id);
+  if (!action) return null;
+  const after = JSON.parse(JSON.stringify(kernel.S));
+  kernel.def.apply(after, action);
+  return after.left - kernel.S.left;
+}
+
+function preview(parent, value, copy, attrs = {}) {
+  const note = document.createElement('span');
+  for (const [key, val] of Object.entries({ ...attrs, 'data-ga-preview': '' })) note.setAttribute(key, val);
+  const claim = document.createElement('span');
+  claim.dataset.gaDelta = 'left';
+  claim.dataset.gaValue = String(value);
+  claim.textContent = copy;
+  note.append(claim);
+  parent.append(note);
+  return note;
+}
+
 function button(id, parent, { icon, x, width } = {}) {
   const el = document.createElement('button');
   el.type = 'button';
@@ -87,6 +109,21 @@ function button(id, parent, { icon, x, width } = {}) {
   el.append(label);
   el.onclick = () => act(id);
   parent.append(el);
+  // Most moves cost the one move shown beside the meter. A move that closes the board shows its own
+  // outcome just under the object, where the next board's fresh moves arrive.
+  const delta = movesDelta(id);
+  const described = [el.getAttribute('aria-describedby')].filter(Boolean);
+  if (delta === -1) described.push('step-cost');
+  else if (delta !== null) {
+    const note = preview(icon === undefined ? ui.operation : ui.objects, delta,
+      t('nextBoard', { n: (delta > 0 ? '+' : '') + delta }), { id: 'note-' + id, class: 'plug-note measure' });
+    if (icon !== undefined) {
+      note.style.left = el.style.left;
+      note.style.width = el.style.width;
+    }
+    described.push(note.id);
+  }
+  if (described.length) el.setAttribute('aria-describedby', described.join(' '));
   return el;
 }
 
@@ -178,22 +215,32 @@ function redraw() {
   ui.stats.append(boardNumber);
   const remaining = document.createElement('span');
   remaining.className = 'measure remaining';
-  remaining.textContent = t('left', { left: board.limit - S.spent });
+  remaining.dataset.gaMeter = 'left';
+  remaining.dataset.gaMin = '0';
+  remaining.dataset.gaMax = String(board.limit);
+  remaining.dataset.low = String(S.left <= 3);
+  remaining.textContent = t('left', { left: S.left });
+  const gauge = document.createElement('i');
+  gauge.className = 'gauge';
+  gauge.style.setProperty('--fill', S.left / board.limit);
+  remaining.prepend(gauge);
 
   ui.objects.replaceChildren();
   ui.operation.replaceChildren();
+  ui.budget.replaceChildren();
   if (playing) {
     const legal = G.legalActions();
     const plugs = legal.filter(({ type }) => type === 'wire' || type === 'check');
     const { gap, buttonWidth, controlX } = layout;
     for (const [index, action] of plugs.entries()) {
       const x = controlX + (index - (plugs.length - 1) / 2) * (buttonWidth + gap);
-      button(action.id, ui.objects, { icon: action.piece ?? -1, x, width: buttonWidth });
+      button(action.id, ui.objects, { icon: action.piece ?? TEST_ICON, x, width: buttonWidth });
     }
     for (const { id, type } of legal) {
       if (type === 'undo' || type === 'wait') button(id, ui.operation);
     }
-    ui.operation.prepend(remaining);
+    ui.budget.append(remaining);
+    preview(ui.budget, -1, t('stepCost'), { id: 'step-cost', class: 'step-cost' });
   }
 
   const reads = board.checks.map(([bay, lane, want]) => {
@@ -205,11 +252,12 @@ function redraw() {
     choices: plugs.filter((_, piece) => mask & (1 << piece)).map((id) => t(id)).join(lang === 'en' ? ', ' : '、'),
   }));
   fill(ui['board-description'], [t('wireDiagram'), ...hardware, ...reads].join(' '));
+  // Set on the root so the shared run controls outside #stage can sit in the emptied tray, clear of the tester.
   for (const [key, val] of Object.entries({
-    '--tray-top': layout.controlsY + 'px', '--status-top': layout.controlsY + 71 + 'px',
+    '--tray-top': layout.controlsY + 'px', '--status-top': layout.controlsY + (layout.short ? 100 : 104) + 'px',
     '--bench-top': layout.y + 'px', '--board-margin': layout.x + 'px',
   })) {
-    ui.stage.style.setProperty(key, val);
+    document.documentElement.style.setProperty(key, val);
   }
   bg.setTransform(dpr, 0, 0, dpr, 0, 0);
   paintBench(bg, layout, palette, facade, { board, orders, probes, hint: witness, state: S,

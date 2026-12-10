@@ -150,8 +150,8 @@ export function terrain(c, layout, p, site, board) {
   ({ quarry, orchard, print: printRoom })[site](c, layout, p);
   const pixel = site === 'orchard';
   const comic = site === 'print';
-  const left = w * (phone ? .026 : .062), right = w - left;
-  const top = board.source.y - (phone ? 64 : 0.17 * h), bottom = h * .944;
+  const left = board.apron?.left ?? w * (phone ? .026 : .062), right = w - w * (phone ? .026 : .062);
+  const top = board.apron?.top ?? board.source.y - (phone ? 64 : 0.17 * h), bottom = h * .944;
   const m = phone ? 11 : 33;
   const apron = [[left + m, top], [right - m * 2, top], [right, top + m], [right, bottom - m],
     [right - m, bottom], [left + m, bottom], [left, bottom - m], [left, top + m]];
@@ -237,7 +237,7 @@ export function loader(c, x, y, size, p, site, live, t, kick) {
   c.restore();
 }
 
-export function processor(c, x, y, size, p, site, grade, state, t, kick) {
+export function processor(c, x, y, size, p, site, grade, state, t, kick, rate = 0) {
   c.save();
   c.translate(x,y-kick*3);
   c.scale(size,size);
@@ -268,6 +268,11 @@ export function processor(c, x, y, size, p, site, grade, state, t, kick) {
   box(c,-52,27,15,8,p.ink,corner);
   box(c,24,27,15,8,p.ink,corner);
   lot(c,45,13,15,grade,p,site);
+  // The speed plate: one chevron for each lot this machine finishes in a tick.
+  if (rate) {
+    box(c,-47,-59,rate*13+11,19,p.ink,pixel ? 0 : 5);
+    for (let i=0;i<rate;i++) line(c,[[-41+i*13,-55],[-34+i*13,-49.5],[-41+i*13,-44]],p.surface,3.2);
+  }
   if (state === 'run') orb(c,-43,-34,5,p.surface,p.ink);
   if (state === 'empty') { orb(c,-45,-35,8,p.surface,p.ink); orb(c,-45,-35,3,p.mid); }
   if (state === 'full') {
@@ -277,7 +282,7 @@ export function processor(c, x, y, size, p, site, grade, state, t, kick) {
   c.restore();
 }
 
-export function truck(c, x, y, size, p, site, grade, active, carry, kick) {
+export function truck(c, x, y, size, p, site, grade, active, carry, kick, capacity = 0) {
   c.save();
   c.translate(x+kick*11,y-kick*2);
   c.scale(size,size);
@@ -287,7 +292,9 @@ export function truck(c, x, y, size, p, site, grade, active, carry, kick) {
   box(c,-53,-9,107,33,p.ink,corner);
   box(c,-55,-24,76,35,color,corner,p.ink,edge);
   box(c,-49,-18,65,20,site === 'quarry' ? p.ground : p.surface,corner,p.ink,edge);
-  if (carry) for (let i=0;i<Math.min(4,carry);i++) lot(c,-41+i*15,-9,12,grade,p,site);
+  // One bay per lot the truck takes in a tick; the lots it just took sit in them.
+  for (let i=0;i<Math.min(4,capacity);i++) box(c,-46+i*16,-16,14,14,'transparent',pixel ? 0 : 3,p.ink,1.5);
+  if (carry) for (let i=0;i<Math.min(4,carry);i++) lot(c,-39+i*16,-9,12,grade,p,site);
   shape(c, [[16,-27],[38,-27],[53,-14],[58,-6],[58,10],[18,10]], color, p.ink,edge);
   shape(c, [[25,-22],[37,-22],[48,-11],[25,-11]],p.surface,p.ink,edge);
   box(c,49,-2,12,7,active ? p.surface : p.ground,2,p.ink);
@@ -295,21 +302,44 @@ export function truck(c, x, y, size, p, site, grade, active, carry, kick) {
   c.restore();
 }
 
-export function worker(c, x, y, s, p, t, face, working) {
+// A cheering worker hops; the body and face rise together.
+export const workerLift = (pose, t) => pose === 'celebrate' ? -3 - Math.abs(Math.sin(t*9))*3 : 0;
+
+// pose: idle, work (reaching for the controls), celebrate (arms up) or fail (hands on the helmet).
+export function worker(c, x, y, s, p, t, face, pose = 'idle') {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  const bob = Math.sin(t*2.4) * .9;
-  const reach = working ? -10 + Math.sin(t*9)*2 : 0;
+  const hop = workerLift(pose, t);
+  const bob = Math.sin(t*2.4) * .9 + hop;
+  const reach = pose === 'work' ? -10 + Math.sin(t*9)*2 : 0;
   oval(c,0,12,14,4,p.night,.26);
-  line(c,[[-3,0],[-5,10],[-9,10]],p.ink,4);
-  line(c,[[4,0],[6,10],[10,10]],p.ink,4);
+  line(c,[[-3,hop],[-5,10+hop*.3],[-9,10+hop*.3]],p.ink,4);
+  line(c,[[4,hop],[6,10+hop*.3],[10,10+hop*.3]],p.ink,4);
   box(c,-8,-22+bob,16,23,face,5,p.ink,2);
-  line(c,[[-6,-17+bob],[-13,-7+reach],[-9,-3+reach]],p.ink,4);
-  line(c,[[7,-17+bob],[14,-11+reach],[19,-9+reach]],p.ink,4);
+  if (pose === 'celebrate') {
+    line(c,[[-6,-17+bob],[-13,-29+bob],[-10,-40+bob]],p.ink,4);
+    line(c,[[7,-17+bob],[14,-29+bob],[12,-40+bob]],p.ink,4);
+  } else if (pose === 'fail') {
+    line(c,[[-6,-17+bob],[-14,-25+bob],[-8,-35+bob]],p.ink,4);
+    line(c,[[7,-17+bob],[15,-25+bob],[10,-35+bob]],p.ink,4);
+  } else {
+    line(c,[[-6,-17+bob],[-13,-7+reach],[-9,-3+reach]],p.ink,4);
+    line(c,[[7,-17+bob],[14,-11+reach],[19,-9+reach]],p.ink,4);
+  }
   orb(c,1,-29+bob,9,p.surface,p.ink,2);
   box(c,-10,-38+bob,22,5,p.accent,3,p.ink);
   orb(c,4,-29+bob,1.2,p.ink);
+  if (pose === 'fail') {
+    shape(c,[[17,-52],[23,-52],[21,-41],[19,-41]],p.danger,p.ink,1.5);
+    orb(c,20,-36,2.4,p.danger,p.ink,1.5);
+  }
+  if (pose === 'celebrate') {
+    for (const [dx, dy] of [[-19,-46],[21,-48],[0,-56]]) {
+      line(c,[[dx-4,dy],[dx+4,dy]],p.accent,2.5);
+      line(c,[[dx,dy-4],[dx,dy+4]],p.accent,2.5);
+    }
+  }
   c.restore();
 }
 

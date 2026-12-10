@@ -17,12 +17,18 @@
     "en": {
       "title": "Glasshouse Relay",
       "goal": "Brace the spans. Get the seedlings across.",
+      "about": "Build truss bridges over greenhouse aisles: pick members for pull and push, then roll the seedling cart across.",
       "first": "Tap to fit an end brace.",
       "next": "Fit the other end brace.",
       "materials": {
         "timber": "Ash spar",
         "steel": "Alloy rail",
         "cable": "Braided tie"
+      },
+      "short": {
+        "timber": "Spar",
+        "steel": "Rail",
+        "cable": "Tie"
       },
       "sites": {
         "seed-bench": "Seed bench",
@@ -40,11 +46,17 @@
     "zh-CN": {
       "title": "温室接力",
       "goal": "搭稳桁架，把苗盘送过沟。",
+      "about": "在温室沟渠上搭桁架桥：按受拉、受压选构件，再把苗盘车推过去。",
       "first": "点这里装上端撑。",
       "next": "再装另一侧端撑。",
       "materials": {
         "timber": "梣木杆",
         "steel": "合金轨",
+        "cable": "编绳"
+      },
+      "short": {
+        "timber": "木杆",
+        "steel": "合金",
         "cable": "编绳"
       },
       "sites": {

@@ -16,7 +16,7 @@ const integers = (names) => Object.fromEntries(names.split(' ').map((name) => [n
 const track = ['opening', 'rhythm', 'finale'];
 const tutorials = { version: 1, goal: 'goal', steps: [
   { action: 'act', prompt: 'first', confirm: 'confirm' },
-  { action: 'act-return', prompt: 'next', confirm: 'openingDone' },
+  { action: 'act-return', prompt: 'next', confirm: 'secondConfirm' },
 ] };
 const packs = ['flat-vector', 'monochrome-dither', 'bold-comic'];
 const devices = ['lantern', 'camera', 'relay'];
@@ -62,14 +62,19 @@ export function timingArcadeFiles(sourceConfig, sourceTheme, options = {}) {
   const shared = parse('../_shared/copy.json');
   const target = config.targets[config.browserTier];
   const expand = (str) => str.replaceAll('{target}', target).replaceAll('{rounds}', config.rounds);
-  const locales = Object.fromEntries(langs.map((lang) => [lang, {
-    ...common[lang], ...theme.locales[lang], goal: expand(theme.locales[lang].goal), openingDone: shared[lang].openingDone,
-  }]));
+  // The first-look intent sentence is review copy, not a screen string.
+  const locales = Object.fromEntries(langs.map((lang) => {
+    const { about, ...copy } = theme.locales[lang];
+    return [lang, { ...common[lang], ...copy, goal: expand(copy.goal),
+      secondConfirm: copy.secondConfirm ?? shared[lang].openingDone }];
+  }));
   locales.en.title = options.title ?? locales.en.title;
   locales['zh-CN'].title = options.titleZh ?? locales['zh-CN'].title;
   const firstlook = Object.fromEntries(langs.map((lang) => {
     const { title, goal, act, first, confirm, next } = locales[lang];
-    return [lang, { about: [title], goal: [goal], firstAction: [first, act], confirmed: [confirm], nextAction: [next] }];
+    const about = theme.locales[lang].about;
+    return [lang, { about: text(about) ? [about, title] : [title], goal: [goal], firstAction: [first, act],
+      confirmed: [confirm], nextAction: [next] }];
   }));
   const { statement, misconception, sourceId, section, boundaryNote } = theme.knowledge;
   const camera = theme.art.device === 'relay' ? 'Front-facing analog switching console with a voltage trace.'
@@ -87,6 +92,10 @@ export function timingArcadeFiles(sourceConfig, sourceTheme, options = {}) {
     ] } }, style: { pack: pack.id },
     catalogue: { setting: theme.world.replaceAll(' ', '-'), era: 'contemporary', coreVerb: theme.art.device === 'camera' ? 'photograph'
       : theme.art.device === 'relay' ? 'switch' : 'nudge', layout: 'front-facing-timing-station', paletteFamily: pack.id },
+    // The orchard keeper is the one acting character in lantern themes, and nobody speaks.
+    ...(theme.art.device === 'lantern' && { life: { cast: 'solo' } }),
+    // Every push and wait spends the current swing; no action has a per-turn use limit to disclose.
+    ux: { turnLimits: false },
     onboarding: { firstAction: 'act' }, firstlook,
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     anim: { cases: [

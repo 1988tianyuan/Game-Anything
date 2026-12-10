@@ -10,7 +10,7 @@
   "locales": {
     "en": {
       "title": "The Lantern Edition",
-      "subtitle": "Lantern Lane · Print room",
+      "subtitle": "A print-room story · clear a photo’s rights",
       "goal": "Get the night edition out with rights cleared.",
       "names": [
         "Lin",
@@ -42,7 +42,7 @@
         },
         "call": {
           "cue": "Lin’s bicycle is still outside. The runner wants a slot.",
-          "left": "Call Lin · 1 min",
+          "left": "Call Lin",
           "right": "Book the runner"
         },
         "copy": {
@@ -52,7 +52,7 @@
         },
         "file": {
           "cue": "The source card will save a trip if changes come back.",
-          "left": "File source · 1 min",
+          "left": "File source",
           "right": "Pitch the cover"
         },
         "carry": {
@@ -67,7 +67,7 @@
         },
         "credit": {
           "cue": "The credit strip carries Lin’s name, source and terms.",
-          "left": "Set credit strip · 1 min",
+          "left": "Set credit strip",
           "right": "Use the space"
         },
         "terms": {
@@ -87,12 +87,12 @@
         },
         "side-room": {
           "cue": "Lin waited. There’s a signed release in the drawer.",
-          "left": "Take signed release · 2 min",
+          "left": "Take signed release",
           "right": "Bring Lin as runner"
         },
         "front-desk": {
           "cue": "Only the dispatch desk is open now.",
-          "left": "Reserve side slot · 1 min",
+          "left": "Reserve side slot",
           "right": "Promote the edition"
         },
         "repair": {
@@ -107,7 +107,7 @@
         },
         "crew": {
           "cue": "A neighbour offers to carry a stack to the lane.",
-          "left": "Take a volunteer · 1 min",
+          "left": "Take a volunteer",
           "right": "Put up another poster"
         },
         "check": {
@@ -118,7 +118,7 @@
         "size": {
           "cue": "A booked slot fits the small stack. A full run costs time.",
           "left": "Use reserved slot",
-          "right": "Print more · 2 min"
+          "right": "Print more"
         },
         "sign": {
           "cue": "Mara has both cover proofs. Which one goes to the runner?",
@@ -144,7 +144,7 @@
     },
     "zh-CN": {
       "title": "灯巷夜刊",
-      "subtitle": "灯笼巷 · 印刷间",
+      "subtitle": "印刷间里的照片授权",
       "goal": "清好授权，把夜刊印出来。",
       "names": [
         "阿林",
@@ -176,7 +176,7 @@
         },
         "call": {
           "cue": "阿林的车还在门外。跑腿的来问档期。",
-          "left": "叫住阿林 · 1 分钟",
+          "left": "叫住阿林",
           "right": "预订跑腿"
         },
         "copy": {
@@ -186,7 +186,7 @@
         },
         "file": {
           "cue": "先把来源卡归档，改稿时就不用再跑一趟。",
-          "left": "归档 · 1 分钟",
+          "left": "归档",
           "right": "先推封面"
         },
         "carry": {
@@ -201,7 +201,7 @@
         },
         "credit": {
           "cue": "署名条上有姓名、出处和授权。",
-          "left": "排入署名 · 1 分钟",
+          "left": "排入署名",
           "right": "腾出这块位置"
         },
         "terms": {
@@ -221,12 +221,12 @@
         },
         "side-room": {
           "cue": "阿林还在等，抽屉里是签好的许可。",
-          "left": "取签字许可 · 2 分钟",
+          "left": "取签字许可",
           "right": "请阿林来送刊"
         },
         "front-desk": {
           "cue": "现在只剩发货台有人。",
-          "left": "约侧门档期 · 1 分钟",
+          "left": "约侧门档期",
           "right": "再推一次封面"
         },
         "repair": {
@@ -241,7 +241,7 @@
         },
         "crew": {
           "cue": "邻居愿意帮忙把一摞夜刊抱到巷口。",
-          "left": "叫志愿者 · 1 分钟",
+          "left": "叫志愿者",
           "right": "再贴一张海报"
         },
         "check": {
@@ -252,7 +252,7 @@
         "size": {
           "cue": "预订的档期够印小摞，加印要占时间。",
           "left": "用预留档期",
-          "right": "加印 · 2 分钟"
+          "right": "加印"
         },
         "sign": {
           "cue": "玛拉拿着两份封面清样。要把哪份交给跑腿？",

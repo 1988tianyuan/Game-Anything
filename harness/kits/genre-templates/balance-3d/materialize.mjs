@@ -165,7 +165,16 @@ export function actionFiles(family, root, config, theme, options, style, depende
       ...(threeDimensional ? { layout: 'orthographic-weigh-yard' } : { layout: 'overhead-belt-and-fork' }),
       paletteFamily: pack.id,
     },
-    look: { ...look, camera: def.camera, conceit: theme.domain }, art: { line: generated.length ? 'gen' : 'open' },
+    look: { ...look, camera: def.camera, conceit: theme.domain }, art: { line: generated.length ? 'gen' : 'open',
+      // The crew stand on the floor; the lead answers every move on the opening job.
+      staging: { cases: [...def.actions, 'wait'].map((action) => ({
+        id: 'opening-' + action, actor: 'lead', seed: 1, prefix: [], action })) } },
+    // The balance crew answer every placement. The sorting crew answer each landing, not each belt
+    // tick, so the conveyor's live evidence is scene motion and staging, not per-move acting.
+    life: threeDimensional ? { cast: 'ensemble', dialogue: 'none', depth: 'spatial' } : { cast: 'scene' },
+    // The outcome of a move is the play (a placement's balance, an item's route as it crosses the
+    // stripe), so no move previews it. One placement per load, or one realtime gate; no turn budget.
+    ux: { consequences: 'reaction', numericMeters: false, turnLimits: false },
     style: { pack: pack.id },
     anim: { cases: def.actions.map((action) => ({ id: 'opening-' + action, seed: 1, prefix: [], action })) },
     onboarding: { firstAction: def.actions[0] }, firstlook,

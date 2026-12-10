@@ -106,7 +106,7 @@ export function forecastFiles(name = 'default', options = {}) {
     const next = copy.next.replace('{outcome}', copy.outcomes[firstOutcome]);
     locales[lang] = { ...copy, next };
     firstlook[lang] = {
-      about: [copy.title, copy.subtitle], goal: [copy.goal.replace('{target}', browser.target)],
+      about: copy.about, goal: [copy.goal.replace('{target}', browser.target)],
       firstAction: [copy.first, copy.up], confirmed: [copy.confirm], nextAction: [next, copy.outcomes[firstOutcome]],
     };
   }
@@ -121,7 +121,15 @@ export function forecastFiles(name = 'default', options = {}) {
       palette: Object.values(pack.tokens.palette), conceit: theme.world },
     catalogue: { setting: theme.id, era: 'industrial-present', coreVerb: 'publish-forecast',
       layout: 'worksite-observation-deck', paletteFamily: pack.id },
-    art: { line: 'code' }, style: { source: 'builtin', pack: pack.id },
+    art: { line: 'code', staging: { cases: [
+      { id: 'raise-the-pennant', actor: 'keeper', seed: 1, prefix: [], action: 'temp-warmer' },
+      { id: 'publish-the-bowl', actor: 'keeper', seed: 1, prefix: ['temp-warmer'], action: nextAction },
+    ] } },
+    style: { source: 'builtin', pack: pack.id },
+    // The player's keeper acts on every call; Ren stands across the yard and only reacts when a day settles.
+    life: { cast: 'solo' },
+    // Each call is its own turn: the trend flag and the bowl are filed once each and nothing is rationed.
+    ux: { turnLimits: false },
     firstlook, onboarding: { firstAction: 'temp-warmer' },
     perf: { seed: 1, actions: ['temp-warmer', nextAction] },
     anim: { cases: [['opening', []], ['shift', ['temp-warmer', nextAction]]].flatMap(([phase, prior]) =>

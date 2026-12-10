@@ -126,7 +126,7 @@ export function initGame(repo, dir, { id, title, engine = 'plain', template, the
     return;
   }
   const starters = new Map([
-    ['plain', 'browser'], ['realtime', 'realtime'], ['scene', 'scene'], ['3d', '3d'],
+    ['plain', 'browser'], ['realtime', 'realtime'], ['scene', 'scene'], ['3d', '3d'], ['diorama', 'diorama'],
     ...exportEngines.map((name) => [name, `starter-${name}`]),
   ]);
   if (!starters.has(engine)) throw new UsageError(`no template for engine "${engine}" (have: ${[...starters.keys()].join(', ')})`);
@@ -142,6 +142,12 @@ export function initGame(repo, dir, { id, title, engine = 'plain', template, the
   mkdirSync(path.dirname(target), { recursive: true });
   mkdirSync(target);
   copyStarter(source, target, manifest);
+  if (engine === 'diorama') {
+    // One source for the kit: every diorama game gets its own copy, without the gallery.
+    const kit = path.join(repo, 'harness/kits/art-kits/diorama');
+    mkdirSync(path.join(target, 'game/diorama'), { recursive: true });
+    for (const name of readdirSync(kit)) if (name.endsWith('.js')) copyFileSync(path.join(kit, name), path.join(target, 'game/diorama', name));
+  }
   if (exportEngines.includes(engine)) {
     const authoring = engineSource(target);
     mkdirSync(path.dirname(authoring), { recursive: true });
@@ -162,7 +168,7 @@ export function initGame(repo, dir, { id, title, engine = 'plain', template, the
     delete manifest.subject;
   }
   Object.assign(manifest, { id, title });
-  if (engine === 'plain') {
+  if (engine === 'plain' || engine === 'diorama') {
     for (const locale of manifest.i18n.locales) {
       const table = path.join(target, manifest.i18n.dir, `${locale}.json`);
       const copy = JSON.parse(readFileSync(table, 'utf8'));

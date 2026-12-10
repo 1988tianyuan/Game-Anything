@@ -22,7 +22,9 @@
       "first": "Hire the Printer.",
       "confirm": "Printer is on your crew.",
       "nextPrompt": "Put the Printer at Press.",
-      "goal": "Win {target} of {rounds} heats before closing."
+      "goal": "Win {target} of {rounds} heats.",
+      "subtitle": "Print shop line race",
+      "about": "Staff a poster print shop line and race a rival crew to finish more posters before the bell."
     },
     "zh-CN": {
       "title": "深夜印坊",
@@ -40,7 +42,9 @@
       "first": "先招印工。",
       "confirm": "印工已入队。",
       "nextPrompt": "派印工去压印位。",
-      "goal": "打烊前，从 {rounds} 场里赢下 {target} 场。"
+      "goal": "{rounds} 场赢 {target} 场",
+      "subtitle": "印坊流水线对赛",
+      "about": "给海报印坊流水线招工排班，和对手班组比铃响前谁印完的海报多。"
     }
   }
 }

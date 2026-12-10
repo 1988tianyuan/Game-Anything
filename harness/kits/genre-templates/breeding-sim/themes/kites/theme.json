@@ -20,6 +20,7 @@
   "locales": {
     "en": {
       "title": "Ridge Kite Post",
+      "about": "Breeding kite patterns to fill customer orders",
       "goal": "Fill {orders} kite orders. Fold two kite patterns together to raise a new batch.",
       "creature": "Kite",
       "colour": [
@@ -65,6 +66,7 @@
     },
     "zh-CN": {
       "title": "山脊风筝铺",
+      "about": "叠配风筝版型，按订单育出客人要的风筝",
       "goal": "完成 {orders} 单风筝订单。把两个版型叠在一起，折出新的一批。",
       "creature": "风筝",
       "colour": [

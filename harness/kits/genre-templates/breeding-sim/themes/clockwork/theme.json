@@ -20,6 +20,7 @@
   "locales": {
     "en": {
       "title": "Tin Chorus",
+      "about": "Breeding clockwork toys to fill customer orders",
       "goal": "Fill {orders} clockwork orders. Couple two toys to copy their traits.",
       "creature": "Springbot",
       "colour": [
@@ -65,6 +66,7 @@
     },
     "zh-CN": {
       "title": "铁皮合唱团",
+      "about": "配对发条玩偶，按订单育出想要的特征",
       "goal": "完成 {orders} 单发条玩偶订单。把两个玩偶接到一起，复制它们的特征。",
       "creature": "发条偶",
       "colour": [

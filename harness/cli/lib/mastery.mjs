@@ -5,7 +5,7 @@ import { resolvePolicyTrust, withVerifiedPolicies } from './policy-trust.mjs';
 
 const PAIRS = 64;
 const SAMPLE_SEED = 519381;
-const TRAIN_EPISODES = 12;
+const TRAIN_EPISODES = 48;
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 export async function completedSample(env, task, policies, policySeed) {
@@ -80,7 +80,7 @@ export async function mastery({ pkg, trustedPackage = false }) {
           let random;
           await measure([{
             reset(seed) { random = seededRandom(seed); },
-            act({ legal }) { return trained.act(legal, random); },
+            act({ legal, observation }) { return trained.act(legal, random, observation); },
           }]);
         } else await sample([name], measure);
       }
@@ -89,7 +89,9 @@ export async function mastery({ pkg, trustedPackage = false }) {
     const comparison = pairedInterval(stages.at(-1).runs.map((run, index) => run.success - stages[0].runs[index].success));
     const improved = comparison.interval[0] > 0;
     const format = (value) => (value * 100).toFixed(1);
-    const summary = `${format(stages[0].successRate)}% → ${format(stages.at(-1).successRate)}% verified success, `
+    // Name the policies measured, so a built-in stand-in is never read as the game's own player.
+    const who = stages.map(({ policy }) => policy === 'trained' ? 'built-in trained policy' : policy).join(' → ');
+    const summary = `${who}: ${format(stages[0].successRate)}% → ${format(stages.at(-1).successRate)}% verified success, `
       + `${comparison.n} held-out seeds, paired 95% interval [${comparison.interval.map(format).join(', ')}] pp`;
     const deferred = deferredPolicies[0]?.file;
     return { status: improved ? 'PASS' : deferred ? 'NOT_RUN' : 'FAIL',

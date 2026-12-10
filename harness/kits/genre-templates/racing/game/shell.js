@@ -66,11 +66,17 @@ function button(id, label, where, opts = {}) {
   const mark = { 'data-ga-action': id, class: 'ga-button target ' + (opts.style || ''), type: 'button' };
   if (opts.object !== false) mark['data-ga-world-object'] = id;
   if (opts.hot) mark['data-primary'] = '';
-  if (opts.label) mark['aria-label'] = opts.label;
+  if (opts.label) mark['aria-label'] = opts.label + (opts.split ? ' ' + opts.split.copy : '');
   if (opts.key) mark['aria-keyshortcuts'] = opts.key;
   const el = item(ui.objects, 'button', '', mark, where);
   if (opts.symbol) item(el, 'span', opts.symbol, { 'aria-hidden': 'true', class: 'symbol' });
   item(el, 'span', label, {});
+  if (opts.split) {
+    // The split tag on the pedal is the time this move adds to the clock, slide penalty included.
+    const { key, value, copy, slide } = opts.split;
+    const tag = item(el, 'span', '', { class: 'split' + (slide ? ' slide' : ''), 'data-ga-preview': '' });
+    item(tag, 'span', copy, { 'data-ga-delta': key, 'data-ga-value': value });
+  }
   el.onclick = () => act(id);
   return el;
 }
@@ -122,7 +128,7 @@ function draw(now) {
       legal: new Set(G.legalActions().map(({ id }) => id)) });
     ui.objects.inert = status !== 'playing';
     ui.end.hidden = status === 'playing';
-      ui.stage.dataset.status = status;
+    ui.stage.dataset.status = status;
     const notice = S.notice ? t(S.notice, {
       time: ((S.notice === 'slid' ? S.lastPenalty : S.lastCost) / 1000).toFixed(2),
     }) : '';
@@ -148,6 +154,11 @@ function draw(now) {
     }
     guidePending = null;
     document.body.classList.toggle('past-tutorial', S.turn > 2);
+    if (!ui.news.hidden) {
+      const avoid = [...document.querySelectorAll('#mast > *, #scenery > *, #objects > *, .ga-tutorial__prompt, .ga-tutorial__confirmed')]
+        .map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+      position(ui.news, scene.feedbackAt(layout, S, ui.news.offsetWidth, ui.news.offsetHeight, avoid));
+    }
     if (lastFocus) {
       const target = ui.objects.querySelector('[data-primary]') || ui.objects.querySelector('button');
       (target || ui.restart).focus({ preventScroll: true });

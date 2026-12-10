@@ -68,7 +68,8 @@
         "Gao": "Gao",
         "Wei": "Wei",
         "Shen": "Shen"
-      }
+      },
+      "subtitle": "The intake desk at Dry Valley Seed Bank."
     },
     "zh-CN": {
       "title": "冷库验收",
@@ -122,7 +123,77 @@
         "Gao": "高",
         "Wei": "魏",
         "Shen": "沈"
-      }
+      },
+      "subtitle": "旱谷种子库的验收台。"
+    }
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "Checking seed trays called in over the vault intercom against the signed intake ledger",
+        "Seed bank intake",
+        "Checking seed deliveries",
+        "Storing seeds in a vault",
+        "Stopping wrong seed trays"
+      ],
+      "goal": [
+        "Reach {target} trust by the last call",
+        "Reach {target} trust",
+        "Store the collection",
+        "Stop trays that disagree with the ledger"
+      ],
+      "firstAction": [
+        "Pick up",
+        "Pick up the handset",
+        "the handset",
+        "Pick up the phone",
+        "Answer the call"
+      ],
+      "confirmed": [
+        "The first field came through",
+        "The first field of the call appeared",
+        "The call started",
+        "I heard the first field"
+      ],
+      "nextAction": [
+        "Clear it",
+        "Stamp it clear",
+        "the clear stamp",
+        "Let it through",
+        "Approve it"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "在种子库验收台核对对讲机报来的托盘与签字收储单",
+        "种子库验收",
+        "核对种子入库",
+        "叫停有误的托盘"
+      ],
+      "goal": [
+        "收工前让信任达到 {target}",
+        "信任达到 {target}",
+        "完成入库",
+        "叫停与收储单不符的托盘"
+      ],
+      "firstAction": [
+        "接听",
+        "拿起听筒",
+        "听筒",
+        "接电话"
+      ],
+      "confirmed": [
+        "已收到第一项",
+        "来话的第一项出现了",
+        "开始通话",
+        "听到了第一项"
+      ],
+      "nextAction": [
+        "盖章放行",
+        "放行",
+        "盖章",
+        "放行章"
+      ]
     }
   }
 }

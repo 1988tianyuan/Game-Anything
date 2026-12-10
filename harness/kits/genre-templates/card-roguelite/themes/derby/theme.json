@@ -5,6 +5,7 @@
   "locales": {
     "en": {
       "title": "Yard Derby",
+      "subtitle": "Card heats in the car yard",
       "names": [
         "Ram",
         "Slick turn",
@@ -24,6 +25,7 @@
     },
     "zh-CN": {
       "title": "车场对决",
+      "subtitle": "卡牌车场赛",
       "names": [
         "冲撞",
         "湿滑弯道",
@@ -52,5 +54,13 @@
     "scenery": "stadium",
     "actor": "car",
     "obstacle": "car"
+  },
+  "firstlook": {
+    "en": {
+      "about": "A card game where you race a car through yard heats by countering each move."
+    },
+    "zh-CN": {
+      "about": "用卡牌接住每一招、赢下车场赛的游戏"
+    }
   }
 }

@@ -81,7 +81,108 @@
       lossSum: 0, kept: 0, broken: 0,
     };
     S.history = [{ ...sample(S), period: 0 }];
+    return mark(S);
+  }
+
+  // The three handover requirements, judged the way the closing review judges them: heat now and
+  // in the outlook inside the band, strain now and in the outlook under the cap, trust at the floor.
+  function requirements(E) {
+    const outlook = forecast(E);
+    const miss = Math.max(Math.abs(E.reading - D.target), Math.abs(outlook.reading - D.target));
+    return [miss <= E.tolerance + 1e-9, Math.max(strain(E.activity), outlook.strain) <= E.strainCap,
+      E.credibility >= E.trustFloor];
+  }
+
+  // Derived, public read-outs refreshed whenever a shift settles: current strain, how many handover
+  // requirements the site meets and how many shifts have settled. They never feed the dynamics.
+  function mark(S) {
+    S.strain = strain(S.activity);
+    S.checks = requirements(S).filter(Boolean).length;
+    S.settled = S.history.length - 1;
     return S;
+  }
+
+  // One settlement of a crew signal under a given incident, on a copy of only the fields it reads.
+  function settleWith(S, id, incident) {
+    const promise = statements[id];
+    const anchor = S.credibility / 100;
+    let expectations = S.expectations;
+    if (promise === 'tighten') expectations = round2(expectations - G.tighten * anchor);
+    if (promise === 'ease') expectations = round2(expectations + G.ease);
+    if (promise === 'steady') expectations = round2(expectations + G.steady * (D.target - expectations) * anchor);
+    const E = { activity: S.activity, core: S.core, pulse: S.pulse, reading: S.reading, expectations,
+      settings: S.settings, instrument: S.instrument, credibility: S.credibility,
+      tolerance: S.tolerance, strainCap: S.strainCap, trustFloor: S.trustFloor };
+    Object.assign(E, advance(E, incident, direction[promise] ?? 0));
+    const miss = Math.abs(E.reading - D.target);
+    const command = E.settings.at(-1);
+    let trustGain = miss <= G.nearReading ? G.nearTrust : 0;
+    if (miss > G.farReading) trustGain += G.farTrust;
+    if (Math.abs(E.expectations - D.target) > G.farExpectation) trustGain += G.expectationTrust;
+    if (Math.abs(E.core - D.target) > G.mismatchReading &&
+        Math.sign(E.core - D.target) * command < -G.mismatchSetting) trustGain += G.mismatchTrust;
+    E.credibility = limitTrust(E.credibility + trustGain);
+    return E;
+  }
+
+  // Every incident the announced news can still bring this shift, in the rules' own cent steps.
+  function incidentRange(S) {
+    const cfg = tiers[S.difficulty];
+    const span = (a, b) => {
+      const lo = Math.round(Math.min(a, b) * 100), hi = Math.round(Math.max(a, b) * 100);
+      return Array.from({ length: hi - lo + 1 }, (_, i) => (lo + i) / 100);
+    };
+    const noise = (key) => span(round2(-0.5 * incidents.background[key] * cfg.intensity), round2(0.5 * incidents.background[key] * cfg.intensity));
+    const channels = { load: noise('load'), pulse: noise('pulse') };
+    for (const event of incidents.events) {
+      const low = round2(event.base * cfg.intensity), high = round2((event.base + event.spread) * cfg.intensity);
+      if (S.news === event.id) channels[event.channel] = span(low, high);
+      if (event.tail && S.news === event.tail.id) channels[event.channel] = span(round2(low * event.tail.factor), round2(high * event.tail.factor));
+    }
+    return channels;
+  }
+
+  // Public outcome ranges of a crew signal: bounds on each read-out over every incident the announced
+  // news allows. The drawn incident stays hidden. For a fixed pulse, a larger load only raises activity,
+  // which lowers strain now and later and raises the outlook heat, so the two load extremes bound strain
+  // and the outlook; heat and trust depend on the pulse alone. The handover count is bounded per pulse by
+  // the requirements that can and that must hold, so the true count always lies inside the range.
+  function outcomes(S, id) {
+    if (S.stage !== 'press' || !Object.hasOwn(statements, id)) return null;
+    const { load, pulse } = incidentRange(S);
+    const ends = [load[0], load.at(-1)];
+    const range = { reading: [Infinity, -Infinity], strain: [Infinity, -Infinity],
+      credibility: [Infinity, -Infinity], checks: [Infinity, -Infinity] };
+    const widen = (key, value) => {
+      range[key][0] = Math.min(range[key][0], value);
+      range[key][1] = Math.max(range[key][1], value);
+    };
+    for (const p of pulse) {
+      const [low, high] = ends.map((l) => {
+        const E = settleWith(S, id, { load: l, pulse: p });
+        return { E, outlook: forecast(E) };
+      });
+      const { E } = low;
+      widen('reading', E.reading);
+      widen('credibility', E.credibility);
+      for (const { E: end, outlook } of [low, high]) widen('strain', strain(end.activity));
+      const now = Math.abs(E.reading - D.target) <= E.tolerance + 1e-9;
+      const band = (value) => Math.abs(value - D.target) <= E.tolerance + 1e-9;
+      const reach = [low.outlook.reading, high.outlook.reading];
+      const heatCan = now && reach[0] <= D.target + E.tolerance + 1e-9 && reach[1] >= D.target - E.tolerance - 1e-9;
+      const heatMust = now && band(reach[0]) && band(reach[1]);
+      const strainOk = ({ E: end, outlook }) => Math.max(strain(end.activity), outlook.strain) <= E.strainCap;
+      const trust = Number(E.credibility >= E.trustFloor);
+      widen('checks', trust + Number(heatMust) + Number(strainOk(low)));
+      widen('checks', trust + Number(heatCan) + Number(strainOk(high)));
+    }
+    return range;
+  }
+
+  // The trust change an order makes against the last crew signal. Orders settle nothing else.
+  function orderTrust(S, id) {
+    const result = Object.hasOwn(moves, id) && S.stage === 'decide' ? promiseResult(S.promise, moves[id]) : null;
+    return result ? limitTrust(S.credibility + G.promiseTrust[result]) - S.credibility : 0;
   }
 
   function actions(S) {
@@ -136,29 +237,18 @@
 
   function announce(S, id) {
     const promise = statements[id];
-    const anchor = S.credibility / 100;
-    if (promise === 'tighten') S.expectations = round2(S.expectations - G.tighten * anchor);
-    if (promise === 'ease') S.expectations = round2(S.expectations + G.ease);
-    if (promise === 'steady') S.expectations = round2(S.expectations + G.steady * (D.target - S.expectations) * anchor);
-    S.promise = S.lastGuidance = promise;
-    S.events = [{ kind: 'guidance', promise }];
-
     const before = loss(S);
     const shock = S.shocks[S.period - 1];
-    Object.assign(S, advance(S, shock, direction[promise] ?? 0));
-    const miss = Math.abs(S.reading - D.target);
-    const command = S.settings.at(-1);
-    let trustGain = miss <= G.nearReading ? G.nearTrust : 0;
-    if (miss > G.farReading) trustGain += G.farTrust;
-    if (Math.abs(S.expectations - D.target) > G.farExpectation) trustGain += G.expectationTrust;
-    if (Math.abs(S.core - D.target) > G.mismatchReading &&
-        Math.sign(S.core - D.target) * command < -G.mismatchSetting) trustGain += G.mismatchTrust;
-    S.credibility = limitTrust(S.credibility + trustGain);
+    const E = settleWith(S, id, shock);
+    for (const key of ['expectations', 'activity', 'core', 'pulse', 'reading', 'settings', 'credibility']) S[key] = E[key];
+    S.promise = S.lastGuidance = promise;
+    S.events = [{ kind: 'guidance', promise }];
 
     const after = loss(S);
     S.lossSum = round2(S.lossSum + after);
     S.reward = round2((before - after) / 10);
     S.history.push(sample(S));
+    mark(S);
     S.stage = 'decide';
     S.events.push({ kind: 'settled', news: shock.news });
     if (S.reading >= D.target + crisis.highReading) end(S, 'overflow');
@@ -209,7 +299,7 @@
   }
 
   window.GAME_RULES = {
-    config, moves, statements, forecast, strain,
+    config, moves, statements, forecast, strain, outcomes, orderTrust,
     init: (_seed, tools) => fresh(tools.rand, config.defaultTier),
     actions,
     apply(S, { id }) {

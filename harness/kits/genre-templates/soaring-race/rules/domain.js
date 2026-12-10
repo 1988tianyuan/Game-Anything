@@ -102,6 +102,7 @@
       best: 0, climbs: 0, phase: 'release',
     };
     S.h = r2(ground(T, S.x) + day.release);
+    S.agl = r2(S.h - ground(T, S.x));
     // Thermal sources along the course and a little past home for the view.
     for (let x = between(r, course.firstSource); x < goal + 4000; ) {
       const sec = section(S, x);
@@ -120,9 +121,10 @@
     }
     const first = S.sources[0];
     S.thermals = S.thermals.filter((th) => th.x !== first.x);
+    // The opening plume is marked by a cloud, except on a tier that opens under a clear sky.
     if (day.openingLift) {
       const th = newThermal(S, first, 0, r);
-      th.blue = 0;
+      th.blue = day.openingBlue ? 1 : 0;
       th.tb = r2(-lift.peakStart * th.L);
       th.W = Math.max(th.W, day.openingLift);
       first.next = r2(th.tb + between(r, lift.period));
@@ -407,6 +409,8 @@
     for (const g of [S, S.rival]) {
       g.x = r2(g.x); g.z = r2(g.z); g.h = r3(g.h); g.v = r2(g.v); g.xc = r2(g.xc); g.th = r3(g.th % (2 * Math.PI));
     }
+    // Clearance above the ground under the wing: the landout line the pilot's height meter tracks.
+    S.agl = r2(S.h - ground(S.terrain, S.x));
     const w = air(S, S.x, S.z, S.h, S.t);
     S.vario = r2(w - turnSink(S.v, S.bank));
     S.netto = r2(w);

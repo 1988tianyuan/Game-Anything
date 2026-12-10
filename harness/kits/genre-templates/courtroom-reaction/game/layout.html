@@ -1,62 +1,51 @@
 <main id="stage" data-ga-world data-ga-art-stage>
+  <canvas id="machine" aria-hidden="true"></canvas>
   <div class="desk">
     <header id="mast">
-      <div>
-        <p class="room" id="room"></p>
-        <h1 data-ga-copy="title" id="title"></h1>
-      </div>
+      <h1 data-ga-copy="title" id="title"></h1>
+      <p class="subtitle" data-ga-copy="subtitle" id="subtitle"></p>
+      <p class="goal" data-ga-goal id="goal"></p>
       <div id="settings" data-ga-hud>
         <button type="button" class="ga-button setting" data-ga-locale-switch id="locale"></button>
-        <button type="button" class="ga-button setting" id="sound"></button>
-        <button type="button" class="ga-button setting" data-ga-ui="pause" id="pause"></button>
+        <button type="button" class="ga-button setting icon" id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8c2 2 2 6 0 8"/></svg></button>
+        <button type="button" class="ga-button setting icon" data-ga-ui="pause" id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
       </div>
-      <p class="goal" data-ga-goal id="goal"></p>
     </header>
 
-    <div class="room-view">
-      <figure class="machine">
-        <canvas id="machine" aria-hidden="true"></canvas>
-        <div class="shift-label">
-          <span id="scenario"></span>
-          <span id="act"></span>
-        </div>
-        <div class="dispatch-mark" aria-hidden="true"></div>
-        <div class="ticker" id="ticker" aria-hidden="true"></div>
-      </figure>
-      <div class="instruments" data-ga-hud>
-        <div class="trust meter-box" id="trust-meter" data-ga-meter="jury">
-          <span data-ga-meter-label id="trust-label"></span>
-          <strong id="trust-value"></strong>
-        </div>
-        <div class="warnings meter-box" id="warning-meter" data-ga-meter="patience">
-          <span data-ga-meter-label id="warning-label"></span>
-          <strong id="warning-value"></strong>
-        </div>
-        <div class="packet meter-box" id="packet"></div>
+    <div class="instruments" data-ga-hud>
+      <div class="meter trust" id="trust-meter" data-ga-meter="jury">
+        <span data-ga-meter-label id="trust-label"></span>
+        <strong id="trust-value"></strong>
+        <span class="due" id="trust-due"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z"/></svg><span id="trust-count"></span></span>
+        <span class="flag" data-ga-warning id="trust-warning" hidden></span>
+      </div>
+      <div class="meter warnings" id="warning-meter" data-ga-meter="patience">
+        <span data-ga-meter-label id="warning-label"></span>
+        <strong id="warning-value"></strong>
+        <span class="flag" data-ga-warning id="warning-flag" hidden></span>
       </div>
     </div>
 
-    <section class="workbench">
-      <div class="call-bar">
-        <div class="caller"><span class="signal" aria-hidden="true"></span><span id="wire"></span></div>
-        <span id="signal-text"></span>
+    <div class="scene-band" id="scene-band" aria-hidden="true">
+      <div class="dispatch-mark"></div>
+    </div>
+
+    <div class="tools" id="tools"></div>
+
+    <section class="slip" id="slip" data-ga-world-surface>
+      <div class="slip-head">
+        <span class="col-field"></span>
+        <span class="col" id="sheet"></span>
+        <span class="col" id="speaker"></span>
       </div>
-      <div class="records">
-        <div class="sheet">
-          <h2 id="sheet"></h2>
-          <dl id="evidence"></dl>
-        </div>
-        <div class="radio">
-          <h2 id="speaker"></h2>
-          <dl id="claims"></dl>
-        </div>
-      </div>
+      <p class="stake" id="stake-hold" data-ga-preview hidden></p>
+      <div class="lines" id="lines"></div>
       <div class="clock" data-ga-hud id="clock" role="meter" aria-valuemin="0" aria-valuemax="5">
         <span class="clock-fill" id="clock-fill"></span><span id="clock-text"></span>
       </div>
-      <div class="console" id="controls"></div>
-      <div class="ga-toast feedback" id="news" data-ga-feedback aria-live="polite"></div>
     </section>
+
+    <div class="ga-toast feedback" id="news" data-ga-feedback aria-live="polite"></div>
   </div>
 
   <section class="ga-menu" id="ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" hidden>
@@ -66,10 +55,8 @@
     <button type="button" class="ga-button" data-primary data-ga-ui="start" id="start"></button>
   </section>
   <section class="ga-menu" id="end" aria-labelledby="result-title" hidden>
-    <div class="seal" aria-hidden="true"></div>
     <h2 id="result-title"></h2>
     <p data-ga-cause id="result-cause"></p>
-    <p id="result-trust"></p>
     <p id="result-calls"></p>
     <p id="result-record"></p>
     <button type="button" class="ga-button" data-primary data-ga-ui="restart" id="restart"></button>

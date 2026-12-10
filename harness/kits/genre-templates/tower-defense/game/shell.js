@@ -93,7 +93,8 @@ function stat(value, opts = {}) {
       el.replaceChildren();
       item(el, 'span', title, { 'data-ga-meter-label': '' });
       el.append(value);
-      set(el, { 'data-ga-deadline': 'round', 'data-ga-due': deadline.due, 'data-ga-target': deadline.target });
+      set(el, { 'data-ga-deadline': 'round', 'data-ga-due': deadline.due, 'data-ga-target': deadline.target,
+        'aria-describedby': 'wave-clock' });
     }
     if (warn) item(el, 'b', warn, { 'data-ga-warning': '' });
   }
@@ -139,7 +140,7 @@ function draw(now) {
     const round = Math.min(S.round + 1, config.rounds);
     const meterName = t(scene.quotaKey);
     const danger = status === 'playing' && S.round === config.rounds - 1 && S.good < S.target;
-    stat(t(scene.roundKey, { round, total: config.rounds }), { style: 'round' });
+    stat(t(scene.roundKey, { round, total: config.rounds }), { style: 'round' }).id = 'wave-clock';
     stat(t('deadline', { round: config.rounds, good: S.good, target: S.target }), {
       style: 'score', meter: { max: config.loads.reduce((sum, n) => sum + n, 0), threshold: 0, now: S.good,
         key: 'good', title: meterName, warn: danger && t('dueSoon'), deadline: { due: config.rounds, target: S.target } },
@@ -188,7 +189,7 @@ function draw(now) {
   const { w, h, dpr } = layout;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   scene.paint(ctx, {
-    S: kernel.S, config, p: palette, layout, locale: dictionary[lang],
+    S: kernel.S, config, p: palette, layout, locale: dictionary[lang], t,
     time: reducedMotion.matches ? 0 : Math.max(0, now - sceneStartedAt) / 1000,
     motion: !reducedMotion.matches, status: G.status(), effect,
     age: now - actionTime, fast,
@@ -277,6 +278,9 @@ try {
     dictionary[locale] = await response.json();
   }
   G.reset(seed);
+  // Buttons are laid out around each pad by measured size; lay them out again once the display font is in.
+  document.fonts?.addEventListener('loadingdone', () => { dirty = true; });
+  document.fonts?.ready.then(() => { dirty = true; });
   guidance = createTutorial({ script: presentation.tutorial, strings: tutorialStrings(), onReplay: restart });
   draw(0);
   window.__GA_READY__ = true;

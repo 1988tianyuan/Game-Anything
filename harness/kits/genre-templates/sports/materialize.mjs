@@ -20,7 +20,7 @@ const integer = { type: 'integer' };
 const object = (properties) => ({ type: 'object', properties });
 const ints = (...names) => Object.fromEntries(names.map((key) => [key, integer]));
 const gameSources = ['index.html', 'shell.css', 'shell.js', 'scene.css', 'scene.js', 'draw.js',
-  'sound.js', 'tutorial.css', 'tutorial.mjs', 'presentation.js'];
+  'sound.js', 'tutorial.mjs', 'presentation.js'];
 const designSources = ['knowledge.json', 'levels.json', 'references.md', 'art.md', 'club-rules.md', 'concept.md'];
 
 export function sportsFiles(name = 'default', options = {}) {
@@ -62,7 +62,17 @@ export function sportsFiles(name = 'default', options = {}) {
     look: { style: pack.style, dimension: '2d', stylisation: pack.description.en,
       camera: 'Elevated fixed camera from the stands, with the near delivery lanes and far rings in the same shot.',
       palette: Object.values(pack.tokens.palette), conceit: theme.world },
-    art: { line: 'code' }, style: { pack: pack.id }, stylePackFidelity: true,
+    art: { line: 'code', staging: { cases: [
+      { id: 'deliver', actor: 'thrower', seed: 1, prefix: [], action: 'draw-center' },
+      { id: 'sweep', actor: 'thrower', seed: 1, prefix: ['draw-center'], action: 'sweep-hard' },
+      { id: 'hit', actor: 'thrower', seed: 1, prefix: ['draw-center', 'sweep-hard'], action: 'take-left' },
+    ] } },
+    style: { pack: pack.id }, stylePackFidelity: true,
+    // The club's thrower is the one acting character: every move changes their pose at the hack or release.
+    life: { cast: 'solo' },
+    // A match is lost on the final count, not by a meter crossing a limit; the result names the score.
+    // Sweeping draws on an energy pool shown on its meter; no move has a per-turn use limit.
+    ux: { loss: 'event', turnLimits: false },
     anim: { cases: [
       ...actions.slice(0, 3).map((id) => ({ id, seed: 1, prefix: [], action: id })),
       ...actions.slice(3, 6).map((id) => ({ id, seed: 1, prefix: ['draw-center', 'sweep-hard'], action: id })),
@@ -96,7 +106,7 @@ export function sportsFiles(name = 'default', options = {}) {
   const designFiles = Object.fromEntries(designSources.map((file) => ['design/' + file, read('design/' + file)]));
   return {
     ...gameFiles, ...designFiles, ...styleFiles,
-    'game/ga-kernel.js': read('../_shared/ga-kernel.js'),
+    'game/ga-kernel.js': read('../_shared/ga-kernel.js'), 'game/tutorial.css': read('../_shared/tutorial.css'),
     'game/rules.js': compileRules(config, environment, domain),
     'game/data/rules.json': json(config),
     'game/data/environment.source.txt': environment,

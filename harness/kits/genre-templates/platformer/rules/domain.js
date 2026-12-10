@@ -153,6 +153,7 @@
       return (S.good + distance + S.remaining / room.budget * .02) / config.rounds;
     },
     tags(S, action) {
+      if (action.id === 'wait' && S.ground && S.vx > 0 && !S.buffer && current(S).brake > 0) return ['K2:follow'];
       if (action.id !== 'jump' || S.ground === 2 || !S.ground && !S.coyote) return [];
       const room = current(S);
       return [canLand(S, room) ? 'K1:follow' : 'K1:violate'];

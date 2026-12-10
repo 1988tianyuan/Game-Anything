@@ -25,6 +25,8 @@ explain how; this page says what. Where another file disagrees, this page wins.
    plus open-licence assets is the default; image, video or music generation is optional and no
    step may require it. Looks code reaches well: [code-art recipes](../../ga-art-direction/references/code-art-recipes.md).
    Visible motion at rest and after input; honour reduced motion.
+   Moves happen on things in that space: aim, place, drag, route, time, pick up. A turn that is
+   only a pick from two or three worded buttons is a menu, not play; `ga verify` fails it (U28).
 6. **The setting follows the owner's activity and premise.** For the house catalogue, default
    to familiar inland places unless the owner chooses a waterfront, port or storm setting.
 7. **Original.** Use familiar genre conventions and create the game's own title, characters, art,

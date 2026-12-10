@@ -49,8 +49,8 @@
     },
     "zh-CN": {
       "title": "窑场交班",
-      "subtitle": "让泥坯赶上这一窑。",
-      "goal": "交班时平均等待不超过 {limit} 秒。连续两轮堵住，窑场停运。",
+      "subtitle": "泥坯别误了窑。",
+      "goal": "平均等待不超过 {limit} 秒；连堵两轮即停运。",
       "main": "窑线",
       "cross": "支线",
       "junctions": [

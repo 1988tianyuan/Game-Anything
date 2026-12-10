@@ -18,7 +18,7 @@ node harness/kits/genre-templates/card-duel/materialize.mjs heatline .ga-tmp/my-
 node harness/cli/ga.mjs serve .ga-tmp/my-heatline
 ```
 
-Click a card or press 1–4. Choose **Lock reading** to judge the heat. Unused cards carry over and both benches recover all work for the next heat. Escape pauses. Retry restores the original deal. Set `?lang=en` or `?lang=zh-CN` to choose a language and `?seed=17` to replay a seed.
+Start with Enter, Space or the Start button. Click a card or press 1–4. Each card shows the new reading and its work cost. Choose **Lock reading** to judge the heat. Unused cards carry over and both benches recover all work for the next heat. Escape pauses. Retry restores the original deal. Use the language button to switch during a match, or set `?lang=en` or `?lang=zh-CN` when opening the game. Set `?seed=17` to replay a seed.
 
 ## Make a variant
 

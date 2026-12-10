@@ -31,15 +31,21 @@
 .measure.last-light { color: var(--ga-on-accent); background: var(--ga-danger); }
 .measure.cold { background: var(--ga-danger); color: var(--ga-on-accent); }
 .measure.warm { background: var(--ga-success); color: var(--ga-on-accent); }
+.measure.ledger { font-variant-numeric: tabular-nums; }
 .camp-control {
   width: max-content;
-  max-width: 155px;
+  max-width: 230px;
   min-height: 46px;
   padding: 6px 11px;
   font-size: 18px;
   transition: transform var(--ga-fast) var(--ga-ease);
 }
+.camp-control:not(.idle) { translate: -50% 0; }
 .camp-control .action-sub { font-size: 18px; line-height: 1; margin-top: 2px; }
+.camp-control .action-limit {
+  display: inline-block; margin-inline-start: 2px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  background: var(--ga-ink); color: var(--ga-surface); font-size: 18px; line-height: 1.15; white-space: nowrap;
+}
 .wind-label { padding: 3px 9px; border: 1px solid var(--ga-ink); border-radius: var(--ga-radius-edge); font-size: 18px; }
 .ga-tutorial__prompt, .ga-tutorial__confirmed, .ga-tutorial__toggle, #news { font-size: 18px; }
 .ga-tutorial__controls { top: calc(var(--safe) + 51px); }
@@ -77,6 +83,35 @@ body:not(.past-tutorial):has([data-ga-confirmed]) #news { visibility: hidden; }
 [data-status="lost"] #end .seal::before { inset: 14px 8px; }
 #tally { margin: 0; }
 [data-pack="monochrome-dither"] #mast h1 { letter-spacing: -.05em; }
+/* Small phones keep the camp in view: the place line gives way first. */
+@media (max-width: 679px) and (max-height: 649px) {
+  #mast .subtitle { display: none; }
+  /* The result card stays short enough to leave the ranger in view: buttons share a row,
+     the tip line gives way and only the two latest runs are listed. */
+  #end { grid-template-columns: auto auto; column-gap: 8px; }
+  #end > :not(button) { grid-column: 1 / -1; }
+  #end .recap { display: none; }
+  #end [data-ga-history] li:nth-child(n+3) { display: none; }
+}
+/* A phone on its side: the signboard shrinks so the camp keeps the right two thirds. */
+@media (min-width: 680px) and (max-height: 559px) {
+  #mast .subtitle { font-size: 14px; padding: 2px 8px; }
+  #mast h1 { font-size: 30px; padding: 3px 8px 4px; }
+  #mast .goal { font-size: 15px; padding: 2px 8px; }
+  #stats { max-width: 330px; }
+  #stats .measure { font-size: 14px; padding: 2px 6px; }
+  #settings .ga-button { font-size: 15px; min-height: 36px; }
+  .camp-control { font-size: 14px; min-height: 44px; padding: 4px 8px; max-width: 170px; }
+  .camp-control .action-sub, .camp-control .action-limit { font-size: 14px; }
+  .wind-label, .ga-tutorial__prompt, .ga-tutorial__confirmed, .ga-tutorial__toggle, #news { font-size: 15px; }
+  /* The result card replaces the signboard on the left and stays inside the short screen. */
+  #stage:not([data-status="playing"]) #mast > :not(#settings) { visibility: hidden; }
+  #end { inset: 50% auto auto var(--safe); translate: 0 -50%; grid-template-columns: auto auto; column-gap: 8px; }
+  #end > :not(button) { grid-column: 1 / -1; }
+  #end h2 { font-size: 26px; }
+  #end .recap { display: none; }
+  #end [data-ga-history] li:nth-child(n+3) { display: none; }
+}
 @media (max-width: 679px) {
   #mast { max-width: none; top: 61px; }
   #mast h1 { font-size: clamp(28px, 8vw, 42px); letter-spacing: 0; }
@@ -86,11 +121,19 @@ body:not(.past-tutorial):has([data-ga-confirmed]) #news { visibility: hidden; }
   #settings .ga-button { font-size: 15px; min-height: 38px; }
   #stats .measure { font-size: 14px; padding: 3px 6px; }
   #stats { max-width: 365px; }
-  .camp-control { font-size: 14px; min-height: 44px; padding-inline: 8px; max-width: 124px; }
-  .camp-control .action-sub { font-size: 14px; }
+  .camp-control { font-size: 14px; min-height: 44px; padding-inline: 6px; max-width: 148px; }
+  .camp-control .action-sub, .camp-control .action-limit { font-size: 14px; }
   .wind-label, .ga-tutorial__prompt, .ga-tutorial__confirmed, .ga-tutorial__toggle, #news { font-size: 15px; }
   .ga-tutorial__controls { top: auto; right: 10px; bottom: 11px; }
-  #end { left: 50%; right: auto; bottom: 14px; translate: -50% 0; font-size: 15px; }
+  /* The result card takes the sky; the camera drops the camp below it (scene.js resultLift). */
+  #end { left: 50%; right: auto; top: 56px; bottom: auto; translate: -50% 0; font-size: 15px; }
+  #stage:not([data-status="playing"]) #mast > :not(#settings) { visibility: hidden; }
   #end h2 { font-size: clamp(22px, 7vw, var(--ga-type-title)); }
   #end button { padding-block: 5px; }
+  #end [data-ga-history] li { flex-wrap: nowrap; white-space: nowrap; justify-content: center; font-size: 14px; }
+  #end [data-ga-history] { margin-bottom: 4px; }
 }
+.camp-control .night-warm, .camp-control .night-cold { font-weight: 700; }
+.camp-control .night-cold { color: var(--ga-danger); }
+.camp-control .action-sub { white-space: normal; }
+.camp-control .action-sub .part { white-space: nowrap; }

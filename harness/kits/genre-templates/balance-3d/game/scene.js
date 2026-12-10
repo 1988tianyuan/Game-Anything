@@ -17,7 +17,8 @@ const crates = [];
 const lamps = [];
 const crew = [];
 const bits = [];
-let renderer, palette, counter, layout, bubble, level, glow, cast;
+let renderer, palette, counter, layout, bubble, level, glow, cast, canvasLayer;
+let witness = { actors: [], subjects: [] };
 let painted;
 const base = new THREE.Vector3();
 
@@ -224,7 +225,7 @@ function cargo(color, z) {
   return group;
 }
 
-function crewMember(row, x, z, side, phone) {
+function crewMember(id, row, x, z, side, phone) {
   const texture = cast.clone();
   texture.needsUpdate = true;
   texture.repeat.set(1 / 4, 1 / 3);
@@ -240,7 +241,7 @@ function crewMember(row, x, z, side, phone) {
   shadow.position.set(x, .03, z);
   shadow.scale.set(.75, .32, 1);
   scene.add(shadow);
-  crew.push({ sprite, shadow, texture, row, x, z, side, height, aspect, desk: [x, z], phone: phone ?? [x, z] });
+  crew.push({ id, sprite, shadow, texture, row, x, z, side, height, aspect, desk: [x, z], phone: phone ?? [x, z] });
 }
 
 function pose(member, column, lift, sway, squash) {
@@ -254,7 +255,9 @@ function pose(member, column, lift, sway, squash) {
 export async function mount(canvas, colors) {
   palette = colors;
   // No MSAA: on software GL it doubles the frame cost; flat low-poly faces and phone DPR keep edges clean enough.
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
+  // Keep the last frame in the buffer: the game paints at 30 fps, and a screen read between paints must see it.
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
+  canvasLayer = canvas;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene.background = gradient(art.skyTop ?? palette.sky, art.skyLow ?? palette.surface);
   scene.add(new THREE.HemisphereLight(art.skyTop ?? palette.surface, palette.night, stage ? 1.1 : 1.9));
@@ -304,9 +307,10 @@ export async function mount(canvas, colors) {
   if (cast) {
     cast.colorSpace = THREE.SRGBColorSpace;
     // On a tall phone frame the edges crop, so the two floor crew step forward into the empty foreground.
-    crewMember(0, -7.4, 2.6, 'left', [-4.3, 11.8]);
-    crewMember(1, 4.4, -2.2, 'right');
-    crewMember(2, 7.7, 3.1, 'right', [4.3, 12.2]);
+    // On the stage the front row sits at z ≈ 8.8 and stands 1.7 tall, so the floor crew stand in the aisle clear in front of it.
+    crewMember('spotter', 0, -7.4, 2.6, 'left', stage ? [-4.0, 6.6] : [-4.4, 8.2]);
+    crewMember('lead', 1, 4.4, -2.2, 'right');
+    crewMember('hand', 2, 7.7, 3.1, 'right', stage ? [4.6, 6.6] : [4.9, 9.2]);
   }
   // Warm every program and texture now, including the hidden landing particles and the
   // lamp and bubble states, so the first landing does not stall on a shader compile.
@@ -322,17 +326,21 @@ export function resize(view) {
   layout = view;
   painted = null;
   const aspect = view.width / view.height;
-  const width = Math.max(view.phone ? 14.5 : 18.0, aspect * 10.1);
+  const width = Math.max(view.phone ? 12.2 : 18.0, aspect * 10.1);
   const height = width / aspect;
   camera.left = -width / 2;
   camera.right = width / 2;
   camera.top = height / 2;
   camera.bottom = -height / 2;
+  // Stand the camera well back along its view line: an orthographic frame does not change,
+  // but the foreground ground no longer falls behind the near plane on a tall phone frame.
+  const center = view.phone ? 1.0 : .16;
+  const target = new THREE.Vector3(center, view.phone ? 1.6 : 2.2, view.phone ? -1.4 : 0);
+  const offset = view.phone ? new THREE.Vector3(-1.2, 14, 14) : new THREE.Vector3(-1.66, 9.8, 18);
   camera.near = .1;
-  camera.far = 150;
-  camera.position.set(-1.5, 12, 18);
-  const center = view.phone ? .51 : .16;
-  camera.lookAt(center, view.phone ? 3.0 : 2.2, 0);
+  camera.far = 400;
+  camera.position.copy(target).addScaledVector(offset, 3);
+  camera.lookAt(target);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   base.copy(camera.position);
@@ -341,7 +349,8 @@ export function resize(view) {
     member.sprite.position.set(member.x, member.sprite.position.y, member.z);
     member.shadow.position.set(member.x, .03, member.z);
   }
-  renderer.setPixelRatio(Math.min(view.pixelRatio, view.phone ? 1.4 : 1.25));
+  // Full device resolution: a scaled-up backing store blurs the faceted edges and the crew sheet.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   renderer.setSize(view.width, view.height, false);
 }
 
@@ -370,13 +379,14 @@ export function readouts(state) {
   });
   return [
     ...kinds,
-    { key: 'counter', values: state, point: project(layout.phone ? -3.8 : -4.8, .6, 2.35) },
+    { key: 'counter', values: state, point: layout.phone ? [Math.max(78, project(-3.8, .6, 2.35)[0]), project(-3.8, .6, 2.35)[1]]
+      : project(-4.8, .6, 2.35) },
     { key: 'margin', values: state,
-      point: layout.phone ? [layout.width / 2, layout.height * .715] : project(0, .06, 4.15) },
+      point: layout.phone ? [layout.width / 2, project(config.arms[1], .64, 1.55)[1] + 100] : project(0, .06, 4.15) },
   ];
 }
 
-export function paint({ state, status, time, age, result, motion }) {
+export function paint({ state, status, time, age, result, history = [], motion }) {
   // Idle poses only need a lightweight preview cadence. A rule transition or
   // a restored state still paints immediately, including with reduced motion.
   const snap = painted?.state !== state;
@@ -440,13 +450,72 @@ export function paint({ state, status, time, age, result, motion }) {
     let column = 0;
     if (status === 'won') column = 1;
     else if (status === 'lost') column = 2;
-    else if (shown && slot != null && (landed || !motion)) column = ok ? 1 : k === 1 ? 3 : 2;
+    else if (shown && slot != null && landed) column = ok ? 1 : k === 1 ? 3 : 2;
+    // The lead points at the weight the moment it swings out; the others hold until it lands.
+    else if (shown && slot != null) column = k === 1 ? 3 : 0;
     else if (shown && slot == null) column = 2;
     const t = motion ? time : 0;
     const hop = column === 1 && motion ? Math.abs(Math.sin((age > 0 ? age : time * 1000) / 160 + k)) * .35 : 0;
     const shake = column === 2 && motion ? Math.sin(age / 25 + k) * .04 : 0;
     const breath = column === 0 && motion ? 1 + Math.sin(t * 2.4 + k * 1.7) * .012 : 1;
     pose(member, column, hop, shake, breath);
+    member.column = column;
+    member.lift = hop;
   }
   renderer.render(scene, camera);
+  publish(status === 'playing' ? (shown ? result.id : null) : result?.id ?? null, history.length);
 }
+
+// The tally is a deadline meter: balanced loads against the quota, due at the last load.
+// It warns once the remaining loads leave little or no room for misses.
+export function meter(el, state, tally, labels) {
+  const remaining = config.rounds - state.round;
+  const needed = state.target - state.good;
+  const level = needed <= 0 ? 'ok' : needed >= remaining ? 'danger' : needed >= remaining - 2 ? 'caution' : 'ok';
+  const warning = level === 'ok' ? '' : needed > remaining ? labels.missed : needed === remaining ? labels.noSlack : labels.tight;
+  Object.assign(el.dataset, { gaMeter: 'good', gaDeadline: 'round', gaDue: String(config.rounds),
+    gaTarget: String(state.target), gaLevel: level });
+  const name = document.createElement('span');
+  name.dataset.gaMeterLabel = '';
+  name.textContent = labels.quota;
+  const parts = [name, ' ' + tally];
+  if (warning) {
+    const flag = document.createElement('span');
+    flag.dataset.gaWarning = '';
+    flag.className = 'quota-warning';
+    flag.textContent = warning;
+    parts.push(' ', flag);
+  }
+  el.replaceChildren(...parts);
+  // A missed quota is the only way to lose, so the result card's cause names this meter.
+  const cause = document.querySelector('#end [data-ga-cause]');
+  if (cause) cause.dataset.gaCause = 'good';
+}
+
+// Witnesses of the frame just painted: where each crew member stands, how they react and
+// which action they answer. Sprites face the camera, so their screen size is world size × scale.
+const states = ['idle', 'celebrate', 'fail', 'react'];
+function publish(action, revision) {
+  const scale = layout.height / (camera.top - camera.bottom);
+  const point = (x, y, z) => { const [px, py] = project(x, y, z); return { x: px, y: py }; };
+  const actors = [], subjects = [];
+  for (const member of crew) {
+    const { sprite, column, lift } = member;
+    const feet = point(sprite.position.x, lift, member.z);
+    const ground = point(member.x, 0, member.z);
+    const width = sprite.scale.x * scale, height = sprite.scale.y * scale;
+    const bounds = { x: feet.x - width / 2, y: feet.y - height, width, height };
+    // The cheer frame is drawn mid-jump, so that pose has no floor contact.
+    const contact = column === 1 ? null : { point: feet, surface: ground };
+    subjects.push({ id: member.id, kind: 'actor', layer: canvasLayer, bounds, height,
+      face: { x: feet.x - width * .2, y: bounds.y + height * .08, width: width * .4, height: height * .26 },
+      root: { ...ground, z: member.z }, contact });
+    const state = states[column];
+    actors.push({ id: member.id, role: 'npc', x: feet.x, y: bounds.y, height, revision, state,
+      action: state === 'idle' ? null : action });
+  }
+  const depth = { mode: 'orthographic', origin: point(0, 0, 0), across: point(1, 0, 0), away: point(0, 0, -1), raised: point(0, 1, 0) };
+  witness = { actors, depth, subjects };
+}
+window.__GA_LIFE__ = () => ({ actors: witness.actors, depth: witness.depth });
+window.__GA_ART_STAGE__ = () => ({ scene: art.site ?? 'yard', subjects: witness.subjects });

@@ -1,24 +1,25 @@
-/* Torque balancing: one signboard HUD, readouts as tags on the cargo, sockets as floor plates. */
-#mast { inset: var(--ga-space-md) var(--ga-space-md) auto; }
+/* Torque balancing: a stack of signboard tags, readouts as tags on the cargo, sockets as floor plates.
+   Every tag hugs its words so the yard shows through around them. */
+#mast { inset: var(--ga-space-md) var(--ga-space-md) auto; display: flex; flex-direction: column; align-items: flex-start; }
 #mast h1, #mast .subtitle, #mast .goal, #mast #stats {
-  width: min(340px, calc(100vw - 2 * var(--ga-space-md)));
-  max-width: none;
+  width: fit-content;
+  max-width: min(480px, calc(100vw - 2 * var(--ga-space-md)));
   margin: 0;
   box-sizing: border-box;
   border: var(--ga-border) solid var(--ga-ink);
-  border-block-width: 0;
+  border-block-start-width: 0;
+  line-height: 1.2;
 }
 #mast h1 {
   font-size: var(--ga-type-fluid-title);
-  padding: var(--ga-space-sm) var(--ga-space-md) var(--ga-space-xs);
+  padding: var(--ga-space-xs) var(--ga-space-sm);
   border-block-start-width: var(--ga-border);
   border-inline-start: var(--ga-border) solid var(--ga-ink);
-  border-radius: var(--ga-radius-edge) var(--ga-radius-edge) 0 0;
+  border-radius: var(--ga-radius-edge) var(--ga-radius-edge) var(--ga-radius-edge) 0;
 }
-#mast .subtitle, #mast .goal { padding: 0 var(--ga-space-md) var(--ga-space-xs); line-height: 1.25; }
+#mast .subtitle, #mast .goal { padding: 0 var(--ga-space-sm); }
 #mast #stats {
-  padding: var(--ga-space-xs) var(--ga-space-md);
-  border-block-width: var(--ga-border);
+  padding: 0 var(--ga-space-sm);
   border-radius: 0 0 var(--ga-radius-edge) var(--ga-radius-edge);
   background: var(--ga-accent);
   color: var(--ga-on-accent);
@@ -30,11 +31,27 @@
 /* Hover colour switches at once: a timed fade would run on wall time, not the game clock. */
 #objects .fixture { transition: none; border-width: var(--ga-border); font-weight: var(--ga-weight); box-shadow: 0 4px 0 var(--ga-ink); min-inline-size: 62px; }
 .annotation.prompt { box-shadow: 3px 3px 0 var(--ga-ink); border: var(--ga-border) solid var(--ga-ink); }
-#news { left: 50%; translate: -50% 0; top: var(--ga-space-md); bottom: auto; text-align: center; max-width: min(46vw, 460px); }
+#mast #stats[data-ga-level="caution"] .quota-warning, #mast #stats[data-ga-level="danger"] .quota-warning {
+  white-space: nowrap; padding: 0 var(--ga-space-xs); border-radius: var(--ga-radius-action); background: var(--ga-surface); color: var(--ga-danger);
+}
+#mast #stats[data-ga-level="danger"] { background: var(--ga-danger); }
+#news { left: 50%; translate: -50% 0; top: var(--ga-space-md); bottom: auto; text-align: center; width: max-content; max-width: min(46vw, 460px);
+  padding: var(--ga-space-xs) var(--ga-space-md); line-height: 1.2; }
 #news[data-ga-confirmed] { top: var(--ga-space-md); }
+/* Result card: a compact shift report, sized to its own lines. */
+#end { width: max-content; max-width: min(420px, calc(100% - 34px)); padding: var(--ga-space-xs) var(--ga-space-sm) var(--ga-space-sm); line-height: 1.15; }
+/* The seal hangs on the top edge like a stamped tag. */
+#end .seal { position: absolute; left: 50%; top: 0; translate: -50% -60%; width: 40px; height: 40px; margin: 0; }
+#end h2 { margin-top: var(--ga-space-sm); }
+#end .seal::before { inset: 9px 12px 14px 12px; }
+[data-status="lost"] #end .seal::before { inset: 17px 9px; }
+#end :is(p, h2) { margin-bottom: 0; }
+#end .recap, #end [data-ga-history] li { justify-content: center; }
+#end [data-ga-history] time { margin-inline-start: 0; }
 @media (max-width: 679px) {
   #mast { inset: calc(44px + var(--ga-space-sm)) var(--ga-space-sm) auto; }
   #mast h1 { font-size: var(--ga-type-label); }
-  #objects .prompt { translate: -69% -50%; }
+  #objects .fixture[class*="socket-"] { min-inline-size: 48px; padding-inline: 0; }
+  #objects .prompt { translate: -50% -50%; }
   #news, #news[data-ga-confirmed] { top: auto; bottom: var(--ga-space-sm); max-width: calc(100vw - 24px); }
 }

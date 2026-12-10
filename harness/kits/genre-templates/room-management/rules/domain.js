@@ -1,5 +1,11 @@
   const stations = [0, 1, 2].map((id) => ({ id: 'station-' + id, type: 'station-' + id }));
   const matches = (S, id) => id === 'station-' + S.queue[S.guest][S.part];
+  const costOf = (S, id, right) => {
+    if (right) return config.stationCost[Number(id.at(-1))];
+    return id === wait.id ? config.waitCost?.[S.tier] ?? config.rework : config.rework;
+  };
+  const rushLimit = (tier, round) => config.limits[tier] - Math.min(2, Math.floor(round / 3)) * config.rushCost;
+  const rushOver = (S) => S.guest === S.queue.length || S.time <= 0;
   const nextTicket = (random) => clone(config.recipes[Math.floor(random() * config.recipes.length)]);
 
   register({
@@ -19,10 +25,17 @@
       return { round: S.round, good: S.good, bad: S.bad, target: S.target, time: S.time,
         guest: S.guest, part: S.part, queue: clone(S.queue) };
     },
+    preview(S, id) {
+      const right = matches(S, id);
+      const cost = costOf(S, id, right);
+      const orders = Number(right && S.part === 1);
+      const time = S.time - cost;
+      const refill = rushOver({ ...S, time, guest: S.guest + orders }) && S.round + 1 < config.rounds;
+      return { cost, orders, refill, timeDelta: refill ? rushLimit(S.tier, S.round + 1) - S.time : -cost };
+    },
     apply(S, a) {
       const right = matches(S, a.id);
-      const station = Number(a.id.at(-1));
-      S.time -= a.id === wait.id || !right ? config.rework : config.stationCost[station];
+      S.time -= costOf(S, a.id, right);
       result(S, a.id, a.id === wait.id ? 'timeSpent' : right ? 'workDone' : 'wrongStation', right);
       if (right) {
         S.part++;
@@ -34,7 +47,7 @@
           result(S, a.id, 'ticketDone', true);
         }
       }
-      if (S.guest === S.queue.length || S.time <= 0) {
+      if (rushOver(S)) {
         const missed = S.queue.length - S.guest;
         S.bad += missed;
         S.round++;
@@ -43,7 +56,7 @@
           S.queue = S.future.shift();
           S.guest = 0;
           S.part = 0;
-          S.time = config.limits[S.tier] - Math.min(2, Math.floor(S.round / 3)) * config.rushCost;
+          S.time = rushLimit(S.tier, S.round);
         }
       }
     },

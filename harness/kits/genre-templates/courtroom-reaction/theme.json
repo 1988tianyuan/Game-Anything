@@ -68,7 +68,8 @@
         "Liu": "Liu",
         "Ren": "Ren",
         "Qiao": "Qiao"
-      }
+      },
+      "subtitle": "The night dispatch desk at Alder Street Press."
     },
     "zh-CN": {
       "title": "暂停出印",
@@ -122,7 +123,79 @@
         "Liu": "刘",
         "Ren": "任",
         "Qiao": "乔"
-      }
+      },
+      "subtitle": "赤杨街印坊的夜班调度台。"
+    }
+  },
+  "firstlook": {
+    "en": {
+      "about": [
+        "Checking print jobs called in over the intercom against their signed tickets at a print shop dispatch desk",
+        "Print shop dispatch",
+        "Checking print jobs against their tickets",
+        "Stopping wrong print jobs",
+        "Print shop",
+        "Dispatch desk"
+      ],
+      "goal": [
+        "Reach {target} trust by the last call",
+        "Reach {target} trust",
+        "Clear the print run",
+        "Stop jobs that contradict their ticket"
+      ],
+      "firstAction": [
+        "Pick up",
+        "Pick up the handset",
+        "the handset",
+        "Pick up the phone",
+        "Answer the call"
+      ],
+      "confirmed": [
+        "The first field came through",
+        "The first field of the call appeared",
+        "The call started",
+        "I heard the first field"
+      ],
+      "nextAction": [
+        "Clear it",
+        "Stamp it clear",
+        "the clear stamp",
+        "Let it through",
+        "Approve it"
+      ]
+    },
+    "zh-CN": {
+      "about": [
+        "在印坊调度台核对对讲机报来的印件与签字工单",
+        "印坊调度",
+        "核对印件与工单",
+        "叫停有误的印件",
+        "印刷厂调度"
+      ],
+      "goal": [
+        "收工前让信任达到 {target}",
+        "信任达到 {target}",
+        "让印件顺利发出",
+        "叫停与工单不符的印件"
+      ],
+      "firstAction": [
+        "接听",
+        "拿起听筒",
+        "听筒",
+        "接电话"
+      ],
+      "confirmed": [
+        "已收到第一项",
+        "来话的第一项出现了",
+        "开始通话",
+        "听到了第一项"
+      ],
+      "nextAction": [
+        "盖章放行",
+        "放行",
+        "盖章",
+        "放行章"
+      ]
     }
   }
 }

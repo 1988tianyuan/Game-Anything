@@ -2,12 +2,30 @@ import art from './art-settings.js';
 import { line, oval, poly, rect, seeded, sparks } from './draw.js';
 
 export const quotaKey = 'quota';
-export const roundKey = 'roundLabel';
 export const lossKey = 'rivalAhead';
 
 const posts = [0, 1, 2];
 const badge = ['◆', '●', '▲', '■'];
 const accent = (p, crew) => [p.mid, p.success, p.accent, p.night][crew];
+const SVG = 'http://www.w3.org/2000/svg';
+
+// Speed at each post as bars, left to right like the line itself.
+function crewIcon(rate, top) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 84 30');
+  svg.setAttribute('class', 'crew-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = (tag, attrs) => {
+    const el = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+    svg.append(el);
+  };
+  rate.forEach((value, i) => {
+    const h = 6 + 22 * value / top;
+    shape('rect', { x: 18 + i * 18, y: 29 - h, width: 12, height: h, rx: 1.5, class: value === Math.max(...rate) ? 'bar best' : 'bar' });
+  });
+  return svg;
+}
 
 function board({ w, h, phone }) {
   const x = phone ? 13 : Math.max(42, (w - 1260) / 2);
@@ -50,7 +68,7 @@ export function view({ S, config, layout, t, locale, button, label, stat, legal 
       button('place-' + slot, short, { x: xs[slot], y, w: slotWidth }, {
         hot: slot === 1 && S.turn === 1,
         style: 'socket',
-        sub: t('load', { n: total }),
+        preview: { text: t('load', { n: total }) },
         label: t('placeAt', { name: short, n: total, rate: config.crew[S.pick].rate[slot] }),
       });
     } else {
@@ -61,9 +79,10 @@ export function view({ S, config, layout, t, locale, button, label, stat, legal 
   const y = bench + (b.compact ? 50 : phone ? 66 : 48);
   if (S.mode === 'hire') {
     const hires = [...legal].filter((id) => id.startsWith('hire-'));
-    label(t('hireCue'), { x: mid, y: bench - (phone ? 66 : 44) }, { style: 'tray-caption' });
-    const cardWidth = Math.min(phone ? 88 : 206, (width - (hires.length - 1) * 7) / hires.length);
-    const step = cardWidth + (phone ? 6 : 15);
+    const gap = phone ? 10 : 16;
+    const cardWidth = Math.min(phone ? 88 : 206, (width - (hires.length - 1) * gap) / hires.length);
+    const step = cardWidth + gap;
+    const top = Math.max(...config.crew.flatMap(({ rate }) => rate));
     hires.forEach((id, i) => {
       const crew = Number(id.at(-1));
       const { cost, rate } = config.crew[crew];
@@ -72,7 +91,8 @@ export function view({ S, config, layout, t, locale, button, label, stat, legal 
         hot: id === 'hire-1' && S.turn === 0,
         style: 'hire hire-' + crew,
         symbol: badge[crew],
-        sub: t('hireStats', { cost, a: rate[0], b: rate[1], c: rate[2] }),
+        icon: crewIcon(rate, top),
+        preview: { text: String(cost), style: 'cost' },
         label: t('hireCard', { name, cost, a: rate[0], b: rate[1], c: rate[2] }),
       });
     });
@@ -95,8 +115,12 @@ export function view({ S, config, layout, t, locale, button, label, stat, legal 
       label(explanation, { x: mid, y: bench - (phone ? 10 : 14), w: width - 34 },
         { style: 'tray-caption race-reveal' });
     }
-    button(id, t(id === 'next' && S.round === config.rounds - 1 ? 'finish' : id), { x: mid, y: y - (phone ? 8 : 4), w: phone ? 202 : 252 },
-      { hot: true, style: 'lever', symbol: S.mode === 'ready' ? '▶' : '➜' });
+    const last = S.round === config.rounds - 1;
+    const preview = id === 'release'
+      ? { text: t('winsPreview'), delta: { key: 'good', value: '0..1', text: '+0–1' } }
+      : { text: last ? t('finalTally', { good: S.good, target: S.target }) : t('nextHeat', { n: S.round + 2, total: config.rounds }) };
+    button(id, t(id === 'next' && last ? 'finish' : id), { x: mid, y: y - (phone ? 8 : 4), w: phone ? 202 : 252 },
+      { hot: true, style: 'lever', symbol: S.mode === 'ready' ? '▶' : '➜', preview });
   }
   const waitAt = Math.min(b.bottom - 31, y + (phone ? 69 : 67));
   button('wait', t('wait'), { x: phone ? x + 47 : x + width - 54, y: waitAt, w: phone ? 86 : 102 },
@@ -170,7 +194,8 @@ function skyline(c, b, p, layout) {
   }
 }
 
-function machinery(c, x, y, scale, slot, crew, p, heading, working) {
+function machinery(c, x, y, scale, slot, crew, p, heading, pose) {
+  const working = pose === 'work';
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
@@ -211,16 +236,28 @@ function machinery(c, x, y, scale, slot, crew, p, heading, working) {
     line(c, [[12, -43], [23, -58], [29, -58]], p.ink, 2);
     rect(c, 25, -63, 9, 7, working ? p.accent : p.success, 2);
   }
+  let head = null;
   if (crew >= 0) {
     const u = -26;
-    const v = -26 + (working ? 2 * Math.sin(heading) : 0);
+    const hop = pose === 'celebrate' ? -7 - 3 * Math.sin(heading * 1.6) : pose === 'fail' ? 5 : 0;
+    const v = -26 + hop + (working ? 2 * Math.sin(heading) : 0);
+    if (pose === 'celebrate') {
+      line(c, [[u + 6, v + 9], [u + 16, v - 8], [u + 14, v - 20]], p.ink, 4.5);
+      line(c, [[u - 6, v + 9], [u - 16, v - 8], [u - 14, v - 20]], p.ink, 4.5);
+    } else if (working) {
+      line(c, [[u + 7, v + 10], [u + 20, v + 4 + 4 * Math.sin(heading * 2)]], p.ink, 4.5);
+    }
     oval(c, u, v, 10, 13, p.ink);
     oval(c, u, v - 1, 8, 10.5, plant ? '#f3d092' : '#dca677');
     poly(c, [[u - 12, v - 5], [u - 7, v - 13], [u + 6, v - 13], [u + 10, v - 6], [u + 13, v - 4]],
       color, p.ink, 1.3);
+    if (pose === 'fail') line(c, [[u, v + 4], [u + 6, v + 3]], p.ink, 1.4);
+    else if (pose === 'celebrate') line(c, [[u, v + 3], [u + 4, v + 6], [u + 7, v + 3]], p.ink, 1.4);
     oval(c, u + 3, v - 1, 1.15, 1.15, p.ink);
+    head = { x: x + u * scale, y: y + (v - 14) * scale, height: 28 * scale };
   }
   c.restore();
+  return head;
 }
 
 function parcel(c, x, y, s, index, p) {
@@ -245,6 +282,22 @@ let background;
 let cachedKey;
 let raceCounter;
 const TICK_MS = 230;
+const ACT_MS = 720;
+const replayEnd = (run) => 140 + TICK_MS * run.frames.length;
+
+// Each actor's pose revision advances whenever a new pose or a new action takes effect.
+let cast = [];
+let serial = 0;
+let lastEffect = null;
+const poses = new Map();
+function pose(id, state, action, key) {
+  let entry = poses.get(id);
+  if (!entry || entry.state !== state || entry.key !== key) {
+    entry = { state, key, revision: (entry?.revision ?? -1) + 1 };
+    poses.set(id, entry);
+  }
+  return { state, action, revision: entry.revision };
+}
 function frameAt(race, age, motion) {
   const position = motion ? Math.max(0, age - 140) / TICK_MS : race.frames.length;
   return { i: Math.min(race.frames.length - 1, Math.floor(position)), u: Math.min(1, position % 1) };
@@ -267,7 +320,7 @@ function animateCounts(S, age, motion) {
   }
 }
 
-function lanes(c, b, S, p, time, motion, replayMotion, age) {
+function lanes(c, b, S, p, time, motion, replayMotion, age, effect) {
   const { x, width, rail, xs, phone } = b;
   const s = phone ? .67 : 1.16;
   for (const [index, y] of rail.entries()) {
@@ -297,8 +350,18 @@ function lanes(c, b, S, p, time, motion, replayMotion, age) {
     c.stroke();
     c.restore();
     line(c, [[start, y + 1], [last, y + 1]], p.ink, 1.5 * s);
+    const side = index ? 'rival' : 'crew';
+    const finished = run && (!replayMotion || age >= replayEnd(run));
+    const outcome = S.history.at(-1) ?? 0;
     for (const slot of posts) {
-      machinery(c, xs[slot], y, s, slot, lineUp[slot], p, time * 7, Boolean(frame?.queue[slot].length));
+      const id = side + '-' + slot;
+      let state = 'idle';
+      let action = null;
+      if (finished && S.mode === 'review' && outcome) state = (outcome > 0) === !index ? 'celebrate' : 'fail';
+      else if (frame?.queue[slot].length) [state, action] = ['work', effect?.id ?? null];
+      else if (!index && effect?.id === 'place-' + slot && age < ACT_MS) [state, action] = ['work', effect.id];
+      const head = machinery(c, xs[slot], y, s, slot, lineUp[slot], p, time * 7, state);
+      if (head) cast.push({ id, role: 'npc', ...head, ...pose(id, state, action, action && serial) });
     }
     const arrival = xs[0] - (phone ? 50 : 100);
     const gap = (xs[1] - xs[0]) / 2;
@@ -343,45 +406,68 @@ function lanes(c, b, S, p, time, motion, replayMotion, age) {
 }
 
 let staging;
-let actorFrame;
+let life = null;
+const gestures = { hire: 'work', place: 'work', release: 'work', next: 'walk', wait: 'react' };
 function dispatcher(c, b, S, p, time, motion, effect, age) {
   const scale = b.phone ? .66 : 1.04;
   const x = b.x + b.width * (b.phone ? .115 : .099);
   const y = b.rail[0] + (b.compact ? 14 : -10);
-  const active = Boolean(effect && age < 720);
-  const gesture = active ? (motion ? 8 + 9 * Math.sin(Math.max(0, age) * Math.PI / 720) : 12) : 0;
+  const active = Boolean(effect && age < ACT_MS);
+  const outcome = S.history.at(-1) ?? 0;
+  const settled = S.mode === 'review' && S.race && (!motion || age >= replayEnd(S.race.player));
+  const state = active ? gestures[effect.id.split('-')[0]] : settled && outcome ? (outcome > 0 ? 'celebrate' : 'fail') : 'idle';
+  const wave = motion ? Math.sin(Math.max(0, age) * Math.PI / ACT_MS) : 1;
+  const gesture = state === 'work' ? 8 + 9 * wave : 0;
+  const lift = state === 'celebrate' ? 6 + (motion ? 3 * Math.sin(time * 9) : 0) : 0;
+  const slump = state === 'fail' ? 6 : 0;
+  const stride = state === 'walk' ? 6 * wave : 0;
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
   oval(c, 0, 2, 23, 5, '#252b2833');
-  line(c, [[-9, -24], [-9, -2], [-17, -2]], p.ink, 5);
-  line(c, [[6, -23], [10, -2], [18, -2]], p.ink, 5);
-  poly(c, [[-19, -24], [-14, -46], [12, -46], [19, -23]], p.accent, p.ink, 2.5);
-  line(c, [[8, -44], [23, -39 - gesture], [31, -44 - gesture]], p.ink, 5);
-  oval(c, 31, -44 - gesture, 4, 4, '#d8a676');
-  rect(c, -20, -42, 15, 17, p.ink, 2);
-  rect(c, -18, -40, 11, 13, p.surface, 1);
+  c.translate(0, -lift);
+  line(c, [[-9, -24], [-9 - stride, -2], [-17 - stride, -2]], p.ink, 5);
+  line(c, [[6, -23], [10 + stride, -2], [18 + stride, -2]], p.ink, 5);
+  poly(c, [[-19, -24], [-14, -46 + slump], [12, -46 + slump], [19, -23]], p.accent, p.ink, 2.5);
+  if (state === 'celebrate') {
+    line(c, [[8, -44], [20, -62], [24, -74]], p.ink, 5);
+    line(c, [[-10, -44], [-22, -62], [-26, -74]], p.ink, 5);
+    oval(c, 24, -76, 4, 4, '#d8a676');
+    oval(c, -26, -76, 4, 4, '#d8a676');
+  } else if (state === 'react') {
+    line(c, [[8, -44], [18, -54], [9, -62]], p.ink, 5);
+    oval(c, 9, -62, 4, 4, '#d8a676');
+  } else {
+    line(c, [[8, -44 + slump], [23, -39 - gesture + slump * 2], [31, -44 - gesture + slump * 2]], p.ink, 5);
+    oval(c, 31, -44 - gesture + slump * 2, 4, 4, '#d8a676');
+  }
+  rect(c, -20, -42 + slump, 15, 17, p.ink, 2);
+  rect(c, -18, -40 + slump, 11, 13, p.surface, 1);
   const tilt = motion ? Math.sin(time * 2) : 0;
-  oval(c, tilt, -57, 13, 15, p.ink);
-  oval(c, tilt + 2, -56, 10, 12, '#d8a676');
-  poly(c, [[-15 + tilt, -61], [-11 + tilt, -75], [8 + tilt, -75], [14 + tilt, -65],
-    [21 + tilt, -61]], p.night, p.ink, 1.5);
-  oval(c, 7 + tilt, -57, 1.6, 1.6, p.ink);
+  const hy = -57 + slump;
+  oval(c, tilt, hy, 13, 15, p.ink);
+  oval(c, tilt + 2, hy + 1, 10, 12, '#d8a676');
+  poly(c, [[-15 + tilt, hy - 4], [-11 + tilt, hy - 18], [8 + tilt, hy - 18], [14 + tilt, hy - 8],
+    [21 + tilt, hy - 4]], p.night, p.ink, 1.5);
+  oval(c, 7 + tilt, hy, 1.6, 1.6, p.ink);
+  if (state === 'celebrate') line(c, [[3 + tilt, hy + 6], [7 + tilt, hy + 9], [11 + tilt, hy + 6]], p.ink, 1.6);
+  if (state === 'fail') line(c, [[3 + tilt, hy + 8], [10 + tilt, hy + 7]], p.ink, 1.6);
   c.restore();
 
   const root = { x, y };
-  const face = { x: x + (tilt - 10) * scale, y: y - 70 * scale, width: 24 * scale, height: 25 * scale };
-  const height = 75 * scale;
+  const face = { x: x + (tilt - 10) * scale, y: y + (hy - 13 - lift) * scale, width: 24 * scale, height: 25 * scale };
+  const height = (75 + lift - slump) * scale;
   staging = { scene: art.scene, subjects: [{
     id: 'dispatcher', kind: 'actor', layer: c.canvas, root, height, face,
     bounds: { x: x - 20 * scale, y: y - height, width: 55 * scale, height },
     contact: { point: root, surface: { x, y } },
   }] };
-  actorFrame = { id: 'dispatcher', role: 'player', x: face.x + face.width / 2, y: face.y,
-    height, revision: S.turn, action: effect?.id ?? null, state: active ? 'signal' : 'idle' };
+  const action = active ? effect.id : null;
+  cast.push({ id: 'dispatcher', role: 'player', x: face.x + face.width / 2, y: face.y, height,
+    ...pose('dispatcher', state, action, action && serial) });
 }
 window.__GA_ART_STAGE__ = () => staging;
-window.__GA_LIFE__ = () => ({ actors: actorFrame ? [actorFrame] : [] });
+window.__GA_LIFE__ = () => life;
 
 export function drawLedger(canvas, S, p) {
   const w = 640;
@@ -412,7 +498,77 @@ export function drawLedger(canvas, S, p) {
   });
 }
 
-export function paint(c, { S, layout, p, time, motion, fast, status, effect, age }) {
+let bubble;
+let portrait;
+let spoken;
+function speechCue(S, time, age, effect, replayMotion) {
+  if (S.turn === 0 && time < 3.4) {
+    return time < 1.7
+      ? { id: 'open-1', speaker: 'rival-1', to: 'rival-2', key: 'talk.open1', kind: 'exchange' }
+      : { id: 'open-2', speaker: 'rival-2', to: 'rival-1', key: 'talk.open2', kind: 'exchange' };
+  }
+  if (!effect) return null;
+  const turn = 'turn-' + S.turn;
+  // The opening tips confirm the first placements themselves; later crew answer for themselves.
+  if (effect.id.startsWith('place-') && S.turn > 2 && age < 1500) {
+    return { id: turn, speaker: 'crew-' + effect.id.at(-1), key: 'bark.placed', kind: 'bark' };
+  }
+  if (S.mode === 'review' && S.race) {
+    const end = replayMotion ? replayEnd(S.race.player) : 0;
+    if (age < Math.min(1200, end)) return { id: turn, speaker: 'crew-1', key: 'bark.release', kind: 'bark' };
+    const outcome = S.history.at(-1) ?? 0;
+    if (age >= end && age < end + 2400) {
+      return { id: turn + '-result', speaker: 'rival-1', kind: 'bark',
+        key: outcome > 0 ? 'bark.rivalLost' : outcome < 0 ? 'bark.rivalWon' : 'bark.tied' };
+    }
+  }
+  return null;
+}
+
+function speak({ S, b, p, locale, time, age, effect, status, replayMotion }) {
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.className = 'annotation speech';
+    bubble.setAttribute('aria-live', 'polite');
+    bubble.hidden = true;
+    portrait = document.createElement('canvas');
+    portrait.width = portrait.height = 50;
+    const words = document.createElement('span');
+    words.dataset.gaLifeLine = '';
+    bubble.append(portrait, words);
+    document.getElementById('stage').append(bubble);
+  }
+  const flow = document.documentElement.dataset.gaState;
+  const cue = status === 'playing' && flow !== 'ready' && flow !== 'paused' ? speechCue(S, time, age, effect, replayMotion) : null;
+  const actor = cue && cast.find(({ id }) => id === cue.speaker);
+  bubble.hidden = !actor;
+  if (!actor) return;
+  const id = cue.id + '-' + cue.key;
+  const words = bubble.lastChild;
+  if (spoken !== id || words.textContent !== locale[cue.key]) {
+    spoken = id;
+    words.textContent = locale[cue.key];
+    Object.assign(bubble.dataset, { gaLifeSpeech: id, speaker: actor.id, kind: cue.kind,
+      recipient: cue.to ?? '', exchange: cue.kind === 'exchange' ? 'opening' : '' });
+    const c = portrait.getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    const rival = actor.id.startsWith('rival');
+    rect(c, 0, 0, 25, 25, rival ? p.mid : p.success, 4);
+    oval(c, 12, 15, 8, 9, p.ink);
+    oval(c, 12, 14, 6.5, 7.5, '#dca677');
+    poly(c, [[3, 11], [6, 5], [17, 5], [20, 10], [23, 12]], rival ? p.night : p.accent, p.ink, 1);
+    oval(c, 14, 14, 1.2, 1.2, p.ink);
+  }
+  const half = bubble.offsetWidth / 2;
+  // Speakers at the first post talk to their right, so the bubble stays off the dispatcher.
+  const lead = actor.id.endsWith('-0') ? actor.x - 12 + half : actor.x;
+  const center = Math.min(b.x + b.width - half - 4, Math.max(b.x + half + 4, lead));
+  bubble.style.left = Math.round(center) + 'px';
+  bubble.style.top = Math.round(actor.y - 4) + 'px';
+  bubble.style.setProperty('--tail', Math.round(actor.x - center) + 'px');
+}
+
+export function paint(c, { S, layout, p, locale, time, motion, fast, status, effect, age }) {
   const b = board(layout);
   const key = [p.pack, layout.w, layout.h, layout.dpr].join('/');
   if (key !== cachedKey) {
@@ -424,8 +580,20 @@ export function paint(c, { S, layout, p, time, motion, fast, status, effect, age
   }
   c.drawImage(background, 0, 0);
   const replayMotion = motion && !fast && status === 'playing';
-  lanes(c, b, S, p, time, motion, replayMotion, age);
+  if (effect !== lastEffect) {
+    lastEffect = effect;
+    serial++;
+  }
+  cast = [];
+  lanes(c, b, S, p, time, motion, replayMotion, age, effect);
   dispatcher(c, b, S, p, time, motion, effect, age);
+  speak({ S, b, p, locale, time, age, effect, status, replayMotion });
+  // The machines are drawn in an oblique cutaway: across the line, back along their top faces, up.
+  const s = b.phone ? .67 : 1.16;
+  const [ox, oy] = [b.xs[0], b.rail[0] + 18 * s];
+  life = { actors: cast.map(({ id, role, x, y, height, state, action, revision }) => ({ id, role, x, y, height, state, action, revision })),
+    depth: { mode: 'layered', origin: { x: ox, y: oy }, across: { x: ox + 30 * s, y: oy },
+      away: { x: ox + 18 * s, y: oy - 18 * s }, raised: { x: ox, y: oy - 30 * s } } };
   animateCounts(S, age, replayMotion);
   const ticking = Boolean(S.race && replayMotion && age < 140 + TICK_MS * S.race.player.frames.length);
   document.documentElement.toggleAttribute('data-ga-race-running', ticking);

@@ -11,7 +11,9 @@ export const lossKey = 'cardMiss';
 const art = style.slots;
 let speak;
 let latest;
+let stage;
 window.__GA_LIFE__ = () => latest;
+window.__GA_ART_STAGE__ = () => stage;
 const trailCast = {
   opening: [
     { speaker: 'scout', to: 'rope-handler', line: 'pathTaken' },
@@ -21,76 +23,206 @@ const trailCast = {
   reply: (S) => S.turn === 1,
 };
 const energyCost = (id) => id % 2 === 0 ? 2 : 1;
+// The largest single hit the crew can take this beat (see rules/domain.js).
+const heaviestHit = (S) => 2 + S.path * S.encounter.hazard + Number(Boolean(S.path));
 
 function geometry({ w, h, phone }) {
   const field = Math.min(w * .69, 950);
   const ground = h * (phone ? .56 : .62);
   return { w, h, phone, field, ground, left: w * (phone ? .24 : .30), right: w * (phone ? .73 : .70),
     scale: Math.min(w / (phone ? 495 : 1240), h / 800),
-    handY: h * (phone ? .76 : .83), mapY: h * (phone ? .37 : .37) };
+    handY: h * (phone ? .765 : .83) };
+}
+const pilesAt = (g) => g.phone ? [[g.w - 146, g.h - 40], [g.w - 96, g.h - 40]] : [[g.w * .17, g.handY], [g.w * .83, g.handY]];
+
+// The trail map: one node per stop, with the two branches that leave the current stop.
+function trailMap(g, config, S) {
+  const { w, h, phone } = g;
+  const x0 = w / 2 - g.field / 2, mapY = h * (phone ? .45 : .46);
+  const nodes = Array.from({ length: config.rounds }, (_, i) =>
+    [x0 + i * g.field / (config.rounds - 1), mapY + Math.sin(i * 1.15) * (phone ? 22 : 44)]);
+  const here = nodes[Math.min(S.round, nodes.length - 1)];
+  const reach = phone ? 78 : 120, spread = phone ? 26 : 0, edge = phone ? 80 : 140;
+  const signX = Math.min(w - edge, Math.max(edge, here[0] + (phone ? 40 : 70)));
+  const signs = [[signX - spread, mapY + reach], [signX + spread, mapY - reach]];
+  return { x0, mapY, nodes, here, signs };
+}
+
+// The top edge of the walkable floor: a ledge under the crew that falls away on the right.
+const floorEdge = ({ w, h, ground }) => [[-50, ground - 24], [w * .26, ground - 30], [w * .72, ground - 44], [w + 40, ground + h * .11]];
+// Where the painted floor meets the backdrop at x.
+function groundEdge(g, x) {
+  const edge = floorEdge(g);
+  for (let i = 1; i < edge.length; i++) {
+    const [ax, ay] = edge[i - 1], [bx, by] = edge[i];
+    if (x <= bx) return ay + (by - ay) * Math.max(0, (x - ax) / (bx - ax));
+  }
+  return edge.at(-1)[1];
+}
+
+function glyph(c, kind, p, size) {
+  c.clearRect(0, 0, size, size);
+  const k = size / 56;
+  c.save();
+  c.scale(k, k);
+  oval(c, 28, 30, 24, 20, p.ground);
+  if (kind === 'safe') {
+    line(c, [[8, 42], [22, 34], [36, 34], [50, 26]], p.ink, 5);
+    line(c, [[8, 42], [22, 34], [36, 34], [50, 26]], p.surface, 2);
+  } else if (kind === 'risky') {
+    poly(c, [[6, 46], [22, 14], [34, 32], [42, 20], [52, 46]], p.mid, p.ink, 2);
+    line(c, [[10, 44], [22, 18], [30, 28]], p.danger, 3);
+    poly(c, [[38, 8], [48, 12], [38, 16]], p.accent, p.ink, 1);
+    line(c, [[38, 8], [38, 24]], p.ink, 2);
+  } else if (kind === 'attack') {
+    line(c, [[14, 44], [38, 18]], p.ink, 6);
+    rect(c, 32, 8, 16, 12, p.accent, 3);
+    line(c, [[44, 30], [52, 26]], p.danger, 3);
+    line(c, [[42, 38], [50, 40]], p.danger, 3);
+  } else {
+    poly(c, [[28, 8], [46, 14], [44, 32], [28, 48], [12, 32], [10, 14]], p.success, p.ink, 3);
+    line(c, [[20, 28], [26, 34], [38, 20]], p.surface, 4);
+  }
+  c.restore();
+}
+
+function picture(face, draw) {
+  const icon = document.createElement('canvas');
+  icon.width = 112;
+  icon.height = 50;
+  icon.className = 'card-figure';
+  icon.setAttribute('aria-hidden', 'true');
+  face.prepend(icon);
+  draw(icon.getContext('2d'));
+  return icon;
+}
+
+// What a move does, read from the same rules the step runs, so the preview always matches.
+function outcome(S, id) {
+  const next = JSON.parse(JSON.stringify(S));
+  window.GAME_RULES.apply(next, { id });
+  return next;
+}
+const signed = (n) => n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '\u00b10';
+function span(parent, text, attrs = {}) {
+  const el = document.createElement('span');
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+// Each action carries a preview of its effect.
+function preview(face, parts) {
+  const line = span(face, '', { class: 'move-preview', 'data-ga-preview': '' });
+  parts.forEach(([text, key, value], i) => {
+    if (i) line.append(' ');
+    span(line, text, key ? { 'data-ga-delta': key, 'data-ga-value': value } : {});
+  });
+}
+
+function subtitle(locale) {
+  for (const heading of document.querySelectorAll('#mast h1, #ready h2')) {
+    let line = heading.nextElementSibling;
+    if (!line.matches('.run-subtitle')) {
+      line = document.createElement('p');
+      line.className = 'run-subtitle';
+      line.dataset.gaCopy = 'subtitle';
+      heading.after(line);
+    }
+    if (line.textContent !== locale.subtitle) line.textContent = locale.subtitle;
+  }
 }
 
 export const opening = () => '';
 export function view({ S, config, layout, status, t, locale, tutorial, button, label, stat, legal, cues, palette }) {
+  subtitle(locale);
   const g = geometry(layout);
+  // The stop counter carries the final stop, so it describes the cleared-goal deadline.
+  const round = document.querySelector('#stats .measure.round');
+  if (round) {
+    round.id = 'stop-count';
+    document.querySelector('#stats [data-ga-meter="good"]')?.setAttribute('aria-describedby', 'stop-count');
+  }
   if (status !== 'playing') { speak = null; return; }
   speak = createCast(label, cues, t, trailCast);
-  const intent = S.encounter.intents[(S.beat + S.path) % 4];
-  const cards = Array.from(legal).filter((id) => id.startsWith('card-'));
-  const meter = stat(t('condition', S), { style: 'health', meter: { max: config.health[S.tier] + 2,
-    threshold: 2, now: S.hp, key: 'hp', title: t('condition', { hp: '' }), warn: S.hp <= 2 ? '!' : '' } });
-  meter.dataset.gaTurn = 'turn';
-  stat(t('opponent', S));
+  if (S.mode === 'fight') {
+    const hit = heaviestHit(S);
+    stat(t('condition', S), { style: 'health', meter: { max: config.health[S.tier] + S.relic[1],
+      threshold: 0, now: S.hp, key: 'hp', title: t('condition', { hp: '' }).trim(), warn: S.hp <= hit ? '!' : '' } });
+  }
   if (S.relic.some(Boolean)) stat(t('relics', { n: S.relic[0] + S.relic[1] }));
   if (S.banked) stat(t('trophies', { n: S.banked }));
-  if (S.mode === 'fight') {
-    label(t('intent', { name: locale.names[intent] }), { x: g.right, y: g.ground - (g.phone ? 132 : 192),
-      w: g.phone ? 168 : 240 }, { style: 'intent' });
-    stat(t('energy', { n: S.energy, max: 2 }));
-    label(t('drawPile', { n: Math.max(0, S.draw - cards.length) }), { x: g.phone ? 64 : g.w * .13, y: g.h * (g.phone ? .88 : .76) }, { style: 'stack' });
-    label(t('discardPile', { n: S.discard }), { x: g.phone ? g.w - 132 : g.w * .87, y: g.h * (g.phone ? .88 : .76) }, { style: 'stack' });
-    const correct = config.counters[intent];
-    const step = g.phone ? g.w * .239 : Math.min(155, g.w * .125);
-    cards.forEach((id, slot) => {
-      const card = (Number(id.at(-1)) + S.encounter.hand + S.beat) % 4;
-      const prompt = tutorial && card === correct;
-      const face = button(id, locale.objects[card], { x: g.w / 2 + (slot - (cards.length - 1) / 2) * step, y: g.handY, w: step - 9 },
-        { style: 'playing-card', hot: prompt,
-          sub: t('cardCost', { n: energyCost(card) }),
-          label: locale.objects[card] + ', ' + t('cardStrong', { name: locale.names[config.counters.indexOf(card)] }) });
-      const icon = document.createElement('canvas');
-      icon.width = 112;
-      icon.height = 50;
-      icon.className = 'card-figure';
-      icon.setAttribute('aria-hidden', 'true');
-      face.prepend(icon);
-      tool(icon.getContext('2d'), card, palette);
-      const matchup = document.createElement('small');
-      matchup.className = 'card-matchup';
-      matchup.textContent = locale.names[config.counters.indexOf(card)];
-      face.append(matchup);
-    });
-    button('wait', t('waitCard'), { x: g.w - (g.phone ? 45 : 71), y: g.h - (g.phone ? 77 : 66) },
-      { object: false, style: 'idle' });
-    return;
-  }
-  const route = S.mode === 'route';
-  if (route) label(t('runMap'), { x: g.w / 2, y: g.h * .32 }, { style: 'map-title' });
-  label(t(route ? 'routeTitle' : S.lastResult ? 'rewardTitle' : 'lostReward'),
-    { x: g.w * .5, y: g.h * (route ? .64 : .66) }, { style: 'intent' });
-  const choices = Array.from(legal).filter((id) => id !== 'wait');
-  choices.forEach((id, i) => {
-    const upgrade = (S.round + S.path + i) % 4;
-    const copy = route ? t(i ? 'riskyRoute' : 'safeRoute') : S.round % 2 === 0
-      ? t(i ? 'toolGuard' : 'toolAttack') : t('cardBoost', { name: locale.objects[upgrade] });
-    button(id, copy, { x: g.w * (i ? .73 : .27), y: g.h * (route ? .75 : .78), w: g.phone ? 151 : 204 },
-      { style: 'choice', symbol: route ? (i ? '⤴' : '→') : (i ? '◇' : '✦') });
+  if (S.mode === 'fight') fight({ S, config, g, t, locale, tutorial, button, label, legal, palette });
+  else if (S.mode === 'route') routes({ S, config, g, t, button, label, legal, palette });
+  else rewards({ S, g, t, locale, button, label, legal, palette });
+}
+
+function fight({ S, config, g, t, locale, tutorial, button, label, legal, palette }) {
+  const intent = S.encounter.intents[(S.beat + S.path) % 4];
+  const cards = Array.from(legal).filter((id) => id.startsWith('card-'));
+  label(t('intent', { name: locale.names[intent] }), { x: g.right, y: g.ground - (g.phone ? 128 : 188) },
+    { style: 'intent' });
+  const piles = pilesAt(g);
+  label(String(Math.max(0, S.draw - cards.length)), { x: piles[0][0], y: piles[0][1] + (g.phone ? 4 : 34) },
+    { style: 'stack', attrs: { 'aria-label': t('drawPile', { n: Math.max(0, S.draw - cards.length) }) } });
+  label(String(S.discard), { x: piles[1][0], y: piles[1][1] + (g.phone ? 4 : 34) },
+    { style: 'stack', attrs: { 'aria-label': t('discardPile', { n: S.discard }) } });
+  const correct = config.counters[intent];
+  const step = g.phone ? Math.min(104, (g.w - 34) / cards.length) : Math.min(160, g.w * .125);
+  cards.forEach((id, slot) => {
+    const card = (Number(id.at(-1)) + S.encounter.hand + S.beat) % 4;
+    const target = locale.names[config.counters.indexOf(card)];
+    const face = button(id, locale.objects[card], { x: g.w / 2 + (slot - (cards.length - 1) / 2) * step, y: g.handY, w: step - 9 },
+      { style: 'playing-card', hot: tutorial && card === correct, sub: target,
+        label: [locale.objects[card], t('cardStrong', { name: target }), t('cardCost', { n: energyCost(card) })].join(', ') });
+    picture(face, (c) => tool(c, card, palette, energyCost(card)));
+    const next = outcome(S, id);
+    const parts = [];
+    if (next.enemy !== S.enemy) parts.push(['\u26a0 ' + signed(next.enemy - S.enemy)]);
+    if (next.hp !== S.hp) parts.push([t('condition', { hp: signed(next.hp - S.hp) }), 'hp', next.hp - S.hp]);
+    if (next.good !== S.good) parts.push([t(quotaKey) + ' ' + signed(next.good - S.good), 'good', next.good - S.good]);
+    preview(face, parts);
   });
-  button('wait', t(route ? 'waitCard' : 'skipReward'), { x: g.w - (g.phone ? 45 : 70), y: g.h - (g.phone ? 77 : 66) },
+  button('wait', t('waitCard'), { x: g.w - (g.phone ? 40 : 71), y: g.h - (g.phone ? 36 : 66) },
     { object: false, style: 'idle' });
 }
 
-function tool(c, card, p) {
+function routes({ S, config, g, t, button, label, legal, palette }) {
+  const map = trailMap(g, config, S);
+  label(t('routeTitle'), { x: g.w / 2, y: g.handY }, { style: 'map-title' });
+  ['route-0', 'route-1'].filter((id) => legal.has(id)).forEach((id, i) => {
+    const [x, y] = map.signs[i];
+    const sign = button(id, t(i ? 'riskyRoute' : 'safeRoute'), { x, y, w: g.phone ? 86 : 150 }, { style: 'trail-sign' });
+    picture(sign, (c) => { c.save(); c.translate(28, -3); glyph(c, i ? 'risky' : 'safe', palette, 56); c.restore(); });
+    preview(sign, [['\u26a0 ' + outcome(S, id).enemyMax]]);
+  });
+  button('wait', t('waitCard'), { x: g.w - (g.phone ? 40 : 70), y: g.h - (g.phone ? 36 : 66) },
+    { object: false, style: 'idle' });
+}
+
+function rewards({ S, g, t, locale, button, label, legal, palette }) {
+  label(t(S.lastResult ? 'rewardTitle' : 'lostReward'), { x: g.w * .5, y: g.handY - (g.phone ? 104 : 118) }, { style: 'intent' });
+  const step = g.phone ? 120 : 170;
+  ['draft-0', 'draft-1'].filter((id) => legal.has(id)).forEach((id, i) => {
+    const upgrade = (S.round + S.path + i) % 4;
+    const relic = S.round % 2 === 0;
+    const copy = relic ? t(i ? 'toolGuard' : 'toolAttack') : t('cardBoost', { name: locale.objects[upgrade] });
+    const face = button(id, copy, { x: g.w / 2 + (i - .5) * step, y: g.handY, w: step - 12 }, { style: 'playing-card reward' });
+    picture(face, (c) => {
+      if (!relic) return tool(c, upgrade, palette);
+      c.save();
+      c.translate(28, -3);
+      glyph(c, i ? 'guard' : 'attack', palette, 56);
+      c.restore();
+    });
+    const next = outcome(S, id), gain = (S) => S.relic[0] + S.relic[1] + S.deck.reduce((a, b) => a + b, 0);
+    preview(face, [[signed(gain(next) - gain(S))]]);
+  });
+  button('wait', t('skipReward'), { x: g.w - (g.phone ? 40 : 70), y: g.h - (g.phone ? 36 : 66) },
+    { object: false, style: 'idle' });
+}
+
+function tool(c, card, p, cost = 0) {
   const x = 56, y = 25;
   c.clearRect(0, 0, 112, 50);
   oval(c, x, y, 36, 22, p.ground);
@@ -121,6 +253,10 @@ function tool(c, card, p) {
     poly(c, [[38, 10], [55, 14], [74, 8], [74, 36], [56, 43], [38, 36]], p.surface, p.ink, 2);
     line(c, [[43, 30], [53, 22], [59, 30], [68, 16]], p.accent, 3);
   }
+  // Energy gems in the corner: one per point the card costs.
+  for (let i = 0; i < cost; i++) {
+    poly(c, [[102 - i * 15, 2], [109 - i * 15, 9], [102 - i * 15, 16], [95 - i * 15, 9]], p.accent, p.ink, 1.5);
+  }
 }
 
 function peaks(c, g, p, S, time) {
@@ -148,6 +284,16 @@ function peaks(c, g, p, S, time) {
         poly(c, [[x, y + 1], [a, b], [a + w * .026, b + h * .09], [x + w * .012, y + h * .05]],
           p.surface + (level ? '45' : '9a'));
       }
+    }
+  }
+  // Slow clouds cross the high sky.
+  for (let i = 0; i < 4; i++) {
+    const span = w + 320;
+    const x = (seeded(i + 300) * span + time * (16 + i * 5)) % span - 160;
+    const y = h * (.1 + seeded(i + 310) * .12);
+    const r = (34 + i * 7) * g.scale;
+    for (const [dx, dy, f] of [[-1.1, .25, .7], [0, 0, 1], [1.05, .2, .75]]) {
+      oval(c, x + dx * r, y + dy * r, r * f * 1.25, r * f * .62, p.surface + '9e');
     }
   }
   for (let i = 0; i < 24; i++) {
@@ -245,6 +391,43 @@ function obstacle(c, x, y, k, p, time, intent) {
   }
   c.restore();
 }
+
+// Draw and discard piles as stacked card backs beside the hand.
+function pile(c, x, y, count, k, p) {
+  const n = Math.min(5, Math.ceil(count / 4));
+  for (let i = Math.max(1, n) - 1; i >= 0; i--) {
+    const dx = i * 3 * k, dy = -i * 3 * k;
+    rect(c, x - 22 * k + dx, y - 30 * k + dy, 44 * k, 60 * k, p.ink, 5 * k);
+    rect(c, x - 19 * k + dx, y - 27 * k + dy, 38 * k, 54 * k, count ? p.mid : p.night, 4 * k);
+    if (count) line(c, [[x - 12 * k + dx, y - 18 * k + dy], [x + 12 * k + dx, y + 18 * k + dy]], p.surface + '55', 2);
+  }
+}
+
+function drawMap(c, g, config, S, p, time, motion) {
+  const { w } = g;
+  const map = trailMap(g, config, S);
+  const { x0, mapY, nodes, here, signs } = map;
+  poly(c, [[x0 - 27, mapY - 95], [w - x0 + 28, mapY - 106], [w - x0 + 35, mapY + 104], [x0 - 42, mapY + 96]], p.surface, p.ink, 4);
+  line(c, nodes, p.mid, 5);
+  line(c, nodes.slice(0, S.round + 1), p.success, 6);
+  for (const [[x, y], i] of nodes.map((xy, i) => [xy, i])) {
+    oval(c, x, y, i === S.round ? 11 : 5, i === S.round ? 11 : 5, p.ink);
+    oval(c, x, y, i === S.round ? 7 : 3, i === S.round ? 7 : 3, i < S.round ? p.success : p.accent);
+  }
+  // Two trail branches leave the current stop and end at their signposts.
+  const pulse = motion ? (Math.sin(time * 4) + 1) / 2 : 0;
+  for (const [i, [x, y]] of signs.entries()) {
+    const bend = [(here[0] + x) / 2 + (i ? -18 : 18), (here[1] + y) / 2];
+    line(c, [here, bend, [x, y]], p.ink, 7);
+    line(c, [here, bend, [x, y]], i ? p.danger : p.success, 4);
+  }
+  oval(c, here[0], here[1], 15 + pulse * 14, 15 + pulse * 14, p.accent + '55');
+  // A pennant flutters over the crew's current stop.
+  const wave = motion ? Math.sin(time * 9) : 0;
+  line(c, [[here[0], here[1]], [here[0], here[1] - 38]], p.ink, 3);
+  poly(c, [[here[0], here[1] - 38], [here[0] + 24, here[1] - 32 + wave * 4], [here[0], here[1] - 24]], p.danger, p.ink, 1.5);
+}
+
 export function paint(c, { S, config, layout, p, time, motion, age, effect, status }) {
   const g = geometry(layout);
   const { w, h, ground, scale: k } = g;
@@ -252,7 +435,7 @@ export function paint(c, { S, config, layout, p, time, motion, age, effect, stat
   backdrop(c, w, h, p.sky, p.mid);
   if (art.scenery === 'peaks') peaks(c, g, p, S, time);
   else stadium(c, g, p, art.scenery === 'curtains');
-  poly(c, [[-50, ground + h * .16], [w * .26, ground - 14], [w * .72, ground - 40], [w + 40, ground + h * .11], [w + 40, h], [-40, h]],
+  poly(c, [...floorEdge(g), [w + 40, h], [-50, h]],
     status === 'lost' ? p.night : p.ground, p.ink, 2);
   for (let i = 0; i < 110; i++) {
     const x = seeded(i + 50) * w;
@@ -266,46 +449,59 @@ export function paint(c, { S, config, layout, p, time, motion, age, effect, stat
     const x = seeded(i * 7) * w, y = cardY - 45 + seeded(i) * (h - cardY + 45);
     line(c, [[x, y], [x + 26, y - 1]], p.surface + '20', 1);
   }
-  if (map) {
-    const x0 = w / 2 - g.field / 2, mapY = h * .48;
-    const pts = Array.from({ length: config.rounds }, (_, i) => [x0 + i * g.field / (config.rounds - 1), mapY + Math.sin(i * 1.15) * (g.phone ? 30 : 66)]);
-    poly(c, [[x0 - 27, mapY - 95], [w - x0 + 28, mapY - 106], [w - x0 + 35, mapY + 104], [x0 - 42, mapY + 96]], p.surface, p.ink, 4);
-    line(c, pts, p.mid, 5);
-    for (const [[x, y], i] of pts.map((xy, i) => [xy, i])) {
-      oval(c, x, y, i === S.round ? 11 : 5, i === S.round ? 11 : 5, p.ink);
-      oval(c, x, y, i === S.round ? 7 : 3, i === S.round ? 7 : 3, i < S.round ? p.success : p.accent);
-    }
-    const here = pts[S.round];
-    const fork = [[here[0], here[1]], [Math.min(w - x0, here[0] + 45), here[1] - 42]];
-    line(c, fork, p.danger, 4);
-    oval(c, ...fork[1], 6, 6, p.accent);
+  if (map) drawMap(c, g, config, S, p, time, motion);
+  if (S.mode === 'fight' && status === 'playing') {
+    const piles = pilesAt(g);
+    pile(c, ...piles[0], Math.max(0, S.draw - 4), g.phone ? .6 : 1.1, p);
+    pile(c, ...piles[1], S.discard, g.phone ? .6 : 1.1, p);
   }
   const intent = S.encounter.intents[(S.beat + S.path) % 4];
   const impact = age > 25 && age < 620 ? Math.sin(Math.PI * Math.min(1, age / 620)) * 21 : 0;
   const animated = effect && age < 780;
-  const pose = animated ? (effect.good ? S.mode === 'reward' ? 'celebrate' : 'work' : 'fail') : motion && Math.sin(time * 3) > .8 ? 'walk' : 'idle';
+  const pose = animated ? (effect.good ? S.mode === 'reward' ? 'celebrate' : 'work' : 'fail')
+    : map && motion ? 'walk' : motion && Math.sin(time * 3) > .8 ? 'walk' : 'idle';
   const cast = [];
+  const subjects = [];
+  const canvas = c.canvas;
+  const witness = (id, x, feet, height, projected) => {
+    const s = height / 100;
+    const top = projected.y;
+    const edge = groundEdge(g, x);
+    cast.push({ id, role: 'npc', ...projected, revision: S.turn, action: effect?.id });
+    subjects.push({ id, kind: 'actor', layer: canvas, height,
+      bounds: { x: x - 26 * s, y: top - 4 * s, width: 66 * s, height: feet - top + 6 * s },
+      face: { x: x - 13 * s, y: top, width: 30 * s, height: 26 * s },
+      root: { x, y: feet },
+      contact: { point: { x, y: feet }, surface: { x, y: Math.max(feet, edge) } } });
+  };
+  let tops = [];
   if (!map) {
     for (const [index, id, x, y] of [[0, 'scout', g.left - k * (g.phone ? 66 : 96), ground - k * 18],
       [2, 'rope-handler', g.left + k * 41, ground - k * 12], [1, 'lookout', g.left - k * 34, ground + k * 14]]) {
-      const projected = person(c, x, y, k * (index === 2 ? 103 : 118), p, { index, time, state: pose });
-      cast.push({ id, role: 'npc', ...projected, revision: S.turn, action: effect?.id });
+      // Heads line up (the back scout is drawn smaller, the front lookout larger) so speech above them covers no face.
+      const height = k * { scout: 100, 'rope-handler': 103, lookout: 128 }[id];
+      witness(id, x, y, height, person(c, x, y, height, p, { index, time, state: pose }));
     }
-    hero(c, g.left + k * (g.phone ? 74 : 123), ground + 22, k * .74, p, time, effect?.good ? impact : -impact * .4);
+    const heroK = k * .74;
+    hero(c, g.left + k * (g.phone ? 74 : 123), ground + 22, heroK, p, time, effect?.good ? impact : -impact * .4);
+    tops = [ground + 22 - heroK * (art.actor === 'car' ? 96 : 176)];
   } else {
-    const x = g.left, y = ground + k * 15;
-    const projected = person(c, x, y, 112 * k, p, { time, state: pose });
-    cast.push({ id: 'lookout', role: 'npc', ...projected, revision: S.turn, action: effect?.id });
+    // Between fights the lookout waits on the ground below the trail map.
+    const x = w * (g.phone ? .16 : .14), y = g.handY - (g.phone ? 70 : 72);
+    witness('lookout', x, y, 90 * k, person(c, x, y, 90 * k, p, { time, state: pose }));
   }
   latest = { depth: depth(w * .4, ground), actors: cast };
-  speak?.({ S, time, age, width: w, actors: cast, palette: p, status });
+  stage = { scene: (map ? 'map-' : 'trail-') + S.round + '-' + Math.round(w) + 'x' + Math.round(h), subjects };
+  // Speech sits just above the line of heads, never more than a few pixels above its own speaker.
+  const ceiling = Math.min(...cast.map(({ y }) => y), ...tops) - 8;
+  speak?.({ S, time, age, width: w, actors: cast.map((actor) => ({ ...actor, y: Math.max(ceiling, actor.y - 18) })), palette: p, status });
   if (S.mode === 'fight' || status !== 'playing') obstacle(c, g.right, ground - 14, k, p, time, intent);
   if (S.mode === 'fight' && status === 'playing') {
-    for (const [x, value, maximum] of [[g.left, S.hp, config.health[S.tier] + S.relic[1]],
-      [g.right, S.enemy, config.integrity + S.path + Math.floor(S.round / 3)]]) {
+    for (const [x, value, maximum] of [[g.left, S.hp, config.health[S.tier] + S.relic[1]], [g.right, S.enemy, S.enemyMax]]) {
       const width = k * 132;
       rect(c, x - width / 2, ground + 23, width, 9, p.ink, 4);
-      rect(c, x - width / 2 + 2, ground + 25, Math.max(0, (width - 4) * value / maximum), 5, p.surface, 3);
+      rect(c, x - width / 2 + 2, ground + 25, Math.max(0, (width - 4) * value / maximum), 5, x === g.left ? p.success : p.danger, 3);
+      for (let i = 1; i < maximum; i++) line(c, [[x - width / 2 + width * i / maximum, ground + 24], [x - width / 2 + width * i / maximum, ground + 30]], p.ink, 1);
     }
   }
   if ((p.pack === 'monochrome-dither' || p.pack === 'bold-comic') && !map) {

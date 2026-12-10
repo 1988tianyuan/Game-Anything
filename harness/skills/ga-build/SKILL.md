@@ -34,8 +34,12 @@ selected pack's artwork and UI components. Do not bring back a side panel, card 
 | [`browser`](../../kits/engine-templates/browser/) | Small 2D scenes with a single camera frame and a few custom-drawn objects. | `--engine plain` (also the CLI default) |
 | [`realtime`](../../kits/engine-templates/realtime/) | Timing and arcade games that need a clock, keyboard and touch controls. | `--engine realtime` or `--realtime` |
 | [`3d`](../../kits/engine-templates/3d/) | Spatial movement, timed abilities and 3D interaction with a responsive cast. | `--engine 3d` |
+| [`diorama`](../../kits/engine-templates/diorama/) | A lit three.js set with a toy-like cast, made from named props and people, no model files or keys. Turn-based or point-and-act games set in a room, yard or shop. | `--engine diorama` |
 
-For a diorama run `npx ga init <dir> --id <id> --title "<title>" --engine scene`. Read
+For a three.js set built from named props, run `npx ga init <dir> --id <id> --title "<title>" --engine diorama`
+and follow [Diorama engine](references/engines-diorama.md): place things by slot, never invent geometry,
+and fix every A18 layout message the art suite prints. For a 2.5D `phaser` scene run
+`npx ga init <dir> --id <id> --title "<title>" --engine scene`. Read
 [Engine notes](references/engines.md) for `phaser` version and renderer details, scaling a map
 to a full game, and browser capture. The scene template forces Canvas for predictable headless
 captures. Verify the actual pixels when changing renderer or introducing a new effect.

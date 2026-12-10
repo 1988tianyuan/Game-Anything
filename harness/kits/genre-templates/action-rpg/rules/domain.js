@@ -195,6 +195,12 @@
   }
 
   function actionTags(S, action) {
+    const e = S.enemy;
+    // K2: a marked sweep lands on the next beat. Dodging or stepping off the marked floor reads it.
+    if (S.mode === 'fight' && S.guide > 0 && e.stance === 'warn' && e.clock === 1 && threatens(e, S.x, S.y)) {
+      const clear = action.id === 'dodge' || action.type === 'move' && !threatens(e, S.x + action.dx, S.y + action.dy);
+      return [clear ? 'K2:follow' : 'K2:violate'];
+    }
     if (action.type !== 'strike' || S.enemy.stance !== 'open') return [];
     const tool = gear[S.gear];
     if (distance(S.x, S.y) > tool.reach || tool.force * tool.arm * (action.cross ? .92 : 1) < S.enemy.threshold) return [];

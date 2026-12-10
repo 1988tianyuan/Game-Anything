@@ -21,7 +21,8 @@ function geometry({ w, h, phone }) {
   const y = (i) => top + h * (phone ? .09 + Math.floor(i / 2) * .146 : .132);
   const pin = h * (phone ? .707 : .69);
   const tray = h * (phone ? .831 : .825);
-  return { w, h, width, left, top, x, y, pin, tray, phone, compact, widthOfCard };
+  const footer = h - Math.max(h * .071, 25);
+  return { w, h, width, left, top, x, y, pin, tray, footer, phone, compact, widthOfCard };
 }
 
 const place = (x, y, w) => ({ x, y, w });
@@ -35,20 +36,39 @@ const chars = (node, text, cls) => {
 
 export const opening = () => '';
 
+function describe(button, note) {
+  button.setAttribute('aria-describedby', note.id);
+}
+
+function delta(note, key, min, max, unit) {
+  const signed = (n) => n < 0 ? `−${-n}` : n > 0 ? `+${n}` : '0';
+  const range = min === max ? signed(min) : `${signed(min)}…${signed(max)}`;
+  const chip = chars(note, `${range} ${unit}`, 'preview-delta');
+  chip.dataset.gaDelta = key;
+  chip.dataset.gaValue = min === max ? min : `${min}..${max}`;
+}
+
+function lastUse(button, t) {
+  chars(button, t('lastUse'), 'last-use').dataset.gaLimit = '1/1';
+}
+
 export function view({ S, config, layout, status, t, locale, tutorial, button, label, stat, legal }) {
   const g = geometry(layout);
-  const { w, h, phone, x, y, pin, tray, widthOfCard } = g;
+  const { w, h, phone, x, y, pin, tray, footer, widthOfCard } = g;
   const incidentX = phone ? w * .30 : w * .238;
-  label(t('subtitle'), place(incidentX, phone ? h * (g.compact ? .299 : .253) : h * .242,
-    phone ? w * .55 : Math.min(w * .39, 405)),
-  { style: 'incident', attrs: { 'data-ga-copy': 'subtitle' } });
-  label(locale.locations[Math.min(S.round, config.rounds - 1)], place(incidentX,
-    phone ? h * .204 : h * .197), { style: 'location' });
+  if (S.turn < 3) {
+    label(t('subtitle'), place(incidentX, phone ? h * (g.compact ? .299 : .253) : h * .242),
+      { style: 'incident', attrs: { 'data-ga-copy': 'subtitle' } });
+  }
+  if (document.documentElement.dataset.gaState === 'ready') return;
+  if (S.review || (S.turn >= 3 && !S.seen.some(Boolean))) {
+    label(locale.locations[Math.min(S.round, config.rounds - 1)], place(incidentX,
+      phone ? h * .204 : h * .197), { style: 'location' });
+  }
   if (status !== 'playing') return;
 
-  const low = S.time <= 3 && !S.review;
-  stat(t('movesLeft', S), { style: 'move-meter', meter: { max: S.budget, threshold: 3, now: S.time,
-    key: 'time', title: t('movesLeft', { time: '' }), warn: low && '!' } });
+  document.querySelector('#stats .round').id = 'file-count';
+  document.querySelector('#stats .score').setAttribute('aria-describedby', 'file-count');
   if (S.review) {
     const solved = S.verdict !== -1;
     const plaque = label('', place(w / 2, h * (phone ? .578 : .60), Math.min(w - 36, 460)), { style: 'ruling' });
@@ -56,13 +76,23 @@ export function view({ S, config, layout, status, t, locale, tutorial, button, l
     if (solved) {
       const delta = S.record.event - (S.record.field[S.verdict] - S.record.offset);
       chars(plaque, t('proved', { name: locale.names[S.verdict], delta }), 'ruling-text');
-      chars(plaque, t('provedNote'), 'ruling-text');
     } else chars(plaque, t('missingProof'), 'ruling-text');
-    button('next', t(S.round === config.rounds - 1 ? 'finalFile' : 'nextFile'), place(w / 2, tray),
+    const next = button('next', t(S.round === config.rounds - 1 ? 'finalFile' : 'nextFile'), place(w / 2, tray),
       { style: 'next-file', hot: true });
+    chars(next, `${Math.min(S.round + 2, config.rounds)}/${config.rounds}`, 'file-tab').dataset.gaPreview = '';
   } else {
-    label(t('triggerWindow', windowGuide(config)), place(w / 2, phone ? (y(0) + y(2)) / 2 : g.top + 14),
-      { style: 'specimen' });
+    stat(t('movesLeft', S), { style: 'move-meter', meter: { max: S.budget, threshold: 3, now: S.time,
+      key: 'time', title: t('movesLeft', { time: '' }), warn: S.time <= 3 && '!' } });
+    if (S.seen[0] && (S.seen[1] || S.seen[2])) {
+      label(t('triggerWindow', windowGuide(config)), place(phone ? w / 2 : x(3), phone ? (y(0) + y(2)) / 2 : g.top + 14),
+        { style: 'specimen' });
+    }
+    const inspections = ids.filter((i) => legal.has(`inspect-${i}`)).length;
+    const canPin = logIds.some((i) => legal.has(`link-${i}`));
+    const evidenceFee = inspections || canPin ? label(t('evidenceFee'), place(phone ? w / 2 : x(0), h * (phone ? .752 : .743)), {
+      style: 'cost-row', attrs: { id: 'evidence-fee', 'data-ga-preview': '' },
+    }) : null;
+    if (evidenceFee) delta(evidenceFee, 'time', -1, -1, t('moveUnit'));
     for (const i of ids) {
       const id = 'inspect-' + i;
       const name = locale.objects[i];
@@ -73,16 +103,18 @@ export function view({ S, config, layout, status, t, locale, tutorial, button, l
       const card = actionable
         ? button(id, name, where, { hot, style: shape, label: t('inspectLabel', { name }) })
         : label(name, where, { style: shape + ' opened' });
-      if (!S.seen[i]) {
-        chars(card, i === 3 && !actionable ? t('clockLocked') : t('sealed'), 'card-detail seal-word');
+      if (actionable) {
+        describe(card, evidenceFee);
+        if (inspections === 1) lastUse(card, t);
+      } else if (!S.seen[i]) {
+        chars(card, t('clockLocked'), 'card-detail');
       } else if (i === 0) {
         chars(card, t('stampedAt', { stamp: S.record.event }), 'card-detail');
       } else if (i === 3) {
-        chars(card, t('clockBias', { amount: Math.abs(S.record.offset),
-          direction: t(S.record.offset > 0 ? 'fastClock' : 'slowClock') }), 'card-detail');
+        chars(card, t(S.record.offset > 0 ? 'subtractClock' : 'addClock', { amount: Math.abs(S.record.offset) }), 'card-detail');
       } else {
         const field = i === S.record.primary;
-        chars(card, t(field ? 'fieldLog' : 'echoLog'), 'card-detail');
+        chars(card, t(field ? 'fieldLog' : 'echoLog'), `card-detail ${field ? 'field-source' : 'copied-source'}`);
         const marks = field ? S.record.field : S.record.echo;
         chars(card, marks.map((stamp, j) => suspects[j] + ' ' + stamp).join('  '), 'stamps');
       }
@@ -90,11 +122,23 @@ export function view({ S, config, layout, status, t, locale, tutorial, button, l
     for (const i of logIds) {
       const id = 'link-' + i;
       const where = place(x(i), pin, Math.min(widthOfCard, 154));
-      if (legal.has(id)) button(id, t(i === 1 ? 'pinA' : 'pinB'), where, { style: 'pin-control' });
-      else if (i === S.pinned) label(t('pinned'), where, { style: 'pinned' });
+      if (legal.has(id)) {
+        const pin = button(id, t(i === 1 ? 'pinA' : 'pinB'), where, { style: 'pin-control' });
+        describe(pin, evidenceFee);
+        lastUse(pin, t);
+      } else if (i === S.pinned) label(t('pinned'), where, { style: 'pinned' });
       else if (S.rejected.includes(i)) label(t('thrownOut'), where, { style: 'pinned discarded' });
     }
-    label(t('suspectBench'), place(w / 2, tray - (g.compact ? 33 : 42)), { style: 'tray-heading' });
+    const copied = S.pinned && S.pinned !== S.record.primary;
+    const verdictFee = label(t(copied ? 'badThread' : S.pinned ? 'suspectBench' : 'triggers'), place(w / 2, tray - (g.compact ? 35 : 43)), {
+      style: 'cost-row tray-heading', attrs: { id: 'verdict-fee' },
+    });
+    if (S.pinned) {
+      verdictFee.dataset.gaPreview = '';
+      const rejection = -Math.min(config.wrongCost, S.time);
+      delta(verdictFee, 'time', rejection, copied ? rejection : -1, t(rejection === -1 ? 'moveUnit' : 'movesUnit'));
+      if (!copied) delta(verdictFee, 'good', 0, 1, t('solvedUnit'));
+    }
     for (const [i, mark] of suspects.entries()) {
       const id = 'accuse-' + i;
       const name = locale.names[i];
@@ -103,20 +147,20 @@ export function view({ S, config, layout, status, t, locale, tutorial, button, l
       if (legal.has(id)) {
         const card = button(id, name, where, { style: 'suspect', label: t('chargeLabel', { name }) });
         chars(card, mark, 'mark');
+        describe(card, verdictFee);
+        if (copied) lastUse(card, t);
       } else {
-        const card = label(name, where, { style: 'suspect suspect-locked' + (S.blamed.includes(i) ? ' crossed' : '') });
+        const card = label(S.seen[1] || S.seen[2] ? name : '', where,
+          { style: 'suspect suspect-locked' + (S.blamed.includes(i) ? ' crossed' : '') });
         chars(card, mark, 'mark');
       }
     }
     if (S.notice === 'echoRejected' || S.notice === 'timingRejected') {
-      label(t(S.notice, { cost: config.wrongCost }), place(phone ? w * .43 : w / 2, h * .928,
+      label(t(S.notice, { cost: config.wrongCost }), place(phone ? w * .43 : w / 2, footer,
         phone ? w * .69 : 380), { style: 'objection' });
-    } else if (S.seen[3] && !S.pinned) {
-      label(t('clockClue'), place(phone ? w * .43 : w / 2, h * .928, phone ? w * .69 : 390),
-        { style: 'desk-note' });
     }
   }
-  if (legal.has('wait')) button('wait', t('passTime'), place(w - (phone ? 44 : 82), h * .929),
+  if (legal.has('wait') && !S.review) button('wait', t('passTime'), place(w - (phone ? 41 : 34), footer),
     { object: false, style: 'idle' });
 }
 
@@ -294,9 +338,12 @@ function keeper(c, g, p, time, effect, age, revision) {
   const x = g.w * (g.phone ? (g.compact ? .62 : .48) : .453), feet = g.top - 5;
   const h = Math.min(g.top * (g.phone ? .166 : .27), 96);
   const k = h / 100;
-  const responding = Boolean(effect && age >= 0 && age < 680);
-  const lift = responding ? Math.sin(Math.PI * Math.min(age / 680, 1)) : 0;
-  const handY = -49 - 29*lift + Math.sin(time*4)*2;
+  const responding = effect && age >= 0 && age < 740;
+  const state = !responding ? 'idle' : !effect.good ? 'fail' : effect.id.startsWith('accuse-') ? 'celebrate'
+    : effect.id.startsWith('inspect-') ? 'work' : 'react';
+  const lift = responding ? Math.sin(Math.PI * Math.min((age + 100) / 840, 1)) : 0;
+  const handX = 28 + (state === 'react' ? 17 * lift : 0);
+  const handY = -49 + (state === 'fail' ? 17 : state === 'celebrate' ? -57 : -32)*lift + Math.sin(time*4)*2;
   c.save();
   c.translate(x, feet);
   c.scale(k, k);
@@ -306,19 +353,25 @@ function keeper(c, g, p, time, effect, age, revision) {
   rect(c, -19, -77, 39, 47, p.ink, 8);
   rect(c, -15, -73, 31, 38, p.success, 6);
   line(c, [[-10,-65],[-4,-46],[10,-51]], p.surface, 2);
-  line(c, [[10,-64],[20,-53],[28,handY]], p.ink, 8);
-  rect(c, 25, handY-6, 14, 10, p.surface, 1);
-  line(c, [[27,handY-2],[36,handY-2]], p.ink, 1.3);
+  line(c, [[10,-64],[20,-53],[handX,handY]], p.ink, 8);
+  rect(c, handX-3, handY-8, 17, 13, p.surface, 1);
+  if (state === 'fail') {
+    line(c, [[28,handY-5],[39,handY+2]], p.danger, 2);
+    line(c, [[28,handY+2],[39,handY-5]], p.danger, 2);
+  } else if (state === 'celebrate') {
+    line(c, [[27,handY-1],[32,handY+2],[40,handY-5]], p.success, 2);
+  } else line(c, [[handX,handY-2],[handX+11,handY-2]], p.ink, 1.5);
   oval(c, 1, -86, 14, 12, p.ink);
   oval(c, 3, -85, 12, 9, p.surface);
   line(c, [[-12,-91],[-6,-98],[9,-98],[18,-90]], p.night, 6);
   oval(c, 9, -85, 1.5, 1.5, p.ink);
   c.restore();
+  const head = Math.min(-100, handY - 8);
   keeperFrame = {
     subject: { id: 'keeper', kind: 'actor', layer: world, root: point(0,0), height: 1,
-      bounds: box(x-19*k, feet-h, 58*k, h), face: box(x-10*k, feet-94*k, 25*k, 20*k),
+      bounds: box(x-20*k, feet+head*k, (handX+34)*k, -head*k), face: box(x-10*k, feet-94*k, 25*k, 20*k),
       contact: { point: point(x-13*k,feet), surface: point(x-13*k,feet) } },
-    pose: { id: 'keeper', x, y: feet-h, height: h, revision, state: responding ? 'work' : 'idle',
+    pose: { id: 'keeper', role: 'npc', x, y: feet-h, height: h, revision, state,
       action: responding ? effect.id : null },
   };
 }
@@ -334,8 +387,8 @@ window.__GA_ART_STAGE__ = () => {
 };
 window.__GA_LIFE__ = () => ({ actors: keeperFrame ? [keeperFrame.pose] : [] });
 
-function stripFeed(c, g, p, time) {
-  const x = g.left + 13, y = g.phone ? g.h * .749 : g.h * .732;
+function stripFeed(c, g, p, time, y = g.h * (g.phone ? .749 : .732)) {
+  const x = g.left + 13;
   const width = g.width - 26, height = g.phone ? 19 : 27;
   rect(c, x, y, width, height, p.ink + '20', 3);
   const pad = g.phone ? 9 : 13;
@@ -367,14 +420,19 @@ function openPlates(c, g, p, S) {
   }
 }
 
-function resultSheet(c, g, p, won) {
+function resultSheet(c, g, p, won, time) {
   const width = Math.min(476, g.w - 28);
   const height = g.phone ? 310 : 296;
-  const x = (g.w-width)/2, y = (g.h-height)/2;
+  const x = (g.w-width)/2, y = g.h * (g.h < 500 ? .5 : .64) - height / 2;
   rect(c, x+4, y+6, width, height, p.ink);
   rect(c, x, y, width, height, p.surface);
-  line(c, [[x+12,y+9],[x+width-12,y+9]], won ? p.success : p.danger, 5);
+  if (won) rect(c, x+12, y+10, width-24, 19, p.success);
+  else {
+    const segment = (width - 24) / 8;
+    for (let i = 0; i < 8; i++) rect(c, x+12+i*segment, y+10, segment-5, 19, p.danger);
+  }
   line(c, [[x+12,y+height-9],[x+width-12,y+height-9]], p.ink, 2);
+  stripFeed(c, g, p, time, Math.min(y + height + 16, g.h - (g.phone ? 25 : 33)));
 }
 
 function layCord(c, points, color, fraction) {
@@ -477,7 +535,7 @@ export function paint(c, { S, layout, p, time, effect, age, motion, status }) {
   c.drawImage(cache, 0, 0);
   signal(c, p, time);
   keeper(c, g, p, time, effect, age, S.turn);
-  stripFeed(c, g, p, time);
+  if (status === 'playing') stripFeed(c, g, p, time);
   if (!S.review) openPlates(c, g, p, S);
   const moving = motion && effect && age >= 0;
   if (S.pinned && !S.review) {
@@ -486,5 +544,5 @@ export function paint(c, { S, layout, p, time, effect, age, motion, status }) {
   }
   if (S.review) trace(c, g, p, S, moving && effect.id.startsWith('accuse-') ? Math.min(1, age/500) : 1);
   if (moving) scenePulse(c, g, p, effect, age, S);
-  if (status !== 'playing') resultSheet(c, g, p, status === 'won');
+  if (status !== 'playing') resultSheet(c, g, p, status === 'won', time);
 }

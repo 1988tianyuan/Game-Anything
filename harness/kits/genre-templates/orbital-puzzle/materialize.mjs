@@ -68,16 +68,25 @@ export function orbitalFiles(name = 'default', options = {}) {
     viewport: { width: 1280, height: 800 }, platforms: ['desktop', 'phone'], orientation: 'any',
     look: { dimension: '2d', style: pack.style, stylisation: pack.description.en,
       camera: theme.camera, palette: Object.values(pack.tokens.palette), conceit: theme.world },
-    art: { line: 'code' }, style: { pack: pack.id },
-    i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
+    style: { pack: pack.id },
+    i18n: { default: 'zh-CN', locales: languages, dir: 'game/i18n', switchKeys: ['language'],
+      viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     onboarding: { firstAction: tutorial.steps[0].action },
     firstlook: Object.fromEntries(languages.map((lang) => {
       const c = locales[lang];
-      return [lang, { about: [c.title, c.skiff], goal: [c.subtitle],
+      const about = lang === 'en' ? `Fly a ${c.skiff.toLowerCase()} along orbital paths to deliver ${c.load}.`
+        : `驾驶${c.skiff}沿轨道航线运送${c.load}。`;
+      return [lang, { about, goal: [c.subtitle],
         firstAction: [c.first, '+200'], confirmed: [c.confirm], nextAction: [c.next, '+50'] }];
     })),
-    anim: { cases: ['burn-pro-200', 'burn-pro-50', 'coast'].map((action, i, moves) =>
+    anim: { cases: ['burn-pro-200', 'burn-pro-50', 'burn-pro-10'].map((action, i, moves) =>
       ({ id: 'opening-' + action, seed: 1, prefix: moves.slice(0, i), action })) },
+    // One skiff flies the whole run, and its every move is a pose of that one craft.
+    life: { cast: 'solo' },
+    art: { line: 'code', staging: { grounding: 'not-applicable',
+      reason: 'The skiff flies on orbital paths above the chart and never touches a surface.' } },
+    // Burns, coasts and docking are limited by fuel and time, never by a per-turn use count.
+    ux: { turnLimits: false },
     perf: { seed: 1, actions: ['burn-pro-200', 'burn-pro-50', 'coast'] },
     baselines: { informed: 'agents/informed.mjs' }, env,
   };
@@ -94,9 +103,13 @@ export function orbitalFiles(name = 'default', options = {}) {
   ] };
   const levels = { version: 1, sessionMinutes: 9, beats: rules.campaign.legs.map(({ id }, i, all) => ({
     id, kind: i < 2 ? 'teach' : i === all.length - 1 ? 'climax' : 'practise',
-    intendedDifficulty: Math.min(5, 1 + i), rules: i === 1 ? ['K3', 'K5', 'K7', 'K8'] : ['K1', 'K2', 'K4', 'K6', 'K7', 'K8'],
+    intendedDifficulty: Math.min(5, 1 + i), rules: i === 1 ? ['K3', 'K5', 'K7', 'K8'] : ['K1', 'K2', 'K4', 'K5', 'K6', 'K7', 'K8'],
     newConcepts: i === 0 ? ['Size a tangential burn.'] : i === 1 ? ['A lower route catches up.'] : [], goal: knowledge.goal,
   })) };
+  // Later legs are rarely reached by careless play, so their difficulty is measured from recorded
+  // routes that bring the carrier to the start of the leg.
+  const cohorts = 'rules/' + name + '.cohorts.json';
+  if (existsSync(path.join(root, cohorts))) levels.mortalityCohorts = load(cohorts);
   const domain = read('rules/domain.js');
   return {
     ...kit.files,

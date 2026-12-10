@@ -152,15 +152,20 @@ export function createYard(canvas, art, timing) {
     }
   }
   const landmark = { kilns: kiln, glasshouses: greenhouse, pavilions: pavilion }[art.landmark];
+  // Each landmark breathes: kiln smoke, glasshouse vent steam or pavilion incense rises from its top.
+  const ventHeight = { kilns: 3.5, glasshouses: 2.05, pavilions: 2.75 }[art.landmark];
+  const vents = [];
   for (let k = 0; k < 2; k++) {
     const x = (xs[k] + xs[k + 1]) / 2;
     const width = xs[k + 1] - xs[k];
     landmark(x - Math.min(1.5, width * .12), -5.64, Math.min(2.4, width * .25));
+    vents.push([x - Math.min(1.5, width * .12), -5.64]);
     box(art.awning, x + Math.min(2.4, width * .23), .37, -3.18, 1.26, .74, .91);
     box(art.deck, x + Math.min(2.4, width * .23), .79, -3.18, 1.32, .12, .98);
   }
   landmark(-15.3, -5.58, 1.56);
   landmark(15.31, -5.53, 1.48);
+  vents.push([-15.3, -5.58], [15.31, -5.53]);
 
   for (const [k, x] of xs.entries()) {
     const bx = x + (k === 2 ? -3.8 : 4.0);
@@ -203,8 +208,141 @@ export function createYard(canvas, art, timing) {
   const crewTint = new THREE.Color(art.deck);
   const liveColors = signalOn.map((value) => new THREE.Color(value));
   const idleTint = new THREE.Color(art.edge);
-  let latest, view, action;
-  let clockStart = performance.now();
+  const puffs = pool(lampShape, plain, vents.length * 4);
+  const puffTint = new THREE.Color(art.deck);
+  const puffFar = new THREE.Color(art.sky);
+  const sootTint = new THREE.Color(art.edge);
+  // The dispatch lectern stands on the table in front of the diorama: a cycle dial whose hand sweeps
+  // once per cycle and the release lever. resize() moves it to suit the camera.
+  const desk = new THREE.Group();
+  const deskPart = (geometry, color, x, y, z, w, h, d, holder = desk) => {
+    const mesh = new THREE.Mesh(geometry, material(color));
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    holder.add(mesh);
+    return mesh;
+  };
+  const deskShadow = new THREE.Mesh(stripe, shadows);
+  deskShadow.position.set(.3, .02, .3);
+  deskShadow.scale.set(5.2, 1, 3.6);
+  desk.add(deskShadow);
+  deskPart(cube, art.edge, 0, .9, 0, 3.4, 1.8, 2.2);
+  deskPart(cube, art.trim, 0, 1.24, 1.11, 3.42, .12, .04);
+  deskPart(cube, art.deck, 0, 1.85, 0, 3.6, .1, 2.4);
+  deskPart(drum, art.edge, -.5, 1.98, 0, 1.7, .18);
+  const dialPlate = deskPart(drum, art.deck, -.5, 2.08, 0, 1.5, .05);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    deskPart(cube, art.road, -.5 + Math.sin(a) * .64, 2.12, -Math.cos(a) * .64, .07, .03, i % 3 ? .1 : .22).rotation.y = -a;
+  }
+  const dialHand = deskPart(cube, art.lamp, -.5, 2.14, 0, .09, .05, .62);
+  deskPart(cube, art.edge, 1.15, 2.05, 0, .46, .3, .8);
+  const lever = new THREE.Group();
+  lever.position.set(1.15, 2.15, 0);
+  desk.add(lever);
+  deskPart(cube, art.trim, 0, .42, 0, .1, .84, .1, lever);
+  deskPart(lampShape, art.lamp, 0, .88, 0, .32, .32, .32, lever);
+  scene.add(desk);
+
+  // Yard marshals: one per gate, on the near kerb beside its signal post. Each answers the moves
+  // made at its gate; the exit marshal also minds the dispatch dial, and all three wave a release.
+  const skin = material(art.deck);
+  const jacket = material(art.awning);
+  const band = material(art.trim);
+  const trousers = material(art.road);
+  const capCloth = material(art.lamp);
+  const headShape = new THREE.IcosahedronGeometry(.5, 1);
+  const flagColors = { main: new THREE.Color(art.main), cross: new THREE.Color(art.cross), plain: new THREE.Color(art.trim) };
+  const marshalTall = 1.78;
+  const marshals = xs.map((x, k) => {
+    const at = { x: x + 3.3, z: 3.5 };
+    const group = new THREE.Group();
+    group.position.set(at.x, 0, at.z);
+    const part = (geometry, mat, px, py, pz, sx, sy, sz, holder = group) => {
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.set(px, py, pz);
+      mesh.scale.set(sx, sy, sz);
+      holder.add(mesh);
+      return mesh;
+    };
+    part(cube, trousers, -.12, .31, 0, .18, .62, .22);
+    part(cube, trousers, .12, .31, 0, .18, .62, .22);
+    const body = new THREE.Group();
+    body.position.y = .62;
+    group.add(body);
+    part(cube, jacket, 0, .33, 0, .54, .66, .32, body);
+    part(cube, band, 0, .22, 0, .56, .1, .34, body);
+    part(headShape, skin, 0, .88, 0, .44, .46, .44, body);
+    part(drum, capCloth, 0, 1.1, 0, .46, .12, .46, body);
+    part(drum, capCloth, 0, 1.06, .16, .34, .04, .34, body);
+    const flag = new THREE.MeshLambertMaterial({ color: art.main, flatShading: true });
+    const arms = [-1, 1].map((side) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * .34, .6, 0);
+      body.add(arm);
+      part(cube, jacket, 0, -.24, 0, .14, .52, .16, arm);
+      part(headShape, skin, 0, -.52, 0, .15, .15, .15, arm);
+      if (side > 0) {
+        part(cube, trousers, 0, -.66, 0, .04, .62, .04, arm);
+        part(cube, flag, .19, -.86, 0, .36, .24, .03, arm);
+      }
+      return arm;
+    });
+    const blot = new THREE.Mesh(stripe, shadows);
+    blot.position.set(at.x + .12, .052, at.z + .1);
+    blot.scale.set(1.2, 1, .9);
+    scene.add(group, blot);
+    return { id: 'marshal-' + k, k, at, group, body, arms, flag, state: 'idle', action: null };
+  });
+  let revision = 0;
+  let witness = { actors: [], subjects: [], depth: null };
+  const reactMs = 1300;
+  function answers(marshal, id) {
+    if (!id) return false;
+    if (id === 'run') return true;
+    if (id.startsWith('cycle')) return marshal.k === 2;
+    return id.endsWith('-' + marshal.k);
+  }
+  function poseMarshal(m, t, age, moving, status, events) {
+    const id = action?.id;
+    const fresh = answers(m, id) && (!moving || age >= 0 && age < reactMs);
+    const ended = status !== 'playing';
+    let state = ended ? status === 'won' ? 'celebrate' : 'fail' : fresh ? 'work' : 'idle';
+    if (!ended && fresh && id === 'run') state = events.includes('spillback') || events.includes('gridlock') ? 'fail'
+      : events.includes('green-wave') ? 'celebrate' : 'react';
+    const u = moving ? clamp(age / reactMs, 0, 1) : .35;
+    const wave = moving ? Math.sin(t * 9 + m.k) : 0;
+    const breathe = moving ? Math.sin(t * 2.1 + m.k * 1.7) : 0;
+    let left = .14 + breathe * .04, right = .14 - breathe * .04, lean = 0, turn = moving ? Math.sin(t * .9 + m.k) * .12 : 0;
+    if (state === 'work') {
+      right = 2.55 + wave * .38 * (1 - u * .6);
+      left = .3;
+      turn = 0;
+    } else if (state === 'react') {
+      right = 2.7 - 1.5 * Math.min(1, u * 2.2);
+      left = .25 + .3 * Math.sin(u * Math.PI);
+      lean = .12 * Math.sin(u * Math.PI);
+    } else if (state === 'celebrate') {
+      right = 2.7 + wave * .3;
+      left = 2.7 - wave * .3;
+    } else if (state === 'fail') {
+      right = 2.95;
+      left = 2.95;
+      lean = .26;
+      turn = 0;
+    }
+    const kind = id?.startsWith('main') || id === 'run' ? 'main' : id?.startsWith('cross') ? 'cross' : 'plain';
+    m.flag.color.copy(flagColors[ended ? status === 'won' ? 'main' : 'plain' : fresh ? kind : 'main']);
+    m.arms[0].rotation.z = -left;
+    m.arms[1].rotation.z = right;
+    m.body.rotation.x = lean;
+    m.body.rotation.y = turn;
+    m.group.rotation.y = layout.facing ?? 0;
+    m.state = state;
+    m.action = state === 'idle' ? null : ended ? id ?? null : id;
+  }
+  let latest, view, action, seenAction = null;
+  let clockStart = 0;
   let drawCalls = 0;
 
   function project(x, y, z) {
@@ -212,41 +350,113 @@ export function createYard(canvas, art, timing) {
     return { x: (v.x + 1) * .5 * layout.width, y: (1 - v.y) * .5 * layout.height };
   }
 
-  function resize(width, height, devicePixelRatio) {
-    const phone = width < 680;
+  // Points the camera at the yard with the given half-height and pins the yard centre to (ax, ay).
+  function aim(span, eye, ax, ay) {
+    const { width, height } = layout;
     const aspect = width / height;
-    const dpr = Math.min(phone ? 1.35 : 1.6, devicePixelRatio || 1);
-    const rowStart = height * .33;
-    const rowGap = Math.min(154, height * .19);
-    if (width === layout.width && height === layout.height && dpr === layout.dpr) return layout;
-    Object.assign(layout, { width, height, dpr, phone, rowStart, rowGap });
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
-    const span = phone ? Math.max(17, 12.4 / aspect) : Math.max(12.4, 22.5 / aspect);
     camera.left = -span * aspect;
     camera.right = span * aspect;
     camera.bottom = -span;
     camera.top = span;
-    const [cx, cy, cz] = phone ? [28, 38, 13] : [10, 31, 35];
-    camera.position.set(cx, cy, cz);
+    camera.position.set(...eye);
     camera.lookAt(0, 0, 0);
-    camera.updateMatrixWorld();
-    const anchor = project(0, 0, 0);
-    const right = v.set(1, 0, 0).applyQuaternion(camera.quaternion);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-    const dx = (width * (phone ? .40 : .50) - anchor.x) * 2 * span / height;
-    const dy = (height * (phone ? .51 : .48) - anchor.y) * 2 * span / height;
-    camera.position.addScaledVector(right, -dx).addScaledVector(up, dy);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    const anchor = project(0, 0, 0);
+    const right = v.set(1, 0, 0).applyQuaternion(camera.quaternion).clone();
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    camera.position.addScaledVector(right, -(ax - anchor.x) * 2 * span / height)
+      .addScaledVector(up, (ay - anchor.y) * 2 * span / height);
+    camera.updateMatrixWorld();
+  }
+  const yardCorners = [];
+  for (const x of [-18.7, 18.7]) for (const z of [-8.9, 8.9]) yardCorners.push([x, -2.3, z], [x, 4.6, z]);
+
+  // inset: screen space (CSS px) the HUD keeps for itself, so the yard is framed in what is left.
+  function resize(width, height, devicePixelRatio, inset = {}) {
+    const phone = width < 680;
+    const short = !phone && height < 520;
+    const aspect = width / height;
+    // Full device resolution: a scaled backing store blurs the faceted edges on phones.
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    const key = [inset.top, inset.bottom, inset.left].join();
+    if (width === layout.width && height === layout.height && dpr === layout.dpr && key === layout.key) return layout;
+    Object.assign(layout, { width, height, dpr, phone, short, key });
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height, false);
+    const { top = 0, bottom = 0, left = 0 } = inset;
+    // Desktop looks across the yard from the front; a phone looks down the line from the exit end,
+    // so the three gates stack down the screen with their kerbs on the left.
+    // A short screen faces the yard square on, so the three gates get the most width between them.
+    const eye = phone ? [30, 32, 5] : short ? [3, 31, 35] : [10, 31, 35];
+    if (phone) {
+      // Keep the first gate's sign below the header, and the last gate's pads and marshal above the dispatch post.
+      let span = Math.max(19, 9.6 / aspect);
+      const exit = marshals[2].at;
+      const band = () => [project(xs[0] + 2.5, 2.25, 2.8).y - 84,
+        Math.max(project(xs[2] + .4, 0, -5.4).y + 56, project(exit.x, 0, exit.z).y + 12)];
+      aim(span, eye, width * .5, height * .56);
+      const room = height - bottom - top - 16;
+      let [first, last] = band();
+      if (last - first > room) {
+        span *= Math.min(1.25, (last - first) / room);
+        aim(span, eye, width * .5, height * .56);
+        [first, last] = band();
+      }
+      const shift = Math.max(top + 8 - first, Math.min(0, height - bottom - 8 - last));
+      aim(span, eye, width * .5, height * .56 + shift);
+    } else if (short) {
+      // A short landscape screen frames the whole yard beside the HUD column.
+      const box = { left: left + 8, top: top + 4, right: width - 8, bottom: height - 20 };
+      const extent = () => {
+        const points = yardCorners.map(([x, y, z]) => project(x, y, z));
+        const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+        return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      };
+      aim(10, eye, width / 2, height / 2);
+      let e = extent();
+      const span = 10 * Math.max((e.x1 - e.x0) / (box.right - box.left), (e.y1 - e.y0) / (box.bottom - box.top));
+      aim(span, eye, width / 2, height / 2);
+      e = extent();
+      aim(span, eye, width / 2 + (box.left + box.right - e.x0 - e.x1) / 2, height / 2 + (box.top + box.bottom - e.y0 - e.y1) / 2);
+    } else {
+      aim(Math.max(12.4, 23.5 / aspect), eye, width * .54, height * .545);
+    }
+    if (phone) desk.position.set(19.6, -2.45, 1.2);
+    else desk.position.set(-5.5, -2.45, 12.6);
+    // On a short screen the dial and lever sit in the HUD column instead.
+    desk.visible = !short;
+    desk.rotation.y = Math.atan2(eye[0], eye[2]);
+    layout.facing = Math.atan2(eye[0], eye[2]);
     return layout;
   }
 
   function sync(s, observation, effect) {
-    if (latest && s.turn < latest.turn) clockStart = performance.now();
     latest = s;
     view = observation;
+    if (effect && effect !== seenAction) revision++;
+    seenAction = effect;
     action = effect;
+  }
+
+  function publish() {
+    const point = (x, y, z) => project(x, y, z);
+    const actors = [], subjects = [];
+    for (const m of marshals) {
+      const feet = point(m.at.x, 0, m.at.z);
+      const top = point(m.at.x, marshalTall, m.at.z);
+      const head = point(m.at.x, .62 + .88, m.at.z);
+      const height = feet.y - top.y;
+      const width = height * .5;
+      const face = height * .15;
+      subjects.push({ id: m.id, kind: 'actor', layer: canvas, height,
+        bounds: { x: feet.x - width / 2, y: top.y, width, height },
+        face: { x: head.x - face, y: head.y - face, width: face * 2, height: face * 2 },
+        root: { x: feet.x, y: feet.y, z: m.at.z }, contact: { point: feet, surface: point(m.at.x, 0, m.at.z) } });
+      actors.push({ id: m.id, role: 'npc', x: feet.x, y: top.y, height, revision, state: m.state, action: m.action });
+    }
+    const depth = { mode: 'orthographic', origin: point(0, 0, 0), across: point(4, 0, 0), away: point(0, 0, -4), raised: point(0, 4, 0) };
+    witness = { actors, subjects, depth };
   }
 
   function paletteFor(i, phase, count) {
@@ -285,7 +495,8 @@ export function createYard(canvas, art, timing) {
       const flashes = action?.id.endsWith('-' + k) && action.id !== 'run' && pulse > 0;
       for (let i = 0; i < 2; i++) {
         const index = signals.count++;
-        light.copy(j.open ? i === green ? liveColors[i] : signalOff : idleTint);
+        light.copy(latest.status === 'won' ? liveColors[0] : latest.status === 'lost' ? trackWarnings
+          : j.open ? i === green ? liveColors[i] : signalOff : idleTint);
         const swell = flashes ? 1 + pulse * .64 : 1;
         signals.setMatrixAt(index, pose(x + 2.31 + i * .38, 1.65, 3, .29 * swell, .35 * swell, .23 * swell));
         signals.setColorAt(index, light);
@@ -335,19 +546,48 @@ export function createYard(canvas, art, timing) {
       }
     }
     crates.count = wheels.count = bodies.count;
-    for (const mesh of [signals, bodies, crates, wheels, ribbons, punches]) {
+    // Landmark vents: puffs rise and thin out; a shut yard turns them to soot.
+    const t = moving ? (now - clockStart) / 1000 : 0;
+    puffs.count = 0;
+    for (const [n, [vx, vz]] of vents.entries()) {
+      for (let i = 0; i < 4; i++) {
+        const p = modulo(t / 3.4 + i / 4 + n * .17, 1);
+        const size = (.42 + p * .9) * (1 - p ** 3);
+        const index = puffs.count++;
+        puffs.setMatrixAt(index, pose(vx + p * 1.1 + Math.sin(p * 5 + n) * .18, ventHeight + .2 + p * 2.9, vz + p * .35,
+          size, size * .82, size));
+        light.copy(latest.status === 'lost' ? sootTint : puffTint).lerp(puffFar, p * .55);
+        puffs.setColorAt(index, light);
+      }
+    }
+    // Dispatch dial: the hand sweeps once per cycle; a cycle edit bumps the plate.
+    const dialBump = action?.id.startsWith('cycle') && pulse > 0 ? pulse : 0;
+    const sweep = (moving && active ? tick : latest.cycle / timing.cycle.max) * Math.PI * 2;
+    dialHand.position.set(-.5 + Math.sin(sweep) * .3, 2.14, -Math.cos(sweep) * .3);
+    dialHand.rotation.y = -sweep;
+    dialPlate.scale.set(1.5 + dialBump * .5, .05 + dialBump * .25, 1.5 + dialBump * .5);
+    const pull = action?.id === 'run' ? moving ? Math.sin(Math.PI * clamp(age / 700, 0, 1)) : .6 : 0;
+    lever.rotation.z = .35 - pull * .9;
+    for (const m of marshals) poseMarshal(m, t, age, moving, latest.status, latest.events ?? []);
+    for (const mesh of [signals, bodies, crates, wheels, ribbons, punches, puffs]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     renderer.render(scene, camera);
     drawCalls = renderer.info.render.calls;
+    publish();
   }
+  window.__GA_LIFE__ = () => ({ actors: witness.actors, depth: witness.depth });
+  window.__GA_ART_STAGE__ = () => ({ scene: art.landmark + '-yard', subjects: witness.subjects });
   return {
-    resize, sync, frame,
-    projectGate: (k) => project(xs[k] + 2.5, 2, 2.80),
-    projectPanel: (k) => project(xs[k] + .94, 0, 7.64),
+    resize, sync, frame, project,
+    // Signal cycles and idle motion count from the start of the run, so replays look the same.
+    rebase: (now) => { clockStart = now; },
+    gate: (k) => ({ x: xs[k], post: project(xs[k] + 2.5, 2.25, 2.8), marshal: project(marshals[k].at.x, marshalTall, marshals[k].at.z) }),
+    dispatch: () => ({ dial: project(desk.position.x, desk.position.y + 2.1, desk.position.z),
+      base: project(desk.position.x, desk.position.y, desk.position.z) }),
     stats: () => ({ drawCalls,
-      instances: staticInstances + signals.count + bodies.count + crates.count + wheels.count + ribbons.count + punches.count,
+      instances: staticInstances + signals.count + bodies.count + crates.count + wheels.count + ribbons.count + punches.count + puffs.count,
       textureBytes: 64 * 64 * 4 + (ramp ? 3 : 0) }),
   };
 }

@@ -12,7 +12,15 @@
     },
     "zh-CN": {
       "title": "洪峰之前",
-      "goal": "三次洪峰过后，累计保住{target}处路口。"
+      "goal": "三次洪峰内，保住{target}处路口。"
+    }
+  },
+  "firstlook": {
+    "en": {
+      "about": "Dispatch a road crew to keep two hillside road crossings dry before each flood surge."
+    },
+    "zh-CN": {
+      "about": "调度养路车队，在每次洪峰到来前保住山路上的两处路口不被水淹。"
     }
   }
 }

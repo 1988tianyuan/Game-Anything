@@ -1,8 +1,12 @@
 # Art lines
 
 Hosts differ: some can only write code, some can download, some can generate images or video.
-The harness runs on all of them, so the art has three lines that must reach **the same bar** (the
-style frames, the polish loop, the world gate, the independent art review). Run
+The harness runs on all of them. All three lines face the same checks (the style frames, the polish
+loop, the world gate, the independent art review), but they do not reach the same ceiling. **gen is
+the default**: a per-game art bible, key art first, then sheets cut into sprites, as described in
+[generated art](../../game-anything/references/generated-art.md). When the host has no image tool and
+the person has no key, prefer a local image model, then one coherent open family, and use code last;
+tell the owner which tier the game is on. Run
 `npx ga assets lines` to see what this machine offers, add your host's own image or video tool
 if it has one, pick a line in `design/art.md` with reasons, and declare it in `ga.json` as
 `"art": { "line": "code" | "open" | "gen" }`. `ga assets check` then rejects assets from outside

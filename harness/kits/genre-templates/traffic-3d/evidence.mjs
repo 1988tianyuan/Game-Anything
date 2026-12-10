@@ -65,7 +65,7 @@ try {
             const opening = await page.locator('[data-ga-action="main-0"]').boundingBox();
             assert(opening && opening.x >= 0 && opening.y >= 0 && opening.x + opening.width <= width && opening.y + opening.height <= height);
             await page.screenshot({ path: path.join(output, `first-${name}-${lang}.png`) });
-            const card = await page.locator('.gate[data-open="true"]').boundingBox();
+            const card = await page.locator('.gate-pads').first().boundingBox();
             const hint = await page.locator('[data-ga-prompt="main-0"]').boundingBox();
             assert(card && hint && (hint.y + hint.height <= card.y + 1 || hint.y >= card.y + card.height - 1
               || hint.x + hint.width <= card.x + 1 || hint.x >= card.x + card.width - 1),

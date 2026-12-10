@@ -53,11 +53,15 @@ function manifest(theme, config, pack, locales, options, actionCases) {
       { id: 'launch-run', seed: 1, prefix: [], action: 'run', actor: 'courier' },
       { id: 'first-crossing', seed: 1, prefix: ['run'], action: 'jump', actor: 'courier' },
     ] } }, templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
+    // One courier is the whole cast; there are no other characters to share a frame with.
+    life: { cast: 'solo' },
+    // Run, jump and coast draw on one shared move budget; no action has its own per-turn use limit.
+    ux: { turnLimits: false },
     onboarding: { firstAction: 'run' },
     // A one-character button label is too short to count as a newcomer answer on its own.
     firstlook: Object.fromEntries(languages.map((lang) => {
       const copy = locales[lang];
-      return [lang, { about: [copy.title], goal: [copy.goal], firstAction: phrases(copy.first, copy.run),
+      return [lang, { about: copy.about, goal: [copy.goal], firstAction: phrases(copy.first, copy.run),
         confirmed: [copy.confirm], nextAction: phrases(copy.next, copy.jump) }];
     })),
     anim: { cases: actionCases },
@@ -119,7 +123,7 @@ export function platformerFiles(root, config, theme, options = {}, repo = source
   if (pack.dimension !== '2d') throw new Error('Platformer requires a 2D style pack');
   const locales = Object.fromEntries(languages.map((lang) => {
     const table = theme.locales?.[lang];
-    if (!table?.title || !table.subtitle || !table.goal || !table.first || !table.next || table.rooms?.length !== config.rounds) {
+    if (!table?.title || !table.subtitle || !table.about || !table.goal || !table.first || !table.next || table.rooms?.length !== config.rounds) {
       throw new Error('Platformer requires opening prompts and a name for each room in ' + lang);
     }
     return [lang, { ...table, title: (lang === 'en' ? options.title : options.titleZh) ?? table.title }];
@@ -138,8 +142,7 @@ export function platformerFiles(root, config, theme, options = {}, repo = source
     ...Object.fromEntries(shipped.map((file) => [file, readSource(file)])),
     'ga.json': json(manifest(theme, authoredConfig, pack, locales, options, animationCases(kernel, rules))),
     'theme.json': json(theme),
-    'game/index.html': readSource('game/index.html').replace(/<html lang="zh-CN"(?: data-pack="[^"]*")?>/,
-      `<html lang="zh-CN" data-pack="${pack.id}">`),
+    'game/index.html': readSource('game/index.html').replace('data-pack="flat-vector"', `data-pack="${pack.id}"`),
     'game/graybox.css': previewCss(pack, repo),
     'game/ga-kernel.js': kernel,
     'game/data/rules.json': json(authoredConfig),

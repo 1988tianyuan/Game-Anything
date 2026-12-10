@@ -36,7 +36,7 @@ function validateTheme(theme, news) {
   }
   for (const locale of languages) {
     const copy = theme.locales?.[locale];
-    const keys = ['title', 'site', 'goal', 'reading', 'strain', 'instrument', 'first', 'confirm', 'next', 'openingDone'];
+    const keys = ['title', 'site', 'about', 'goal', 'reading', 'strain', 'instrument', 'first', 'confirm', 'next', 'openingDone'];
     if (!keys.every((key) => text(copy?.[key])) || !news.every((id) => text(copy?.news?.[id])) ||
         Object.keys(copy.news).length !== news.length) {
       throw new Error('Theme needs complete site and incident copy in ' + locale);
@@ -130,6 +130,8 @@ export function policyFiles(name = 'default', options = {}) {
   const locales = Object.fromEntries(languages.map((lang) => [lang, { ...common[lang], ...theme.locales[lang] }]));
   locales.en.title = options.title ?? locales.en.title;
   locales['zh-CN'].title = options.titleZh ?? locales['zh-CN'].title;
+  // The goal sentence doubles as the subtitle under the title on the first screen.
+  for (const lang of languages) locales[lang].subtitle = locales[lang].goal;
   const env = declaration(config, news);
   const { css, look, preview } = styleFiles(theme);
   const domain = read('rules/domain.js');
@@ -140,12 +142,20 @@ export function policyFiles(name = 'default', options = {}) {
     template: 'policy-turns', entry: 'game/index.html', engine: 'plain',
     genre: 'Turn-based policy management sim', workflow: 'management-sim', domain: config.domain,
     knowledgeGoal, minutes: 5, viewport: { width: 1280, height: 800 }, platforms: ['desktop', 'phone'],
-    art: { line: 'code' }, look, templateStyle: preview,
-    i18n: { locales: languages, default: 'en', dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
+    art: { line: 'code', staging: { cases: [
+      { id: 'first-order', seed: 1, prefix: [], action: first, actor: 'fan-hand' },
+      { id: 'first-signal', seed: 1, prefix: [first], action: next, actor: 'signaller' },
+    ] } }, look, templateStyle: preview,
+    // Two crew members share the site: the fan hand carries out orders, the signaller raises the crew signal.
+    life: { cast: 'ensemble', dialogue: 'none', depth: 'flat' },
+    // Each shift takes one fan order and one crew signal; no single action has its own per-turn use limit.
+    ux: { turnLimits: false },
+    i18n: { locales: languages, default: 'en', dir: 'game/i18n', switchKeys: ['language'],
+      viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     onboarding: { firstAction: first }, anim: { cases: animationCases(kernel, rules) },
     firstlook: Object.fromEntries(languages.map((lang) => {
       const copy = locales[lang];
-      return [lang, { about: [copy.title, copy.site], goal: [copy.goal], firstAction: [copy.first, copy.controls[first]],
+      return [lang, { about: copy.about, goal: [copy.goal], firstAction: [copy.first, copy.controls[first]],
         confirmed: [copy.confirm], nextAction: [copy.next, copy.controls[next]] }];
     })),
     baselines: { informed: 'agents/informed.mjs' },

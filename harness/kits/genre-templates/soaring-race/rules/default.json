@@ -90,14 +90,15 @@
       "wind": 1.2,
       "sink": [0.55, 0.85],
       "W": [2.5, 3.5],
-      "R": [210, 290],
+      "R": [260, 340],
       "gap": [1350, 1850],
       "blue": 0.2,
       "base": 1100,
       "ticks": 115,
       "ridge": 0,
       "rival": 0.9,
-      "openingLift": 0
+      "openingLift": 3,
+      "openingBlue": true
     },
     {
       "goal": 9800,

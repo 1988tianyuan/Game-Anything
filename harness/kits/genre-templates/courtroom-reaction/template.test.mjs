@@ -34,6 +34,13 @@ function play(env, ids) {
   return frame;
 }
 
+// Hear the whole call, then hold on a slip line the evidence does not support.
+function wrongHold(env) {
+  const frame = play(env, ['pass']);
+  const right = act(frame);
+  return play(env, [frame.legal.map(({ id }) => id).find((id) => grounds.includes(id) && id !== right)]);
+}
+
 function informed(env, task) {
   let frame = env.reset(task);
   const actions = [];
@@ -81,12 +88,20 @@ test('listening is neutral, correct and wrong calls preserve Objection score cha
   play(env, ['pass']);
   assert.equal(play(env, ['leading']).rewards.player, 4);
   env.reset(1);
-  assert.equal(play(env, ['pass', 'leading']).rewards.player, -4);
+  play(env, ['pass']);
+  assert.deepEqual(env.legal().map(({ id }) => id), ['leading', 'hearsay', 'pass', 'wait'], 'holds only name lines on this slip');
+  assert.equal(play(env, ['leading']).rewards.player, -4);
   assert.equal(play(env, ['pass', 'hearsay']).rewards.player, -5);
-  for (let i = 0; i < 4; i++) play(env, ['pass', 'relevance']);
+  for (let i = 0; i < 3; i++) wrongHold(env);
   assert.equal(env.observe().patience, 1);
-  assert.equal(env.observe().phase, 'ask');
-  play(env, ['pass', 'leading']);
+  assert.equal(env.observe().act, 'opening');
+  wrongHold(env);
+  assert.equal(env.observe().act, 'rush');
+  assert.equal(env.observe().patience, 5, 'each act opens with a fresh warning card');
+  for (let i = 0; i < 4; i++) wrongHold(env);
+  assert.equal(env.observe().patience, 1);
+  assert.equal(env.snapshot().state.verdict, null);
+  wrongHold(env);
   assert.equal(env.verify().metrics.verdict, 'contempt');
 });
 
@@ -111,14 +126,18 @@ test('advanced calls cannot use hidden clauses, arm pauses the actual prefix, an
   play(env, ['wait']);
   assert.equal(env.observe().claims.length, 1);
   const snapshot = env.snapshot();
-  assert.equal(play(env, ['leading']).rewards.player, -4);
+  const early = play(env, ['leading']);
+  assert.equal(early.rewards.player, -4);
+  assert.deepEqual(early.tags.player, ['K9:violate']);
   assert.equal(env.snapshot().state.calls.at(-1).kind, 'early');
   env.restore(snapshot);
   play(env, ['wait', 'arm']);
   assert.equal(env.observe().phase, 'armedWait');
   assert.equal(env.observe().secondsLeft, 1.5);
   assert.equal(env.observe().claims.length, 2);
-  assert.equal(play(env, ['leading']).rewards.player, 5);
+  const onAir = play(env, ['leading']);
+  assert.equal(onAir.rewards.player, 5);
+  assert.ok(onAir.tags.player.includes('K9:follow'));
   env.restore(snapshot);
   assert.equal(play(env, ['arm', 'wait']).rewards.player, -4);
   assert.equal(env.snapshot().state.calls.at(-1).action, 'noground');
@@ -142,7 +161,9 @@ test('late archive correction affects the following record and the terminal verd
   env.restore(fork);
   play(env, ['pass', 'pass']);
   assert.equal(env.observe().record, 'crop');
+  const left = env.observe().patience;
   assert.equal(play(env, ['pass']).rewards.player, 1);
+  assert.equal(env.observe().patience, left, 'the closing call does not refill the card');
   assert.equal(win.score - env.verify().score, 13);
   for (const [start, outcome] of [[48, 'won'], [37, 'draw'], [36, 'lost']]) {
     env.restore(fork);

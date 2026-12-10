@@ -24,7 +24,7 @@
     }
     const [c, f, height] = want;
     return { id: order.id, want: { c, f, t: height }, line: order.line, weeks: order.weeks,
-      strikes: order.strikes, stock: entries };
+      strikes: order.strikes, resupply: !!order.resupply, stock: entries };
   }
 
   function arrive(S) {
@@ -33,12 +33,22 @@
       due: o.weeks == null ? null : S.week + o.weeks, weeks: o.weeks };
     S.pots = Array(POTS).fill(null);
     S.sel = -1;
+    S.back = [];
     restock(S);
     S.events.push({ kind: 'arrive', order: o.id });
   }
   function restock(S) {
     const o = S.plan[S.oi];
     o.stock.forEach((s, i) => { S.pots[i] = newPlant(S, { ...s, g: [...s.g] }, null); });
+  }
+  // On an order that resupplies, clearing the last copy of a starter line is not final: the customer
+  // brings one back at the start of the next week, into a free cradle, unless the bench bred it again.
+  const sameLine = (S, g) => S.pots.some((q) => q && q.g.join('') === g.join(''));
+  function resupply(S) {
+    while (S.back.length && S.pots.includes(null)) {
+      const s = S.back.shift();
+      if (!sameLine(S, s.g)) S.pots[S.pots.indexOf(null)] = newPlant(S, { ...s, g: [...s.g] }, null);
+    }
   }
   function newPlant(S, entry, parents) {
     return { id: S.nextId++, stock: !!entry.stock, g: entry.g, kF: entry.kF, kT: entry.kT, ph: entry.ph || 0,
@@ -181,6 +191,12 @@
       if (holder && parents.some(lacking)) out.push('K3:violate');
       else if (parents.some((q) => phen(q.g).c === 1 && q.kF === 2 && has(haps(q), h))) out.push('K3:follow');
     }
+    // K5 is a fact, not a skill: a pairing that can pass the wanted third marker, judged on that marker
+    // alone, applies it. Missing it is not marked as a mistake; the order itself shows the cost.
+    if (w.t >= 0 && parents.length) {
+      const gives = (q) => (w.t === 0 ? q.kT & 3 : q.kT & 6) !== 0;
+      if (parents.every(gives)) out.push('K5:follow');
+    }
     // K4: the two pure ends guarantee the intermediate trait.
     if (w.c === 1 && parents.length) {
       const colours = parents.map((q) => phen(q.g).c);
@@ -208,7 +224,7 @@
     config,
     init(seed, t) {
       const S = { week: 1, oi: 0, filled: 0, strikes: 0, strikesMax: STRIKES, lost: null, sel: -1, nextId: 1,
-        scenario: 'season', events: [], reward: 0, busy: 0, plan: [], order: null, pots: [], said: 'hello' };
+        scenario: 'season', events: [], reward: 0, busy: 0, plan: [], order: null, pots: [], back: [], misfits: 0, said: 'hello' };
       S.plan = SEASON.map((order) => makeOrder(order, t));
       arrive(S);
       return S;
@@ -236,6 +252,7 @@
       if (a.type !== 'cross' && a.type !== 'self' && a.type !== 'wait' && ++S.busy >= BUSY) {
         S.busy = 0; S.sel = -1; S.week += 1; S.events.push({ kind: 'dusk' });
         if (S.order.due != null && S.week > S.order.due) { S.lost = 'late'; S.reward = -1; S.events.push({ kind: 'late' }); }
+        else resupply(S);
         return;
       }
       if (a.type === 'pick') { S.sel = a.at; S.said = 'picked'; S.events.push({ kind: 'pick', at: a.at }); return; }
@@ -243,7 +260,9 @@
       if (a.type === 'compost') {
         S.events.push({ kind: 'compost', at: S.sel, plant: code(p.g) });
         S.pots[S.sel] = null; S.sel = -1;
-        if (!S.pots.some(Boolean)) { restock(S); S.events.push({ kind: 'restock' }); }
+        const origin = p.stock && S.plan[S.oi].stock.find((e) => e.g.join('') === p.g.join(''));
+        if (origin && S.plan[S.oi].resupply && !sameLine(S, p.g)) S.back.push(origin);
+        if (!S.pots.some(Boolean)) { S.back = []; restock(S); S.events.push({ kind: 'restock' }); }
         return;
       }
       if (a.type === 'deliver') {
@@ -259,6 +278,7 @@
           const sown = growOut(S, p, t);
           if (!sown.every(Boolean)) {
             S.events.push({ kind: 'reject', at, why: 'line', plant: code(p.g), sown });
+            S.misfits = sown.filter((ok) => !ok).length;
             S.lost = 'line'; S.reward = -1; S.said = 'line';
             return;
           }
@@ -277,6 +297,7 @@
       } else { S.events.push({ kind: 'wait' }); S.said = 'wait'; }
       S.week += 1; S.busy = 0;
       if (S.order.due != null && S.week > S.order.due) { S.lost = 'late'; S.reward = -1; S.events.push({ kind: 'late' }); }
+      else resupply(S);
     },
     status(S) {
       if (S.lost) return 'lost';

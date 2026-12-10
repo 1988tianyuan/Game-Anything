@@ -92,3 +92,12 @@ test('legacy pose evidence cannot stand in for ground contact', async () => {
   assert.equal(report.details.checks.A17.status, 'PASS');
   assert.equal(report.status, 'NOT_RUN');
 });
+
+test("A15 counts an opaque child of the subject's own layer as covering it", async () => {
+  // A label or plate inside the active object still hides its painted face; excluding the
+  // layer's descendants would miss an object whose own panel paints over it.
+  const { details: { checks: { A15 } } } = await run('self');
+  assert.equal(A15.status, 'FAIL');
+  assert.ok(A15.problems.some(({ subject, part, covering }) =>
+    subject === 'socket' && part === 'target' && covering.includes('#socket-plate')));
+});

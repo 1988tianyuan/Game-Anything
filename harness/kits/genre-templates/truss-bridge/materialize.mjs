@@ -35,11 +35,12 @@ const sections = [
 
 function localeFiles(theme, config, { title, titleZh }) {
   const sharedCopy = JSON.parse(read('copy.json'));
-  const required = ['title', 'goal', 'first', 'next', 'crewReply'];
+  const required = ['title', 'goal', 'about', 'first', 'next', 'crewReply'];
   return Object.fromEntries(langs.map((lang) => {
     const authored = theme.locales?.[lang];
     if (!authored || !required.every((key) => text(authored[key])) ||
-        !sameKeys(authored.materials, stockIds) || !sameKeys(authored.sites, config.sites.map(({ id }) => id)) ||
+        !sameKeys(authored.materials, stockIds) || !sameKeys(authored.short, stockIds) ||
+        !sameKeys(authored.sites, config.sites.map(({ id }) => id)) ||
         !sameKeys(authored.vehicles, Object.keys(config.trucks))) {
       throw new Error('Truss theme needs complete ' + lang + ' copy for the rule table');
     }
@@ -97,7 +98,7 @@ export function trussBridgeFiles(config, theme, options = {}) {
   const id = options.id ?? theme.id;
   const firstlook = Object.fromEntries(langs.map((lang) => {
     const c = copies[lang];
-    return [lang, { about: [c.title, c.goal], goal: [c.goal], firstAction: [c.first],
+    return [lang, { about: [c.about], goal: [c.goal], firstAction: [c.first],
       confirmed: [c.confirm], nextAction: [c.next] }];
   }));
   const tutorial = {
@@ -117,7 +118,14 @@ export function trussBridgeFiles(config, theme, options = {}) {
       camera: 'Side-on cutaway with a working gantry, exposed joints and axle contacts.',
       palette: [...new Set([...Object.values(pack.tokens.palette), ...Object.values(theme.art.swatches)])],
       conceit: theme.world },
-    art: { line: 'code' }, style: { pack: pack.id }, onboarding: { firstAction: first }, firstlook,
+    // The crew lead on the approach answers every fit, stock choice and test in the painted frame.
+    art: { line: 'code', staging: { cases: tutorial.steps.map(({ action }, i, steps) =>
+      ({ id: 'crew-' + action, actor: 'crew', seed: 1, action, prefix: steps.slice(0, i).map((step) => step.action) })) } },
+    // One crew lead works the span; nobody else is on screen or speaks after the opening line.
+    life: { cast: 'solo' },
+    // Every edit spends one move of the day's clock; no action has a per-turn use limit.
+    ux: { turnLimits: false },
+    style: { pack: pack.id }, onboarding: { firstAction: first }, firstlook,
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     anim: { cases: [first, tutorial.steps[1].action, 'slot-4'].map((action, i, actions) =>
       ({ id: 'fit-' + action, seed: 1, action, prefix: actions.slice(0, i) })) },
@@ -147,7 +155,8 @@ export function trussBridgeFiles(config, theme, options = {}) {
         kind: first ? 'teach' : climax ? 'climax' : 'practise',
         intendedDifficulty: Math.min(5, i + 1),
         newConcepts: [...concepts, ...(i === pierIntro ? ['Read forces near an interior pier'] : [])],
-        rules: first ? ['K1', 'K2', 'K5'] : ['K2', 'K4', 'K5',
+        // The practice span offers one stock, so sizing members (K5) starts with the second span.
+        rules: first ? ['K1', 'K2'] : ['K2', 'K4', 'K5',
           ...(site.tools.includes('cable') ? ['K3', ...(site.pier ? ['K6'] : [])] : [])],
         goal,
       };

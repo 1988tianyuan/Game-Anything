@@ -13,13 +13,14 @@
     "en": {
       "title": "Kiln Relay",
       "site": "North firing hall",
+      "about": "Running a kiln's cooling jacket to keep lining heat on target while orders take shifts to arrive.",
       "goal": "Bring firing heat into its target band by handover. Keep the shelves working and the crew on side.",
       "reading": "Firing heat",
       "strain": "Shelf strain",
       "instrument": "Jacket setting",
       "first": "Open the jacket by +0.25.",
       "confirm": "Jacket order queued. The lining will cool in stages.",
-      "next": "Ring “Increase next” for the crew.",
+      "next": "Ring “Raise next” for the crew.",
       "openingDone": "Bell heard. The crew is expecting an increase.",
       "news": {
         "open": "The firing shelves are running hot.",
@@ -35,6 +36,7 @@
     "zh-CN": {
       "title": "窑火接力",
       "site": "北侧烧窑房",
+      "about": "操作窑炉的冷却套，指令要隔几班才生效，把内壁温度稳在目标区间。",
       "goal": "交班时把炉温稳在目标区间内，同时控制窑架负荷，守住班组信任。",
       "reading": "炉温",
       "strain": "窑架负荷",

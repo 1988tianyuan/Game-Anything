@@ -63,3 +63,25 @@
   .annotation.readout[data-readout^="gate"] { white-space: normal; max-inline-size: 50vw; text-align: center; text-wrap: balance; }
   #news, #news[data-ga-confirmed] { top: auto; bottom: var(--ga-space-sm); left: 50%; max-width: calc(100vw - 24px); }
 }
+/* The tally is the quota meter; it names the risk once misses run short. */
+#mast #stats .quota-warning { white-space: nowrap; padding: 0 var(--ga-space-xs); border-radius: var(--ga-radius-action); background: var(--ga-surface); color: var(--ga-danger); }
+#mast #stats[data-ga-level="danger"] { background: var(--ga-danger); }
+/* Result card: a compact shift report, sized to its own lines, with the seal hung on its top edge. */
+#end { width: max-content; max-width: min(420px, calc(100% - 34px)); padding: var(--ga-space-xs) var(--ga-space-sm) var(--ga-space-sm); line-height: 1.15; }
+#end .seal { position: absolute; left: 50%; top: 0; translate: -50% -60%; width: 40px; height: 40px; margin: 0; }
+/* The seal reaches 16px into the card; the heading starts below it. */
+#end h2 { margin-top: calc(16px + var(--ga-space-xs)); }
+#end .seal::before { inset: 9px 12px 14px 12px; }
+[data-status="lost"] #end .seal::before { inset: 17px 9px; }
+#end :is(p, h2) { margin-bottom: 0; }
+#end .recap, #end [data-ga-history] li { justify-content: center; }
+#end [data-ga-history] time { margin-inline-start: 0; }
+@media (max-width: 679px) {
+  /* The result card sits below the signboard so the goal and final tally stay readable. */
+  #end { top: auto; bottom: var(--ga-space-md); translate: -50% 0; }
+  /* Each signboard plate hugs its words on a narrow screen. */
+  #mast h1, #mast .subtitle, #mast .goal, #mast #stats { width: fit-content; }
+  #mast h1 { padding: var(--ga-space-xs) var(--ga-space-sm) 0; }
+  #mast .subtitle, #mast .goal { padding-inline: var(--ga-space-sm); }
+  #mast #stats { padding: var(--ga-space-xs) var(--ga-space-sm); }
+}

@@ -100,3 +100,65 @@ test('samples each declared scenario and rejects a flat second curve', async (t)
   assert.equal(bad.details.windows[1].pass, false);
   assert.match(bad.summary, /scenario variant: .*20–80% win tier/);
 });
+
+test('the trained baselines read the observation: a light that must be obeyed is learnable', async () => {
+  // Ten lights, go on green and stop on red; the legal moves never change, so a policy that keys only
+  // on them cannot tell the states apart. Random play rarely gets enough right.
+  const { loadEnv } = await import('../lib/env.mjs');
+  const { sampleTasks } = await import('../lib/arena.mjs');
+  const { trainWindowPolicies } = await import('../lib/envgate.mjs');
+  const { randomMove } = await import('../../agent-api/baselines/policy.mjs');
+  const { seededRandom } = await import('../lib/env.mjs');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ga-envw-light-'));
+  try {
+    const fixture = new URL('fixtures/envw-light/', import.meta.url);
+    await mkdir(path.join(dir, 'game'));
+    await Promise.all([
+      copyFile(new URL('ga.json', fixture), path.join(dir, 'ga.json')),
+      copyFile(new URL('rules.js', fixture), path.join(dir, 'game', 'rules.js')),
+      copyFile(new URL('../../kits/engine-templates/browser/game/ga-kernel.js', import.meta.url), path.join(dir, 'game', 'ga-kernel.js')),
+    ]);
+    const env = await loadEnv(dir);
+    try {
+      const train = sampleTasks(env, { split: 'train', n: 48, difficulty: 0 });
+      train.forEach((task, i) => { task.difficulty = i % 3; });
+      const { informed } = await trainWindowPolicies(env, train, 100);
+      const play = (task, act, seed) => {
+        const random = seededRandom(seed);
+        let view = env.reset(task);
+        while (view.status === 'playing') view = env.step({ action: act(view, random) });
+        return view.outcomes[env.seats()[0]].success;
+      };
+      const tasks = sampleTasks(env, { split: 'heldout', n: 16, difficulty: 1 });
+      const wins = (act) => tasks.filter((task, i) => play(task, act, 0x73291a00 + i * 47)).length;
+      const trained = wins((view, random) => informed.act(view.legal, random, view.observation));
+      const randomWins = wins((view, random) => randomMove(view.legal, random));
+      assert.ok(trained >= 14, `trained informed won ${trained}/16`);
+      assert.ok(trained > randomWins + 8, `trained ${trained}/16 vs random ${randomWins}/16`);
+    } finally { env.close(); }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+for (const [label, body, competent] of [
+  ['reads the light', "export const act = ({ observation }) => observation.light === 'green' ? 'go' : 'stop';", true],
+  ['ignores the light', "export const act = () => 'go';", false],
+]) {
+  test(`a declared informed policy that ${label} ${competent ? 'passes' : 'fails'} the competence check`, async (t) => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ga-envw-competence-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const fixture = new URL('fixtures/envw-light/', import.meta.url);
+    await mkdir(path.join(dir, 'game')); await mkdir(path.join(dir, 'agents'));
+    const manifest = JSON.parse(await readFile(new URL('ga.json', fixture), 'utf8'));
+    manifest.baselines = { informed: 'agents/informed.mjs' };
+    await Promise.all([
+      writeFile(path.join(dir, 'ga.json'), JSON.stringify(manifest)),
+      writeFile(path.join(dir, 'agents', 'informed.mjs'), `${body}\nexport const reset = () => null;\n`),
+      copyFile(new URL('rules.js', fixture), path.join(dir, 'game', 'rules.js')),
+      copyFile(new URL('../../kits/engine-templates/browser/game/ga-kernel.js', import.meta.url), path.join(dir, 'game', 'ga-kernel.js')),
+    ]);
+    const { details } = await envSuite({ pkg: loadPackage(dir), trustedPackage: true });
+    const flagged = (details.problems ?? []).some((p) => p.startsWith('baseline: the declared informed policy does not beat random'));
+    assert.equal(flagged, !competent, JSON.stringify(details.window?.competence ?? details.problems));
+    assert.ok(details.window?.competence, 'competence is reported');
+  });
+}

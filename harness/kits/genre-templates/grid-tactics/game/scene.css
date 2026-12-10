@@ -13,14 +13,14 @@
   line-height: 1.25;
 }
 #stats { margin-top: 5px; }
+#ready .goal { margin-inline: auto; }
 .measure { outline: 1px solid var(--ga-ink); border-radius: 3px; }
 #settings { align-items: start; }
 .setting, .ga-tutorial__toggle { padding: 7px 14px; min-height: 44px; font-size: max(18px, var(--ga-type-body)); }
 .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: max(18px, var(--ga-type-body)); }
-.ga-tutorial { inset: 0 auto auto 0; inline-size: 0; block-size: 0; }
-.ga-tutorial__controls { position: fixed; right: var(--safe); }
 .ga-tutorial__prompt, .ga-tutorial__confirmed { max-inline-size: min(18rem, calc(100vw - 16px)); }
-.ga-tutorial__live { overflow: visible; white-space: nowrap; }
+/* The ready and pause screens hide the tutorial cue and spotlight, not only its (invisible) layer. */
+html:is([data-ga-state="ready"], [data-ga-state="paused"]) .ga-tutorial > * { visibility: hidden; }
 .annotation.site-slip {
   translate: -100% -50%;
   width: max-content;
@@ -42,39 +42,16 @@
 .annotation.legend, .annotation.field-note {
   translate: 0 -50%;
   text-align: start;
-  padding: 2px 0 2px 5px;
-  background: var(--ga-surface);
+  padding: 0 2px;
+  background: transparent;
   color: var(--ga-ink);
   font-size: max(18px, var(--ga-type-body));
-  line-height: 1.23;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.annotation.legend::before {
-  content: "";
-  position: absolute;
-  right: calc(100% + 3px);
-  top: 50%;
-  translate: 0 -50%;
-  width: 14px;
-  height: 11px;
-  border: 2px solid var(--ga-ink);
-  background: var(--ga-ground);
-}
-.annotation.legend-1::before { background: var(--ga-ink); }
-.annotation.legend-2::before { background: var(--ga-success); border-top: 4px double var(--ga-surface); }
-.annotation.legend-3::before { border: 2px dashed var(--ga-danger); background: var(--ga-surface); }
-.annotation.field-note {
-  width: max-content;
-  max-width: min(210px, 16.5vw);
-  background: transparent;
-  padding: 0 3px;
-  line-height: 1.48;
-}
-.annotation.field-note span {
-  background: var(--ga-surface);
-  box-decoration-break: clone;
-  padding: 2px 7px;
-  border-inline-start: 2px solid var(--ga-accent);
-}
+.annotation.field-note { translate: 0 -50%; }
+.annotation.field-note span { font-style: italic; border-bottom: 2px solid var(--ga-accent); }
 .ga-button.tile, .ga-button.tile:is(:hover, [data-primary]) {
   min-inline-size: 0;
   min-block-size: 0;
@@ -84,19 +61,49 @@
   border: 0;
   box-shadow: none;
 }
-.ga-button.tile.guide-target span {
+.ga-button.tile span {
   position: absolute;
   z-index: 1;
-  bottom: 3px;
   left: 50%;
+  bottom: 2px;
   translate: -50% 0;
-  padding: 1px 4px;
+  padding: 0 4px;
+  border-radius: 999px;
   background: var(--ga-surface);
   color: var(--ga-ink);
-  border: 1px solid var(--ga-ink);
+  border: 1.5px solid var(--ga-ink);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.ga-button.tile span:empty { display: none; }
+.ga-button.tile .steps { top: 2px; bottom: auto; }
+.ga-button.tile > .bearing {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 2px;
+  translate: -50% 0;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ga-surface);
+  color: var(--ga-ink);
+  border: 1.5px solid var(--ga-ink);
   font-size: 18px;
   font-weight: 750;
-  line-height: 1.1;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ga-button.tile .bearing.narrow { color: var(--ga-danger); border-color: var(--ga-danger); }
+.ga-button.tile i { font-style: normal; }
+.ga-button.tile.guide-target .steps { background: var(--ga-ink); color: var(--ga-surface); }
+.ga-button.tile.capture span {
+  top: calc(100% + 1px);
+  bottom: auto;
+  background: var(--ga-danger);
+  color: var(--ga-on-accent);
+  border-color: var(--ga-ink);
 }
 .ga-button.tile:hover { outline: 2px solid var(--ga-ink); outline-offset: -5px; }
 .ga-button.tile:focus-visible { outline: 3px solid var(--ga-ink); outline-offset: 1px; box-shadow: 0 0 0 2px var(--ga-surface); }
@@ -106,15 +113,15 @@
 .ga-button.pass { translate: -100% -50%; min-height: 44px; width: max-content; }
 #news { width: max-content; max-width: min(64vw, 420px); padding: 3px 7px; font-weight: 700; }
 #end {
-  width: min(350px, calc(100% - 36px));
-  padding: 14px;
+  width: min(340px, calc(100% - 36px));
+  padding: 12px;
 }
-#end h2 { font-size: clamp(28px, 3vw, 39px); margin-bottom: 7px; }
-#end [data-ga-cause] { line-height: 1.2; margin-bottom: 7px; }
-#end .recap { font-weight: 750; margin: 0 0 10px; line-height: 1.2; }
+#end h2 { font-size: clamp(28px, 3vw, 39px); margin-bottom: 6px; }
+#end [data-ga-cause] { line-height: 1.2; margin-bottom: 4px; }
+#end .recap { font-weight: 750; margin: 0 0 8px; line-height: 1.2; }
 #end #tally { display: none; }
-#end #site-results { display: block; width: 100%; height: 72px; margin: 0 0 9px; }
-#end #restart { width: 100%; }
+#end #site-results { display: block; width: 100%; height: 112px; margin: 0 0 8px; }
+#end :is(#restart, #end-reset) { width: 100%; margin-top: 6px; }
 #menu { padding: clamp(16px, 2.5vw, 32px); }
 #menu :is(#resume, #reset) { margin: 3px; }
 [data-pack="cozy-pixel"] #mast { color: var(--ga-surface); }
@@ -122,7 +129,6 @@
 [data-pack="cozy-pixel"] .goal { color: var(--ga-surface); background: var(--ga-ink); padding-inline: 7px; }
 [data-pack="cozy-pixel"] .ga-tutorial__controls { right: calc(var(--safe) + 3px); }
 html[data-pack="monochrome-dither"] { background-color: var(--ga-surface); }
-[data-pack="monochrome-dither"] .annotation.legend-2::before { background: var(--ga-ink); }
 @media (min-width: 680px) and (max-width: 1040px) {
   .annotation.site-slip { translate: 0 -50%; }
   .annotation.legend { font-size: 16px; }
@@ -135,15 +141,45 @@ html[data-pack="monochrome-dither"] { background-color: var(--ga-surface); }
   #settings .setting { padding: 6px 12px; }
   .goal { margin-top: 6px; font-size: 17px; }
   #stats { margin-top: 5px; font-size: 16px; }
-  .annotation.site-slip { translate: 0 -50%; font-size: 15px; }
+  .annotation.site-slip { translate: 0 -50%; font-size: 16px; }
   .annotation.dispatch { translate: 0 -50%; padding: 5px 8px; max-width: 195px; font-size: 16px; }
   .annotation.legend, .annotation.field-note { font-size: 16px; }
-  .annotation.field-note { max-width: calc(100vw - 38px); }
   .ga-button.pass { font-size: 16px; }
+  .ga-button.tile :is(span, .bearing) { font-size: 16px; padding: 0 3px; }
   .ga-tutorial__toggle { min-height: 40px; font-size: 16px; }
   .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: 17px; max-inline-size: 205px; }
   #news { bottom: auto; left: 15px; max-width: calc(100% - 32px); font-size: 16px; }
 }
 @media (max-height: 780px) and (max-width: 679px) {
   .annotation.field-note { display: none; }
+}
+/* Short landscape screens: the board sits right, header and notebook share the left column. */
+@media (min-width: 680px) and (max-height: 559px) {
+  :root { --safe: 18px; }
+  #mast { inset: 10px auto auto 18px; width: min(390px, 46vw); }
+  #settings { position: static; margin-bottom: 6px; }
+  #mast h1 { font-size: 30px; max-width: 100%; }
+  .goal { margin-top: 2px; font-size: 16px; }
+  #stats { margin-top: 4px; font-size: 16px; }
+  .ga-tutorial__controls { inset: 10px auto auto 262px; }
+  .ga-tutorial__toggle { min-height: 44px; font-size: 16px; }
+  .annotation.site-slip, .annotation.dispatch { translate: 0 -50%; font-size: 16px; }
+  .annotation.legend, .annotation.field-note { font-size: 16px; }
+  .ga-button.pass { font-size: 16px; }
+  .ga-button.tile :is(span, .bearing) { font-size: 16px; padding: 0 3px; }
+  #news { left: 18px; bottom: auto; font-size: 16px; }
+  #end {
+    width: min(600px, calc(100% - 24px));
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr;
+    column-gap: 14px; align-items: start;
+  }
+  #end > h2 { grid-area: 1 / 1; }
+  #end > [data-ga-cause] { grid-area: 2 / 1; }
+  #end > .recap { grid-area: 3 / 1; }
+  #end > #site-results { grid-area: 4 / 1; height: 104px; margin: 0; }
+  #end > .history-label { grid-area: 1 / 2; align-self: end; }
+  #end > #run-history { grid-area: 2 / 2 / 4 / 3; margin: 0; }
+  #end > #run-history li:nth-child(n + 4) { display: none; }
+  #end > #restart { grid-area: 4 / 2; align-self: start; }
+  #end > #end-reset { grid-area: 4 / 2; align-self: end; }
 }

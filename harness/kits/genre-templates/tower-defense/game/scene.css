@@ -29,13 +29,18 @@ body { background: var(--ga-sky); color: var(--td-text); }
 .target.tile {
   display: grid;
   place-items: center;
-  width: 43px;
-  min-inline-size: 43px;
-  min-height: 42px;
-  padding: 0;
+  align-content: center;
+  min-inline-size: 48px;
+  min-height: 48px;
+  padding: 0 var(--ga-space-sm);
+  border-radius: var(--ga-radius-edge);
   font-size: var(--ga-type-readable);
+  line-height: 1.05;
   white-space: nowrap;
 }
+.target.tile .action-sub, .target.lever .action-sub { font-size: var(--ga-type-readable); font-weight: var(--ga-weight); }
+.target.tile.kind-0 { border-color: var(--ga-success); }
+.target.tile.kind-1 { border-color: var(--ga-accent); }
 .target.tile::after { content: none; }
 .target:focus-visible { z-index: 2; }
 .site-tag {
@@ -81,7 +86,7 @@ body { background: var(--ga-sky); color: var(--td-text); }
   padding-top: var(--ga-space-xs);
 }
 .machine-guide-row { display: flex; align-items: center; gap: var(--ga-space-sm); font-size: var(--ga-type-readable); white-space: nowrap; }
-[data-playback="running"] :is(.score, #news, [data-wave-tally]) { visibility: hidden; }
+[data-playback="running"] :is(#news, [data-wave-tally]) { visibility: hidden; }
 [data-playback="running"] .lever-next { opacity: .78; }
 #end h2 { font-size: var(--ga-type-fluid-title); }
 #end .recap { font-size: var(--ga-type-readable); }
@@ -93,7 +98,7 @@ body { background: var(--ga-sky); color: var(--td-text); }
 [data-pack="cozy-pixel"] .chip.kind-0 { border-left-color: var(--ga-surface); }
 [data-pack="bold-comic"] #mast h1 { text-transform: uppercase; }
 [data-pack="bold-comic"] .site-tag { border: var(--ga-border) solid var(--ga-ink); }
-.target.bypass { min-height: 38px; font-size: var(--ga-type-readable); }
+.target.bypass { min-height: 44px; font-size: var(--ga-type-readable); }
 
 @media (max-width: 679px) {
   :root { --tutorial-top: clamp(183px, 24.6vh, 208px); }
@@ -101,7 +106,8 @@ body { background: var(--ga-sky); color: var(--td-text); }
   #mast { top: 54px; }
   #settings { top: -47px; }
   #mast .subtitle, #mast .goal, #settings .setting, .site-tag, #stats .measure,
-  .machine-guide-row, .ledger-summary { font-size: var(--ga-type-body); }
+  .machine-guide-row, .ledger-summary, .target.tile, .target.tile .action-sub, .target.lever .action-sub { font-size: var(--ga-type-body); }
+  .target.tile { padding-inline: var(--ga-space-xs); }
   #news { bottom: max(var(--ga-space-xs), env(safe-area-inset-bottom)); }
   .ledger { margin-top: -65px; }
   .arrival-strip { margin-block: var(--ga-space-xs); }
@@ -119,3 +125,20 @@ body { background: var(--ga-sky); color: var(--td-text); }
 #end [data-ga-cause] { max-width: 320px; }
 
 .past-tutorial .ga-tutorial { visibility: hidden; }
+.annotation.speech.crew-speech { width: fit-content; max-width: min(180px, 48vw); }
+
+/* A short landscape screen stacks the mast and the ledger in the right column beside a full-height yard. */
+@media (max-height: 549px) and (min-width: 680px) {
+  :root { --td-column: clamp(220px, 21.1vw, 290px); }
+  #mast { inset: 16px 24px auto auto; width: var(--td-column); max-width: none; }
+  #settings { position: static; flex-wrap: wrap; justify-content: flex-end; margin-bottom: var(--ga-space-xs); }
+  #settings .setting { min-height: 44px; font-size: var(--ga-type-body); }
+  #mast h1 { font-size: var(--ga-type-label); }
+  #mast .subtitle, #mast .goal, #stats .measure { font-size: var(--ga-type-body); }
+  #mast .subtitle { margin-top: var(--ga-space-xs); }
+  .ledger { padding-block: var(--ga-space-xs); }
+  .arrival-strip { margin-block: var(--ga-space-xs); }
+  .machine-guide-row { font-size: var(--ga-type-body); }
+  #news { left: 40px; top: 24px; bottom: auto; font-size: var(--ga-type-body); }
+  .ga-tutorial__controls { inset: 24px calc(56px + var(--td-column)) auto auto; }
+}

@@ -13,38 +13,48 @@ let preview = null;
 let cache;
 let posed;
 let slip;
+let keep = [];
 window.__GA_ART_STAGE__ = () => posed?.stage;
 window.__GA_LIFE__ = () => posed?.life;
+// Board squares the tutorial cue must leave visible: the screen, its landing square and the move squares.
+window.__GA_KEEP_CLEAR__ = () => keep;
+// A turn is a survey site: each rover has one step in it, then the team takes the fix (K3).
+document.documentElement.dataset.gaTurn = 'round';
 
+// Three layouts: wide (board centred, notebook right), phone portrait (notebook below) and short
+// landscape (board right, header and notebook in the left column). Touch squares stay at least
+// 52 px so each 44 px move target keeps an 8 px gap to its neighbour.
 function field({ w, h, phone }) {
-  const tile = Math.max(19, Math.floor(Math.min(phone ? (w - 30) / width : (w - 320) / width, h * .59 / height, 88)));
+  const short = !phone && h < 560;
+  const tile = Math.max(19, Math.floor(short ? Math.min(w * .46 / width, (h - 24) / height, 88)
+    : Math.min(phone ? (w - 20) / width : (w - 320) / width, h * .59 / height, 88)));
   const boardW = tile * width, boardH = tile * height;
-  const x = Math.round((w - boardW) / 2);
-  const y = Math.round(phone ? Math.min(Math.max(198, h * .279), h - boardH - 112) : (h - boardH) * .62);
+  const x = short ? Math.round(w - boardW - Math.max(16, (w - boardW) * .06)) : Math.round((w - boardW) / 2);
+  const y = Math.round(short ? (h - boardH) / 2 : phone ? Math.min(Math.max(198, h * .279), h - boardH - 112) : (h - boardH) * .62);
   const point = (cell) => [x + (column(cell) + .5) * tile, y + (row(cell) + .5) * tile];
-  return { x, y, tile, point, boardW, boardH, w, h, phone, right: x + boardW, bottom: y + boardH };
+  return { x, y, tile, point, boardW, boardH, w, h, phone, short, right: x + boardW, bottom: y + boardH };
 }
+// Short layout rows in the left column, below the header.
+const SHORT = { left: 18, slip: 172, dispatch: 202, news: 220, card: 256 };
 
 export function view({ S, layout, status, t, button, label, legal, tutorial }) {
   preview = null;
   const f = field(layout);
-  document.querySelector('#news').style.top = f.phone ? (f.bottom + 100) + 'px' : '';
-  const edge = t('subtitle');
-  label(edge, { x: f.phone ? f.x + 2 : f.x - 25, y: f.phone ? f.y - 24 : f.y + 23 },
-    { style: 'site-slip', attrs: { 'data-ga-copy': 'subtitle' } });
-
+  document.querySelector('#news').style.top = f.phone ? (f.bottom + 100) + 'px' : f.short ? SHORT.news + 'px' : '';
   if (status !== 'playing') {
     const tally = [t('siteResults'), t('finishedCount', S), t('failedCount', S)].join(' · ');
     document.querySelector('#site-results').setAttribute('aria-label', tally);
     return;
   }
+  label(t('subtitle'), f.short ? { x: SHORT.left, y: SHORT.slip } : { x: f.phone ? f.x + 2 : f.x - 25, y: f.phone ? f.y - 24 : f.y + 23 },
+    { style: 'site-slip', attrs: { 'data-ga-copy': 'subtitle' } });
   const unit = ['A', 'B'][S.part];
   const center = f.x + f.boardW / 2;
   const commandY = f.phone ? f.bottom + 44 : f.bottom + 48;
   const occluded = S.team.some((cell) => firstObstruction(S.board, cell, S.clearance).cell >= 0);
   const angular = spread(S.team, S.board.marker) >= S.minimum;
   const hint = S.part < 2 ? t('drive', { unit }) : t(occluded ? 'blockedPair' : angular ? 'readyPair' : 'nearPair');
-  label(hint, { x: f.phone ? f.x : center, y: commandY }, { style: 'dispatch' });
+  label(hint, f.short ? { x: SHORT.left, y: SHORT.dispatch } : { x: f.phone ? f.x : center, y: commandY }, { style: 'dispatch' });
   if (S.part < 2) {
     const choices = destinations(S.board, S.team, S.part);
     for (const [id, cell] of Object.entries(choices)) {
@@ -53,28 +63,103 @@ export function view({ S, layout, status, t, button, label, legal, tutorial }) {
       const isHold = id === 'wait';
       const description = isHold ? t('stay', { unit }) : t('land', { unit, direction: t(id) });
       const prompted = tutorial && ((S.turn === 0 && id === 'east') || (S.turn === 1 && id === 'south'));
-      const target = button(id, prompted ? t('moveHere') : '', { x, y, w: f.tile - 3 },
+      // Each landing square names the rover that would stop there with its steps left this site
+      // (one per site), and previews the bearing angle the pair would have, flagged when it is
+      // under this site's minimum.
+      const target = button(id, isHold ? '' : t('stepLeft', { unit }), { x, y, w: f.tile - 8 },
         { style: prompted ? 'tile guide-target' : 'tile', hot: prompted, label: description });
+      if (!isHold) {
+        const steps = target.querySelector('span');
+        steps.className = 'steps';
+        steps.dataset.gaLimit = '1/1';
+        const pair = S.team.slice();
+        pair[S.part] = cell;
+        const angle = spread(pair, S.board.marker);
+        const bearing = document.createElement('b');
+        bearing.dataset.gaPreview = '';
+        bearing.className = angle < S.minimum ? 'bearing narrow' : 'bearing';
+        // Whole degrees, rounded down, so a shown value at the minimum always passes.
+        bearing.textContent = Math.floor(angle) + '°';
+        target.append(bearing);
+      }
       target.onpointerenter = target.onfocus = () => { preview = cell; };
       target.onpointerleave = target.onblur = () => { if (preview === cell) preview = null; };
     }
   } else {
     const [x, y] = f.point(S.board.marker);
-    button('record', '', { x, y, w: f.tile - 3 }, { hot: true, label: t('record') + ' · ' + t('marker'), style: 'tile capture' });
-    button('wait', t('pass'), { x: f.right, y: commandY }, { object: false, style: 'pass' });
+    const fix = button('record', t('fixChip'), { x, y, w: f.tile - 8 }, { hot: true, label: t('record') + ' · ' + t('marker'), style: 'tile capture' });
+    // The fix tag previews what the attempt adds to the fixes meter, the same verdict as the dispatch line.
+    const gain = Number(!occluded && angular);
+    const tally = document.createElement('b');
+    tally.dataset.gaPreview = '';
+    const delta = document.createElement('i');
+    delta.dataset.gaDelta = 'good';
+    delta.dataset.gaValue = String(gain);
+    delta.textContent = '+' + gain;
+    tally.append(delta);
+    fix.querySelector('span').append(' ', tally);
+    button('wait', t('pass'), f.short ? { x: f.x - 22, y: SHORT.dispatch } : { x: f.right, y: commandY }, { object: false, style: 'pass' });
   }
 
+  const book = notebook(f);
   const legend = ['terrainLow', 'terrainHigh', 'terrainPad', 'terrainSweep'];
   for (const [i, key] of legend.entries()) {
-    const x = f.phone ? f.x + 23 + (i % 2) * f.boardW / 2 : f.right + 54;
-    const y = f.phone ? f.bottom + 154 + Math.floor(i / 2) * 26 : f.y + 76 + i * 35;
-    label(t(key), { x, y }, { style: 'legend legend-' + i });
+    const { x, y, size } = book.items[i];
+    label(t(key), { x: x + size / 2 + 8, y }, { style: 'legend' });
   }
-  const note = label('', { x: f.phone ? f.x : f.right + 35, y: f.phone ? f.bottom + 225 : f.y + 265 },
-    { style: 'field-note' });
+  const note = label('', book.note, { style: 'field-note' });
   const advice = document.createElement('span');
-  advice.textContent = t('rule');
+  advice.textContent = t('rule', { min: S.minimum });
   note.append(advice);
+}
+
+// The survey notebook beside the board: a key drawn from the real terrain tiles, then the crew's rule.
+function notebook(f) {
+  if (f.phone || f.short) {
+    const card = f.short ? { x: SHORT.left, y: SHORT.card, w: f.x - SHORT.left - 24, h: 116 }
+      : { x: f.x, y: f.bottom + 128, w: f.boardW, h: 116 };
+    const items = [0, 1, 2, 3].map((i) => ({ x: card.x + 22 + (i % 2) * card.w / 2,
+      y: card.y + 22 + Math.floor(i / 2) * 30, size: 22 }));
+    return { card, items, note: { x: card.x + 10, y: card.y + 90 } };
+  }
+  const card = { x: f.right + 34, y: f.y + 34, w: Math.max(150, Math.min(f.w - f.right - 34 - 30, 290)), h: 258 };
+  const items = [0, 1, 2, 3].map((i) => ({ x: card.x + 34, y: card.y + 52 + i * 40, size: 30 }));
+  return { card, items, note: { x: card.x + 14, y: card.y + 222 } };
+}
+
+function drawNotebook(c, f, p, time) {
+  const { card, items } = notebook(f);
+  const { x, y, w, h } = card;
+  const round = p.pixel || p.mono ? 0 : 6;
+  rect(c, x + 5, y + 7, w, h, p.dark, round);
+  rect(c, x, y, w, h, p.paper, round);
+  c.strokeStyle = p.dark;
+  c.lineWidth = 1.5;
+  c.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
+  const compact = f.phone || f.short;
+  for (let ly = y + 30; ly < y + h - 8; ly += compact ? 15 : 20) line(c, [[x + 8, ly], [x + w - 8, ly]], p.mono ? p.paper : p.sky, 1);
+  line(c, [[x + (compact ? 6 : 18), y + 6], [x + (compact ? 6 : 18), y + h - 6]], p.threat, 1);
+  for (let i = 0; i < Math.floor(w / 28); i++) {
+    const rx = x + 16 + i * 28;
+    oval(c, rx, y, 4, 4, p.dark);
+    oval(c, rx, y, 2, 2, p.paper);
+  }
+  const terrains = [2, 3, 1];
+  for (const [i, { x: ix, y: iy, size }] of items.entries()) {
+    if (i < 3) {
+      rect(c, ix - size / 2 - 1, iy - size / 2 - 1, size + 2, size + 2, p.dark, 2);
+      drawTerrain(c, ix, iy, size, terrains[i], p, 1);
+    } else {
+      c.save();
+      c.strokeStyle = p.threat;
+      c.lineWidth = 2;
+      c.setLineDash([4, 3]);
+      c.lineDashOffset = -time * 6;
+      c.strokeRect(ix - size / 2, iy - size / 2, size, size);
+      c.restore();
+      for (let j = -1; j <= 1; j++) line(c, [[ix + j*6 - 3, iy + 5], [ix + j*6 + 3, iy - 5]], p.threat, 1.6);
+    }
+  }
 }
 
 function colors(p) {
@@ -134,7 +219,7 @@ function quarry(c, f, p) {
       poly(c, [[x-k*.28,base],[x,base-k*.56],[x+k*.28,base]], layer === 1 ? p.accent : p.dark);
     }
   }
-  if (!f.phone) {
+  if (!f.phone && !f.short) {
     const x = f.x * .49, y = f.bottom - 177, k = 47;
     ring(c, x, y, k, p.ground, 1);
     ring(c, x, y, k + 12, p.mid, 1);
@@ -204,11 +289,12 @@ function archive(c, f, p) {
 
 function ambient(c, f, p, time) {
   const { w, h, x, right, y, bottom } = f;
-  const lights = f.phone
+  // The short layout's left column is all header and notebook: no room for flags there.
+  const lights = f.short ? [] : f.phone
     ? [[36,y-15],[w-47,y-26],[w-25,bottom+61],[w-34,bottom+103],[w-38,h-31],[22,h-22]]
-    : [[x*.43,y+22],[x*.29,y+116],[x*.56,bottom-82],[right+(w-right)*.48,y+23],
+    : [[x*.43,y+22],[x*.29,y+116],[x*.56,bottom-82],[right+(w-right)*.3,y-14],
        [right+(w-right)*.54,bottom-70],[w*.30,h-36],[w*.70,h-30]];
-  const scale = f.phone ? .86 : 1.53;
+  const scale = f.phone || f.short ? .86 : 1.53;
   for (const [i, [px, py]] of lights.entries()) {
     const phase = time * (3.7 + i*.23) + i*2.2;
     const shift = Math.sin(phase) * 16 * scale;
@@ -360,14 +446,39 @@ function drawScreen(c, f, S, p, time, age, status) {
   line(c, [[x-25*k,y+26*k],[x+25*k,y+26*k]], p.dark, 3*k);
 }
 
-function drawRover(c, x, y, k, p, unit, active, time) {
+// mood: idle, walk (driving), react (holding), celebrate (fix logged) or fail (site lost); u runs 0 → 1.
+function drawRover(c, x, y, k, p, unit, active, time, mood = 'idle', u = 1, spent = null) {
   c.save();
   c.translate(x, y);
   c.scale(k, k);
   const ink = p.ink, paper = p.paper, body = p.mono ? paper : unit ? p.mid : p.accent;
-  if (active) {
+  const live = 1 - u;
+  if (mood === 'celebrate') {
+    const hop = Math.abs(Math.sin(u * Math.PI * 2)) * 9 * live;
+    c.translate(0, -hop);
+    ring(c, 0, hop, 33 + 10 * u, p.trace, 3);
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + (i - 1) * .7;
+      line(c, [[Math.cos(a) * 26, Math.sin(a) * 26], [Math.cos(a) * (36 + 6 * u), Math.sin(a) * (36 + 6 * u)]], p.trace, 3);
+    }
+  } else if (mood === 'fail') {
+    c.translate(Math.sin(u * 40) * 4 * live, 0);
+    ring(c, 0, 0, 32, p.threat, 3);
+    line(c, [[20, -30], [32, -18]], p.threat, 3);
+    line(c, [[20, -18], [32, -30]], p.threat, 3);
+  } else if (mood === 'react') {
+    ring(c, 0, 0, 24 + 14 * u, p.mono ? ink : p.trace, 2);
+  } else if (mood === 'walk') {
+    c.translate(0, Math.sin(u * Math.PI * 6) * 1.5 * live);
+  }
+  if (active && mood === 'idle') {
     ring(c, 0, 0, 29, p.mono ? p.ink : p.trace, 2.7);
     if (p.mono) ring(c, 0, 0, 32, p.ink, 1);
+  }
+  // Step pip: filled while the rover still has its one step this site, hollow once it is spent.
+  if (spent !== null) {
+    oval(c, 21, 18, 6.5, 6.5, p.ink);
+    oval(c, 21, 18, 4.5, 4.5, spent ? p.paper : p.mono ? p.ink : p.trace);
   }
   const round = p.pixel || p.mono ? 0 : 5;
   for (const sx of [-20, 13]) {
@@ -379,8 +490,8 @@ function drawRover(c, x, y, k, p, unit, active, time) {
   if (p.pixel) rect(c, -8, -14, 16, 10, paper);
   else oval(c, 0, -10, 8, 6, paper);
   rect(c, -6, -12, 12, 5, ink, round);
-  const diode = Math.sin(time*8 + unit*2) > 0;
-  rect(c, -4, -11, 3, 3, diode ? paper : body);
+  const diode = mood === 'fail' ? false : Math.sin(time*8 + unit*2) > 0;
+  rect(c, -4, -11, 3, 3, mood === 'fail' ? p.threat : diode ? paper : body);
   rect(c, 1, -11, 3, 3, p.mono ? paper : p.ground);
   if (unit === 0) {
     line(c, [[-5,11],[0,0],[5,11]], ink, 2);
@@ -444,7 +555,7 @@ function progressStrip(c, f, S, config, p) {
   const size = f.phone ? 16 : 21;
   const length = config.rounds * (size + 5) - 5;
   const x = f.phone ? f.x : f.x - length - 24;
-  const y = f.phone ? f.bottom + 75 : f.y + 56;
+  const y = f.phone ? f.bottom + 75 : f.short ? SHORT.slip - size / 2 : f.y + 56;
   for (let i = 0; i < config.rounds; i++) {
     const lx = x + i * (size + 5);
     const marked = i < S.results.length;
@@ -461,7 +572,8 @@ function progressStrip(c, f, S, config, p) {
   }
 }
 
-function drawResultStrip(S, p, dpr) {
+// The result card's survey log: a stamp for the shift, then one square per site in the order played.
+function drawResultStrip(S, p, dpr, won) {
   const canvas = document.querySelector('#site-results');
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (slip?.results === S.results && slip.width === width && slip.height === height && slip.dpr === dpr) return;
@@ -470,27 +582,48 @@ function drawResultStrip(S, p, dpr) {
   canvas.height = Math.round(height*dpr);
   const c = canvas.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = p.paper;
-  c.fillRect(0, 0, width, height);
+  const radius = p.pixel || p.mono ? 0 : 6;
   const stroke = p.mono ? p.ink : p.ground;
+  rect(c, 0, 0, width, height, p.paper, radius);
   c.strokeStyle = stroke;
   c.lineWidth = 1;
-  c.strokeRect(.5,.5,width-1,height-1);
-  const size = 25;
-  const gap = width / S.results.length;
-  for (const [i, won] of S.results.entries()) {
-    const x = (i+.5)*gap, y = height*.43;
-    const ink = won ? p.trace : p.threat;
-    const radius = p.pixel || p.mono ? 0 : 4;
-    rect(c, x-size/2, y-size/2, size, size, won ? ink : p.paper, radius);
-    if (!won) c.strokeRect(x-size/2, y-size/2, size, size);
-    if (won) line(c, [[x-6,y],[x-2,y+5],[x+7,y-5]], p.paper, 2.5);
-    else {
-      line(c, [[x-5,y-5],[x+5,y+5]], ink, 2);
-      line(c, [[x-5,y+5],[x+5,y-5]], ink, 2);
-    }
-    line(c, [[x,height*.71],[x,height*.83]], stroke, 1);
-    if (i < S.results.length-1) line(c, [[x+gap/2,10],[x+gap/2,height-10]], stroke, .7);
+  c.strokeRect(.5, .5, width-1, height-1);
+  for (let y = 14; y < height; y += 14) line(c, [[8, y], [width-8, y]], p.mono ? p.paper : p.sky, 1);
+
+  const cx = Math.min(58, height * .5), cy = height / 2, r = Math.min(40, height * .36);
+  const tone = won ? p.trace : p.threat;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(-.12);
+  ring(c, 0, 0, r, tone, 3);
+  ring(c, 0, 0, r - 6, tone, 1.5);
+  if (won) {
+    oval(c, 0, 0, r - 11, r - 11, tone);
+    line(c, [[-r*.36, 0], [-r*.08, r*.28], [r*.4, -r*.3]], p.paper, 5);
+  } else {
+    line(c, [[-r*.34, -r*.34], [r*.34, r*.34]], tone, 5);
+    line(c, [[-r*.34, r*.34], [r*.34, -r*.34]], tone, 5);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    line(c, [[Math.cos(a)*(r+3), Math.sin(a)*(r+3)], [Math.cos(a)*(r+7), Math.sin(a)*(r+7)]], tone, 1.5);
+  }
+  c.restore();
+
+  const left = cx + r + 22, columns = Math.ceil(S.results.length / 2);
+  const gap = (width - left - 10) / columns, size = Math.min(30, gap - 8);
+  for (const [i, good] of S.results.entries()) {
+    const x = left + (i % columns + .5) * gap, y = height * (i < columns ? .3 : .7);
+    const ink = good ? p.trace : p.threat;
+    rect(c, x-size/2+2, y-size/2+3, size, size, p.ink, radius / 2);
+    rect(c, x-size/2, y-size/2, size, size, good ? ink : p.paper, radius / 2);
+    if (!good) {
+      c.strokeStyle = ink;
+      c.lineWidth = 2;
+      c.strokeRect(x-size/2+1, y-size/2+1, size-2, size-2);
+      line(c, [[x-6,y-6],[x+6,y+6]], ink, 2.5);
+      line(c, [[x-6,y+6],[x+6,y-6]], ink, 2.5);
+    } else line(c, [[x-7,y],[x-2,y+6],[x+8,y-6]], p.paper, 3);
   }
 }
 
@@ -522,6 +655,7 @@ export function paint(c, { S, config, p: palette, layout, time, motion, status, 
   c.drawImage(image, 0, 0, f.w, f.h);
   ambient(c, f, p, time);
   progressStrip(c, f, S, config, p);
+  if (status === 'playing') drawNotebook(c, f, p, time);
   drawScreen(c, f, S, p, time, age, status);
   if (status === 'playing') {
     drawSightlines(c, f, S, p, motion, time);
@@ -531,27 +665,39 @@ export function paint(c, { S, config, p: palette, layout, time, motion, status, 
   const subjects = [], actors = [];
   const layer = c.canvas;
   const bounds = (x, y, width, height) => ({ x: x - width/2, y: y - height/2, width, height });
+  // The acting rover drives or holds; after a fix attempt both rovers cheer or slump.
+  const fresh = effect && S.turn > 0 && (!motion || age < 900);
+  const moodOf = (unit) => !fresh ? 'idle' : effect.newRound ? (effect.good ? 'celebrate' : 'fail')
+    : S.lastMark?.unit === unit ? (effect.id === 'wait' ? 'react' : 'walk') : 'idle';
+  const reaction = motion ? Math.min(1, Math.max(0, age / 900)) : 1;
   for (const [unit, cell] of S.team.entries()) {
     const [x, y] = f.point(cell);
     const from = moving && S.lastMark.unit === unit ? f.point(S.lastMark.from) : [x, y];
     const u = motion ? Math.min(1, Math.max(0, age/410)) : 1;
     const ease = u*u*(3-2*u);
     const rx = from[0]+(x-from[0])*ease, ry = from[1]+(y-from[1])*ease;
-    drawRover(c, rx, ry, k, p, unit, unit === S.part, time);
+    const mood = moodOf(unit);
+    drawRover(c, rx, ry, k, p, unit, unit === S.part && status === 'playing', time, mood, reaction,
+      status === 'playing' ? S.part > unit : null);
     const id = unit ? 'rover-b' : 'rover-a';
     const root = { x: rx, y: ry+18*k };
     const face = bounds(rx, ry-10*k, 15*k, 9*k);
     const height = 38*k;
     subjects.push({ id, kind: 'actor', layer, height, root, face, bounds: bounds(rx, ry, 42*k, height),
       contact: { point: root, surface: { x: rx, y: ry+18*k } } });
-    const acting = effect && !effect.newRound && S.lastMark?.unit === unit && (age < 820 || !motion);
     actors.push({ id, role: 'player', height, x: rx, y: face.y, depth: ry,
-      state: acting ? 'move' : 'idle', revision: S.turn, action: acting ? effect.id : null });
+      state: mood, revision: S.turn, action: mood === 'idle' ? null : effect.id });
   }
   const [mx, my] = f.point(S.board.marker);
   drawMarker(c, mx, my, k, p, time, status === 'playing' && S.part === 2);
   subjects.push({ id: 'marker', kind: 'target', layer, bounds: bounds(mx, my, 50*k, 50*k) });
   posed = { stage: { scene: 'site-' + S.round, subjects }, life: { actors, depthBasis: 'screen-y' } };
+  const square = (cell) => {
+    const [x, y] = f.point(cell);
+    return { left: x - f.tile / 2, top: y - f.tile / 2, right: x + f.tile / 2, bottom: y + f.tile / 2 };
+  };
+  keep = status !== 'playing' ? [] : [...S.board.sweep, ...(S.part < 2
+    ? Object.values(destinations(S.board, S.team, S.part)) : [])].map(square);
   actionEffect(c, f, S, p, effect, age, motion);
-  if (status !== 'playing') drawResultStrip(S, p, layout.dpr);
+  if (status !== 'playing') drawResultStrip(S, p, layout.dpr, status === 'won');
 }

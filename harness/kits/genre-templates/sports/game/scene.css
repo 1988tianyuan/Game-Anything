@@ -86,6 +86,27 @@ html[data-pack="flat-vector"] .team-rival .score-mark { background: var(--ga-dan
   font-size: var(--ga-type-readable);
   white-space: nowrap;
 }
+.target { transition: none; }
+.target .action-sub {
+  display: inline;
+  margin: 0;
+  padding-inline-start: var(--ga-space-xs);
+  border-inline-start: 1px solid currentColor;
+  font-size: inherit;
+}
+.target .delta::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 11px;
+  margin-inline-end: var(--ga-space-xs);
+  background: currentColor;
+  clip-path: polygon(68% 0,85% 0,72% 67%,100% 73%,100% 94%,11% 88%,11% 64%,50% 63%);
+}
+#stone-cost { display: inline-flex; align-items: center; gap: var(--ga-space-xs); color: var(--ga-danger); font-weight: var(--ga-weight); }
+#stone-cost[hidden] { display: none; }
+.stone-mark { width: 12px; height: 9px; border: 1px solid var(--ga-ink); border-radius: var(--ga-radius-icon); background: var(--ga-accent); }
+#news[data-anchored] { bottom: auto; translate: none; width: max-content; max-width: min(300px, 80vw); }
 .target.pass {
   font-size: var(--ga-type-readable);
   padding: var(--ga-space-xs) var(--ga-space-sm);
@@ -147,7 +168,8 @@ html[data-pack="flat-vector"] .team-rival .score-mark { background: var(--ga-dan
 #end button, #menu button { min-height: 46px; font-size: var(--ga-type-readable); }
 #menu button + button { margin-inline-start: 6px; }
 #end .seal { width: 38px; height: 38px; border-radius: var(--ga-radius-icon); }
-#end .seal::before {
+#end .seal::before { inset: 7px 13px 11px; }
+:is([data-status="lost"], [data-status="draw"]) #end .seal::before {
   inset: 15px 8px auto;
   border: 0;
   rotate: 0deg;
@@ -155,12 +177,11 @@ html[data-pack="flat-vector"] .team-rival .score-mark { background: var(--ga-dan
   background: var(--ga-on-accent);
 }
 [data-status="draw"] #end .seal { background: var(--ga-mid); }
+[data-status="won"] #end .seal { background: var(--ga-accent); }
 .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: var(--ga-type-readable); text-align: center; }
 .ga-tutorial__controls { inset: auto auto 24px var(--side); }
 .ga-tutorial__toggle { font-size: var(--ga-type-readable); }
-body:has([data-status="draw"]) .ga-tutorial,
-body:has([data-status="lost"]) .ga-tutorial,
-body:has([data-status="won"]) .ga-tutorial { visibility: hidden; }
+body:has(#stage:not([data-status="playing"])) .ga-tutorial > * { visibility: hidden; }
 
 html[data-pack="cozy-pixel"] :is(#mast h1,.venue,.goal) {
   width: fit-content;
@@ -206,8 +227,9 @@ html[data-pack="cozy-pixel"] #mast h1 { font-size: var(--ga-type-title); }
   #stage[data-mode="measure"] #news { bottom: 127px; }
   .ga-tutorial__controls { inset: 5px auto auto 12px; }
   .ga-tutorial__prompt, .ga-tutorial__confirmed { max-inline-size: min(78vw, 243px); }
-  .target { font-size: var(--ga-type-body); white-space: normal; }
-  #end { width: min(350px, 92%); left: 50%; top: 70%; }
+  .target { font-size: var(--ga-type-body); white-space: nowrap; padding-inline: var(--ga-space-xs); }
+  /* The result card hangs below the match board, so a long run history grows down the sheet. */
+  #end { width: min(350px, 92%); left: 50%; top: 268px; translate: -50% 0; }
 }
 @media (max-width: 359px) {
   #mast { left: 8px; right: 8px; }

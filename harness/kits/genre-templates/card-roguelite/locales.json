@@ -1,0 +1,16 @@
+{
+  "en": {
+    "quotaCard": "Cleared",
+    "deadline": " {good}/{target}",
+    "intent": "⚠ {name}",
+    "safeRoute": "Main path",
+    "riskyRoute": "Risky path +1 trophy"
+  },
+  "zh-CN": {
+    "quotaCard": "过关",
+    "deadline": " {good}/{target}",
+    "intent": "⚠ {name}",
+    "safeRoute": "大路",
+    "riskyRoute": "险路 +1 奖杯"
+  }
+}

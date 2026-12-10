@@ -6,16 +6,15 @@ import presentation from './presentation.js';
 
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
-  'stage', 'mast', 'room', 'title', 'goal', 'settings', 'locale', 'sound', 'pause', 'machine', 'scenario',
-  'act', 'ticker', 'trust-meter', 'trust-label', 'trust-value', 'warning-meter', 'warning-label',
-  'warning-value', 'packet', 'wire', 'signal-text', 'sheet', 'evidence', 'speaker', 'claims', 'clock',
-  'clock-fill', 'clock-text', 'controls', 'news', 'end', 'result-title', 'result-cause', 'result-trust',
-  'result-calls', 'result-record', 'restart', 'change-shift', 'menu', 'pause-title', 'change-label',
-  'shift-select', 'tier-label', 'tier-select', 'start-shift', 'resume', 'reset', 'end-reset',
+  'stage', 'title', 'subtitle', 'goal', 'locale', 'sound', 'pause', 'machine', 'scene-band', 'tools', 'slip',
+  'trust-meter', 'trust-label', 'trust-value', 'trust-count', 'trust-warning',
+  'warning-meter', 'warning-label', 'warning-value', 'warning-flag',
+  'sheet', 'speaker', 'stake-hold', 'lines', 'clock', 'clock-fill', 'clock-text', 'news',
+  'end', 'result-title', 'result-cause', 'result-calls', 'result-record', 'restart', 'change-shift',
+  'menu', 'pause-title', 'change-label', 'shift-select', 'tier-label', 'tier-select', 'start-shift', 'resume', 'reset', 'end-reset',
   'ready', 'ready-title', 'ready-goal', 'ready-rules', 'start',
 ].map((id) => [id, $(id)]));
 const mark = document.querySelector('.dispatch-mark');
-const callBar = document.querySelector('.call-bar');
 const desk = document.querySelector('.desk');
 const rules = window.GAME_RULES;
 const query = new URLSearchParams(location.search);
@@ -23,6 +22,17 @@ const seed = (Number(query.get('seed')) >>> 0) || 1;
 const fast = query.has('fast');
 const languages = ['en', 'zh-CN'];
 const localeTables = new Map();
+const HOLD_MS = 900;
+const MARK_MS = 1600;
+const icons = {
+  flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h2.4v20H4zM7.4 3.5h12.2l-3.3 4.6 3.3 4.6H7.4z"/></svg>',
+  handset: '<svg viewBox="0 0 64 56" aria-hidden="true"><path class="body" d="M6 34c0-14 11-26 26-26s26 12 26 26l-9 4-4-11c-8-3-18-3-26 0l-4 11z"/>' +
+    '<rect class="face" x="14" y="38" width="36" height="14" rx="3"/><path class="mark" d="M22 45h20"/></svg>',
+  stamp: '<svg viewBox="0 0 64 56" aria-hidden="true"><path class="body" d="M26 4h12v18c6 2 10 6 10 12H16c0-6 4-10 10-12z"/>' +
+    '<rect class="face" x="8" y="36" width="48" height="14" rx="2"/><path class="mark" d="M20 43l6 4 12-8"/></svg>',
+  hold: '<svg viewBox="0 0 64 56" aria-hidden="true"><rect class="body" x="10" y="8" width="44" height="40" rx="6"/>' +
+    '<rect class="face" x="22" y="18" width="7" height="20"/><rect class="face" x="35" y="18" width="7" height="20"/></svg>',
+};
 let lang = query.get('lang') === 'en' ? 'en' : 'zh-CN';
 let sound = false;
 let flow = 'ready';
@@ -34,81 +44,178 @@ let sceneTime = 0;
 let elapsed = 0;
 let changedAt = -Infinity;
 let lastCallCount = 0;
+let revision = 0;
 let currentRun = null;
 let viewState;
 let visible;
 let kernel;
-const drawing = makeScene(ui.machine, presentation.art.machine);
+const actor = () => ({ state: 'idle', prev: 'idle', at: -Infinity, revision: 0, action: null, hold: false });
+const cast = { caller: actor(), clerk: actor() };
+const drawing = makeScene(ui.machine, presentation.art.machine, { band: ui['scene-band'], slip: ui.slip });
 
 window.__GA_READY__ = false;
 const copy = () => localeTables.get(lang);
 const t = (key, params = {}) => (copy()?.[key] ?? key).replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match);
 const valueLabel = (value) => copy().values[value] ?? String(value);
 const numeral = (n) => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(n);
-const set = (id, text) => { ui[id].textContent = text; };
-function element(tag, text) {
+const set = (id, text) => { if (ui[id].textContent !== text) ui[id].textContent = text; };
+function element(tag, text, className) {
   const node = document.createElement(tag);
   node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const range = (lo, hi) => signed(lo) + '…' + signed(hi);
+function delta(key, lo, hi, label) {
+  const node = element('span', label + ' ' + (lo === hi ? signed(lo) : range(lo, hi)));
+  node.dataset.gaDelta = key;
+  node.dataset.gaValue = lo === hi ? String(lo) : lo + '..' + hi;
   return node;
 }
 
 function expectedLabel({ test, expected, tolerance }) {
-  if (test === 'within' && tolerance) return t('rangeWithin', { value: expected, tolerance });
+  if (test === 'within' && Number(tolerance)) return t('rangeWithin', { value: expected, tolerance });
   if (test === 'minimum') return t('rangeMin', { value: expected });
   if (test === 'maximum') return t('rangeMax', { value: expected });
   return valueLabel(expected);
 }
 
 function caption(claim) {
-  const label = copy().fields[claim.id];
-  return t('evidence', { field: label, expected: expectedLabel(claim), claim: valueLabel(claim.claim) });
+  return t('evidence', { field: copy().fields[claim.id], expected: expectedLabel(claim), claim: valueLabel(claim.claim) });
 }
 
-function recordRow(list, label, content, blank = false) {
-  const row = element('div', '');
-  row.className = 'record';
-  row.toggleAttribute('data-blank', blank);
-  row.append(element('dt', label), element('dd', content));
-  list.append(row);
+function shownPose(a) {
+  if (a.hold) return a.state;
+  return sceneTime - a.at < HOLD_MS ? a.state : 'idle';
+}
+function react(id, state, action, hold = false) {
+  const a = cast[id];
+  Object.assign(a, { prev: shownPose(a), state, at: sceneTime, revision, action, hold });
+}
+function calm() {
+  for (const a of Object.values(cast)) Object.assign(a, { state: 'idle', prev: 'idle', at: -Infinity, action: null, hold: false });
+  const S = kernel.S;
+  if (S.verdict) {
+    const pose = S.verdict === 'acquit' ? 'celebrate' : 'fail';
+    for (const a of Object.values(cast)) Object.assign(a, { state: pose, prev: pose, hold: true });
+  }
 }
 
-function button({ id, type, idle }, phase) {
-  const hearing = id === 'pass' && phase === 'ask';
-  const objection = type === 'objection';
-  const pickup = id === 'wait' && phase === 'ask' && viewState.tier !== 2 && !visible.claims.length;
-  const primary = pickup || (id === 'pass' && (!hearing || visible.claims.length > 0));
-  const label = objection ? copy().grounds[id] :
-    t(pickup ? 'pickUp' : hearing ? (visible.claims.length ? 'hearRest' : 'hear') : id);
-  const btn = element('button', '');
+// Every step moves the crew: the caller talks or reacts, the clerk listens, stamps or slumps.
+function castReaction(id, call) {
+  revision++;
+  const S = kernel.S;
+  if (S.verdict) {
+    const pose = S.verdict === 'acquit' ? 'celebrate' : 'fail';
+    react('clerk', pose, id, true);
+    react('caller', pose, id, true);
+  } else if (call?.kind === 'sustained') {
+    react('clerk', 'work', id);
+    react('caller', 'react', id);
+  } else if (call?.kind === 'passed') {
+    react('clerk', 'work', id);
+    react('caller', 'celebrate', id);
+  } else if (call) {
+    react('clerk', 'fail', id);
+    react('caller', 'react', id);
+  } else if (id === 'arm') {
+    react('clerk', 'work', id);
+    react('caller', 'react', id);
+  } else {
+    react('caller', 'work', id);
+    react('clerk', 'react', id);
+  }
+}
+
+function legalMap() {
+  return new Map(G.legalActions().filter((action) => !action.idle).map((action) => [action.id, action]));
+}
+
+function slipLine(id, check, claim, legal, index) {
+  const line = element('button', '', 'line');
+  line.type = 'button';
+  const field = element('span', copy().fields[id], 'field');
+  field.insertAdjacentHTML('afterbegin', icons.flag);
+  line.append(field);
+  line.append(element('b', expectedLabel(check), 'sheet'));
+  const heard = element('b', claim === undefined ? t('receive') : valueLabel(claim), 'heard');
+  heard.toggleAttribute('data-blank', claim === undefined);
+  line.append(heard);
+  if (legal) {
+    line.dataset.gaAction = id;
+    line.setAttribute('aria-keyshortcuts', String(index + 1));
+    line.setAttribute('aria-describedby', 'stake-hold');
+    line.onclick = () => act(id);
+  } else line.disabled = true;
+  return line;
+}
+
+function tool(id, kind, label, preview, keys, primary = false) {
+  const btn = element('button', '', 'tool ' + kind);
   btn.type = 'button';
-  btn.className = 'ga-button ' + (objection ? 'objection' : id === 'pass' ? 'primary' : 'utility');
   btn.dataset.gaAction = id;
-  btn.dataset.gaWorldObject = id;
-  if (primary || (idle && phase === 'ask' && visible.claims.length === 0)) btn.dataset.primary = '';
-  if (pickup || (hearing && primary)) btn.classList.add('listen');
-  const index = rules.actionIds.indexOf(id) - 3;
-  if (index >= 0) {
-    const symbol = element('span', presentation.art.symbols[index]);
-    symbol.setAttribute('aria-hidden', 'true');
-    btn.append(symbol);
-    btn.setAttribute('aria-keyshortcuts', String(index + 1));
-  } else btn.setAttribute('aria-keyshortcuts', { pass: 'Enter', wait: 'Space', arm: 'A' }[id]);
-  btn.append(element('span', label));
+  btn.setAttribute('aria-keyshortcuts', keys);
+  if (primary) btn.dataset.primary = '';
+  btn.insertAdjacentHTML('afterbegin', icons[kind]);
+  const tag = element('span', '', 'tag');
+  tag.append(element('span', label), preview);
+  btn.append(tag);
   btn.onclick = () => act(id);
   return btn;
 }
 
+// Warning change for this ruling: a wrong hold spends one (never the protected last one in the
+// opening act), and the ruling that closes an act refills the card for the next act.
+function warningStakes(S, hold) {
+  const closes = S.i === S.orders[S.a].length - 1 && S.a < S.orders.length - 1;
+  const after = (left) => closes && left > 0 ? rules.warningCard : left;
+  const outcomes = [after(S.patience), ...(hold ? [after(Math.max(S.a === 0 ? 1 : 0, S.patience - 1))] : [])];
+  return [Math.min(...outcomes) - S.patience, Math.max(...outcomes) - S.patience];
+}
+
+function limit(left, max) {
+  const node = element('small', left + '/' + max);
+  node.dataset.gaPreview = '';
+  node.dataset.gaLimit = left + '/' + max;
+  return node;
+}
+
 function animateClock() {
-  const possibleTime = visible.phase === 'armedWait' ? rules.armSeconds : rules.windowSeconds[viewState.tier];
-  const liveTime = timerActive() ? elapsed / 1000 : 0;
+  const S = viewState;
+  const possibleTime = visible.phase === 'armedWait' ? rules.armSeconds : rules.windowSeconds[S.tier];
+  const liveTime = timerActive() && visible.phase !== 'ask' ? elapsed / 1000 : 0;
   const remainder = Math.max(0, visible.secondsLeft - liveTime);
   const tenth = Math.ceil(remainder * 10) / 10;
   const text = visible.phase === 'ask' ? (visible.claims.length ? t('onAir') : t('ready')) : t('elapsed', { time: numeral(tenth) });
-  if (ui['clock-text'].textContent !== text) set('clock-text', text);
+  set('clock-text', text);
   ui.clock.toggleAttribute('data-low', remainder <= 1 && visible.phase !== 'ask');
-  ui['clock-fill'].style.transform = 'scaleX(' + remainder / possibleTime + ')';
+  ui['clock-fill'].style.transform = 'scaleX(' + (visible.phase === 'ask' ? 0 : remainder / possibleTime) + ')';
   ui.clock.setAttribute('aria-valuemax', possibleTime);
   ui.clock.setAttribute('aria-valuenow', tenth);
+}
+
+function meters(S, scenario, total) {
+  const target = scenario.thresholds.acquit;
+  const done = S.calls.length;
+  const remaining = total - done;
+  const gap = target - S.jury;
+  // Danger means the shift can still end short: behind the pace, or one call left without a safe margin.
+  const danger = !S.verdict && (remaining <= 1 ? S.jury - 6 < target : gap > 4 * (remaining - 1));
+  set('trust-label', t('trust'));
+  set('trust-value', S.jury + '/' + target);
+  set('trust-count', t('due', { done, total }));
+  Object.assign(ui['trust-meter'].dataset, { gaMin: 0, gaMax: Math.max(S.jury, target + total * 5),
+    gaDeadline: 'calls.length', gaDue: total, gaTarget: target, gaLevel: danger ? 'danger' : 'ok' });
+  ui['trust-warning'].hidden = !danger;
+  set('trust-warning', gap > 0 ? t('behind', { gap }) : t('lastCall'));
+  const warned = !S.verdict && S.patience <= 1;
+  set('warning-label', t('patience'));
+  set('warning-value', S.patience + '/' + rules.warningCard);
+  Object.assign(ui['warning-meter'].dataset, { gaMin: 0, gaMax: rules.warningCard, gaThreshold: 0, gaFail: 'below',
+    gaLevel: warned ? 'danger' : 'ok' });
+  ui['warning-flag'].hidden = !warned;
+  set('warning-flag', t('lastWarning'));
 }
 
 function render() {
@@ -121,78 +228,74 @@ function render() {
   const result = G.status();
   const finished = result !== 'playing';
   const lastCall = S.calls.at(-1);
-  document.documentElement.lang = lang;
+  const root = document.documentElement;
+  root.lang = lang;
   if (finished) flow = 'ended';
   else if (flow === 'ended') flow = 'playing';
-  document.documentElement.dataset.gaState = flow;
+  root.dataset.gaState = flow;
+  root.dataset.gaTurn = 'calls.length';
   document.title = t('title');
   ui.stage.dataset.status = result;
-  callBar.dataset.live = String(phase !== 'ask' || claims.length > 0);
-  for (const id of ['room', 'title', 'locale', 'pause', 'wire', 'sheet', 'speaker', 'restart', 'resume']) {
-    set(id, t(id === 'locale' ? 'language' : id));
-  }
-  set('goal', t('goal', { target: scenario.thresholds.acquit }));
-  set('ready-title', t('title'));
-  set('ready-goal', ui.goal.textContent);
-  set('ready-rules', t('rules'));
-  set('start', t('start'));
-  set('reset', t('reset'));
-  set('end-reset', t('reset'));
-  set('sound', t(sound ? 'mute' : 'sound'));
-  ui.sound.setAttribute('aria-pressed', sound);
+  set('title', t('title'));
+  set('subtitle', t('subtitle'));
+  ui.subtitle.hidden = S.calls.length > 0;
+  set('goal', t('aim', { target: scenario.thresholds.acquit }));
+  set('locale', t('language'));
   ui.locale.setAttribute('aria-label', t('languageHint'));
-  set('scenario', copy().scenarios[S.taskId]);
-  set('act', finished ? t('lastCall') : copy().acts[visible.act]);
-  set('signal-text', t(phase === 'armedWait' ? 'armed' : claims.length ? 'onAir' : 'ready'));
-  set('packet', t('packet', { current: Math.min(S.calls.length + 1, total), total }));
-  set('trust-label', t('trust'));
-  set('trust-value', S.jury + ' / ' + scenario.thresholds.acquit);
-  ui['trust-meter'].dataset.gaMin = 0;
-  ui['trust-meter'].dataset.gaThreshold = scenario.thresholds.acquit;
-  ui['trust-meter'].dataset.gaMax = Math.max(S.jury, scenario.thresholds.acquit + total * 5);
-  ui['trust-meter'].dataset.gaFail = 'below';
-  ui['trust-meter'].dataset.gaLevel = S.jury < scenario.thresholds.hung && S.a >= 2 ? 'danger' : 'ok';
-  set('warning-label', t('patience'));
-  set('warning-value', S.patience + ' / 5');
-  ui['warning-meter'].dataset.gaMin = 0;
-  ui['warning-meter'].dataset.gaThreshold = 1;
-  ui['warning-meter'].dataset.gaMax = 5;
-  ui['warning-meter'].dataset.gaFail = 'below';
-  ui['warning-meter'].dataset.gaLevel = S.patience <= 1 ? 'danger' : 'ok';
+  ui.sound.setAttribute('aria-label', t(sound ? 'mute' : 'sound'));
+  ui.sound.setAttribute('aria-pressed', sound);
+  ui.pause.setAttribute('aria-label', t('pause'));
+  set('ready-title', t('title'));
+  set('ready-goal', t('goal', { target: scenario.thresholds.acquit }));
+  set('ready-rules', t('rules'));
+  for (const id of ['start', 'reset', 'restart', 'resume']) set(id, t(id));
+  set('end-reset', t('reset'));
+  meters(S, scenario, total);
   ui.clock.setAttribute('aria-label', t('clock'));
 
   const focus = document.activeElement;
   const restoreFocus = focus?.matches(':focus-visible') && Boolean(focus?.dataset.gaAction);
-  ui.evidence.replaceChildren();
-  ui.claims.replaceChildren();
-  const seen = new Map(claims.map(({ id, value }) => [id, value]));
-  for (const check of checks) {
-    const label = copy().fields[check.id];
-    recordRow(ui.evidence, label, expectedLabel(check));
-    recordRow(ui.claims, label, seen.has(check.id) ? valueLabel(seen.get(check.id)) : t('receive'), !seen.has(check.id));
+  const legal = legalMap();
+  const heard = new Map(claims.map(({ id, value }) => [id, value]));
+  set('sheet', t('subject'));
+  set('speaker', t('speaker'));
+  const objections = checks.some(({ id }) => legal.has(id));
+  ui['stake-hold'].replaceChildren(...(objections ? [delta('jury', -5, 5, t('trust')), delta('patience', ...warningStakes(S, true), t('stakeWarn'))] : []));
+  ui['stake-hold'].hidden = !objections;
+  // Holds are legal only on the lines this call carries; keys 1–3 follow the slip from the top.
+  ui.lines.replaceChildren(...checks.map((check, index) => slipLine(check.id, check, heard.get(check.id), legal.has(check.id), index)));
+  const tools = [];
+  if (legal.has('wait')) {
+    const max = checks.length + 1;
+    const used = Math.round(S.elapsed / rules.waitSeconds);
+    const btn = tool('wait', 'handset', t(claims.length ? 'listen' : 'pickUp'), limit(max - used, max), 'Space', !claims.length);
+    btn.classList.toggle('live', !claims.length && flow === 'playing');
+    tools.push(btn);
   }
-  ui.controls.replaceChildren(...G.legalActions().map((action) => button(action, phase)));
-  ui.controls.inert = flow !== 'playing';
-  const slots = S.orders.flat();
-  ui.ticker.replaceChildren(...slots.map((_slot, index) => {
-    const cell = element('i', '');
-    const ruling = S.calls[index];
-    if (ruling) cell.dataset.call = ruling.delta > 0 ? 'ok' : 'error';
-    return cell;
-  }));
-  const hold = lastCall?.kind === 'sustained';
+  if (legal.has('arm')) tools.push(tool('arm', 'hold', t('arm'), limit(1, 1), 'A'));
+  if (legal.has('pass')) {
+    const preview = element('small', '');
+    preview.dataset.gaPreview = '';
+    preview.append(delta('jury', -6, 7, t('trust')));
+    const [refill] = warningStakes(S, false);
+    if (refill && phase === 'decide') preview.append(delta('patience', refill, refill, t('stakeWarn')));
+    tools.push(tool('pass', 'stamp', t('pass'), preview, 'Enter', true));
+  }
+  ui.tools.replaceChildren(...tools);
+  ui.tools.inert = ui.lines.inert = flow !== 'playing';
+  ui.slip.hidden = finished;
+
   const bad = lastCall?.delta < 0;
-  ui.machine.parentElement.dataset.tone = bad ? 'danger' : 'success';
-  mark.textContent = hold ? t('hold') : bad ? t(lastCall.kind) : '';
+  ui['scene-band'].dataset.tone = bad ? 'danger' : 'success';
   ui.news.replaceChildren();
+  // The call that closes an act also hands the clerk a fresh warning card for the next one.
+  ui['warning-meter'].toggleAttribute('data-refilled', Boolean(newAct()));
   if (lastCall) {
-    const amount = (lastCall.delta > 0 ? '+' : '−') + Math.abs(lastCall.delta);
-    ui.news.append(element('span', t(lastCall.perfect ? 'perfect' : lastCall.kind) + ' · ' + amount));
-    if (lastCall.evidence) ui.news.append(element('small', caption(lastCall.evidence)));
-  } else {
-    set('news', t(phase === 'armedWait' ? 'holdHelp' : phase === 'ask' ? 'openHelp' : 'called'));
+    ui.news.append(element('span', t(lastCall.perfect ? 'perfect' : lastCall.kind) + ' · ' + signed(lastCall.delta)));
+    if (bad && lastCall.evidence) ui.news.append(element('small', caption(lastCall.evidence)));
   }
   ui.news.dataset.tone = lastCall ? (bad ? 'danger' : 'success') : '';
+  updateMark();
   animateClock();
 
   ui.ready.hidden = flow !== 'ready';
@@ -200,12 +303,12 @@ function render() {
   ui.menu.hidden = flow !== 'paused' && !choosingShift;
   ui.end.hidden = !finished || choosingShift;
   desk.inert = flow === 'paused' || choosingShift;
-  const verdict = { acquit: ['sent', 'achieved'], hung: ['stalled', 'hung'],
-    guilty: ['lost', 'failed'], contempt: ['stopped', 'contempt'] }[S.verdict];
+  const verdict = { acquit: 'sent', hung: 'stalled', guilty: 'lost', contempt: 'stopped' }[S.verdict];
   if (verdict) {
-    set('result-title', t(verdict[0]));
-    set('result-cause', t(verdict[1]));
-    set('result-trust', t('resultTrust', { jury: S.jury, target: scenario.thresholds.acquit }));
+    set('result-title', t(verdict));
+    ui['result-cause'].dataset.gaCause = S.verdict === 'contempt' ? 'patience' : 'jury';
+    set('result-cause', t(S.verdict === 'contempt' ? 'causeWarnings' : S.verdict === 'acquit' ? 'causeWon' : 'causeShort',
+      { jury: S.jury, target: scenario.thresholds.acquit }));
     set('result-calls', t('resultCalls', S));
     set('result-record', t(S.record));
   }
@@ -215,30 +318,66 @@ function render() {
   set('tier-label', t('difficulty'));
   set('start-shift', t('beginShift'));
   ui.resume.hidden = finished;
-  if (restoreFocus) (ui.controls.querySelector('[data-primary]') || ui.controls.querySelector('button') || ui.restart).focus({ preventScroll: true });
+  if (restoreFocus) (ui.tools.querySelector('[data-primary]') || desk.querySelector('[data-ga-action]') || ui.restart).focus({ preventScroll: true });
   drawing.invalidate();
 }
 
-function onState(event) {
+function newAct() {
+  const S = viewState;
+  return !S.verdict && S.calls.length > 0 && S.i === 0 && S.a > 0;
+}
+
+// The wall sign stamps a hold or a mistake; the first call of a new act names the act instead.
+function updateMark() {
+  const S = viewState;
+  const last = S.calls.at(-1);
+  const recent = last && sceneTime - changedAt < MARK_MS;
+  const act = recent && newAct();
+  const text = !recent ? '' : act ? copy().acts[rules.config.scenarios.find(({ id }) => id === S.taskId).acts[S.a].id]
+    : last.kind === 'sustained' ? t('hold') : last.delta < 0 ? t(last.kind) : '';
+  if (mark.textContent !== text) mark.textContent = text;
+  mark.toggleAttribute('data-act', Boolean(act));
+}
+
+// Coach tips follow the shift's state, whichever input moved it, so a later call never shows the first tip.
+function advanceTutorial() {
+  if (!tutorial) return;
+  const S = kernel.S;
+  if (S.tier === 2 || S.calls.length >= 2 || (S.calls.length === 1 && S.calls[0].kind !== 'passed')) {
+    tutorial.skip();
+    document.body.classList.toggle('past-tutorial', S.calls.length >= 2);
+    return;
+  }
+  if (S.calls.length === 0 && S.shown >= 1) tutorial.actionApplied('wait');
+  if (S.calls.length === 1) tutorial.actionApplied('pass');
+}
+
+function onState(event, action) {
   elapsed = 0;
+  const S = kernel.S;
   if (event === 'reset' || event === 'restore') {
     changedAt = -Infinity;
-    lastCallCount = kernel.S.calls.length;
+    lastCallCount = S.calls.length;
     hasActed = false;
     mark.classList.remove('stamp');
+    calm();
     if (event === 'reset') {
       sceneTime = 0;
+      for (const a of Object.values(cast)) a.at = -Infinity;
+      document.body.classList.remove('past-tutorial');
       tutorial?.start();
     }
   } else if (flow === 'ready') {
     flow = 'playing';
   }
-  const changed = kernel.S.calls.length > lastCallCount;
+  const changed = S.calls.length > lastCallCount;
+  if (event === 'step') castReaction(action?.id ?? action, changed ? S.calls.at(-1) : null);
   if (changed) {
     changedAt = sceneTime;
-    lastCallCount = kernel.S.calls.length;
+    lastCallCount = S.calls.length;
   }
   render();
+  if (event === 'step') advanceTutorial();
   if (changed && mark.textContent) {
     mark.classList.remove('stamp');
     void mark.offsetWidth;
@@ -259,14 +398,9 @@ window.__GA__ = G;
 
 function act(id) {
   if (flow !== 'playing' || G.status() !== 'playing') return;
-  const phase = viewState.phase;
   const calls = viewState.calls.length;
-  if (!G.step(id)) return;
   hasActed = true;
-  if (viewState.tier !== 2 && calls === 0 && phase === 'ask') {
-    if (id === 'wait' && visible.claims.length === 1) tutorial?.actionApplied('wait');
-    if (id === 'pass' && !tutorial?.actionApplied('pass')) tutorial?.skip();
-  } else if (viewState.calls.length >= 2) tutorial?.skip();
+  if (!G.step(id)) return;
   if (sound && viewState.calls.length > calls) playCue(G.status() === 'won' ? 'won' : viewState.reward > 0 ? 'good' : 'miss');
   if (G.status() !== 'playing') ui.restart.focus({ preventScroll: true });
 }
@@ -298,7 +432,7 @@ function restart(ready = false) {
   } else G.reset(seed);
   if (viewState.tier === 2) tutorial?.skip();
   if (ready) ui.start.focus({ preventScroll: true });
-  else ui.controls.querySelector('[data-primary]')?.focus({ preventScroll: true });
+  else ui.tools.querySelector('[data-primary]')?.focus({ preventScroll: true });
 }
 
 function start() {
@@ -310,8 +444,9 @@ function start() {
 
 function timerActive() {
   if (fast || document.hidden || flow !== 'playing' || G.status() !== 'playing') return false;
-  if (viewState.tier === 2 && viewState.phase === 'ask') return true;
-  return hasActed && viewState.phase !== 'ask' && (viewState.calls.length > 0 || viewState.tier === 2);
+  const S = viewState;
+  if (S.phase === 'ask') return S.tier === 2 || (hasActed && S.shown > 0);
+  return hasActed && (S.calls.length > 0 || S.tier === 2);
 }
 
 function frame(now) {
@@ -319,14 +454,21 @@ function frame(now) {
   if (flow === 'playing' || flow === 'ended' && !choosingShift) sceneTime += dt;
   if (timerActive()) {
     elapsed += dt;
-    const wait = viewState.phase === 'ask' ? 880 : 1000 * Math.min(visible.secondsLeft, rules.waitSeconds);
+    const S = viewState;
+    const wait = S.phase === 'ask' ? (S.tier === 2 ? 880 : 1200) : 1000 * Math.min(visible.secondsLeft, rules.waitSeconds);
     if (elapsed >= wait) act('wait');
-    else if (viewState.phase !== 'ask') animateClock();
+    else if (S.phase !== 'ask') animateClock();
   }
   lastFrame = now;
-  const last = viewState.calls.at(-1);
-  drawing.paint(sceneTime, { live: visible.phase !== 'ask', age: sceneTime - changedAt,
-    ok: last?.delta > 0, stopped: last?.kind === 'sustained', paused: flow === 'paused' || choosingShift });
+  updateMark();
+  const S = viewState;
+  const last = S.calls.at(-1);
+  const playing = G.status() === 'playing';
+  drawing.paint(sceneTime, { now: sceneTime, cast, live: visible.phase !== 'ask' || visible.claims.length > 0,
+    age: sceneTime - changedAt, ok: last?.delta > 0, stopped: last?.kind === 'sustained',
+    paused: flow === 'paused' || choosingShift,
+    talking: playing && visible.phase === 'ask' && visible.claims.length > 0,
+    ringing: playing && flow === 'playing' && visible.phase === 'ask' && !visible.claims.length && S.tier !== 2 });
   requestAnimationFrame(frame);
 }
 
@@ -366,7 +508,7 @@ document.addEventListener('keydown', (event) => {
   if ((flow === 'paused' || flow === 'ended') && event.key.toLowerCase() === 'r') { restart(true); return; }
   if (flow !== 'playing' || event.target.matches('button,select,input') && ['Enter', ' '].includes(event.key)) return;
   const key = event.key.toLowerCase();
-  const id = { enter: 'pass', ' ': 'wait', a: 'arm' }[key] ?? presentation.keys[key];
+  const id = { enter: 'pass', ' ': 'wait', a: 'arm' }[key] ?? (/^[1-3]$/.test(key) ? visible.checks[key - 1]?.id : undefined);
   if (id && G.legalActions().some((action) => action.id === id)) {
     event.preventDefault();
     act(id);

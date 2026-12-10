@@ -1,6 +1,10 @@
 {
   "id": "switchback-quarry",
   "world": "limestone aggregate production",
+  "intent": {
+    "en": "Run a limestone quarry line: load stone, screen it into gravel and ship it on trucks for profit.",
+    "zh-CN": "经营采石场生产线：装石料、筛成碎石、装车卖钱。"
+  },
   "pack": "flat-vector",
   "art": {
     "site": "quarry"
@@ -20,7 +24,7 @@
   "locales": {
     "en": {
       "title": "Switchback Quarry",
-      "subtitle": "The last trucks leave at dusk.",
+      "subtitle": "Screen stone into gravel for the trucks.",
       "feedStart": "Start loader",
       "feedStop": "Stop loader",
       "process0": "Link coarse screen",
@@ -40,7 +44,7 @@
     },
     "zh-CN": {
       "title": "回坡采石场",
-      "subtitle": "末班货车天黑就走。",
+      "subtitle": "把石料筛成碎石，装车运走。",
       "feedStart": "开装料机",
       "feedStop": "停装料机",
       "process0": "接粗筛",

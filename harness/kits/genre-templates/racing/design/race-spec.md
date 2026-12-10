@@ -8,4 +8,4 @@ Apply the pedal before the apex. A commanded speed above the grip limit causes a
 
 A clean brake that removes at least 3 m/s recovers one cell, up to three. Boost spends a cell and commands 9 m/s more speed before the motor limit. A restart repeats the same seed and clears all splits and energy.
 
-The finish is valid only after twenty gate crossings in order. A time equal to or below the posted target is a win. This is the fictional club's timing and recovery specification.
+The finish is valid only after twenty gate crossings in order. A time equal to or below the posted target is a win. Time up: when the running time passes the posted target before the finish, the run ends at that gate as a loss. This is the fictional club's timing and recovery specification.

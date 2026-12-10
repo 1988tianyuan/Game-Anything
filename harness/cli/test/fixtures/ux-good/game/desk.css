@@ -8,6 +8,7 @@ h1, p { margin: 0 0 12px; }
 nav { margin-top: 12px; }
 button { min-width: 48px; min-height: 48px; padding: 6px 10px; font: inherit; }
 #intruder { display: none; }
+html[data-variant="menu-loop"] nav { flex-direction: column; }
 @media (max-width: 420px) {
   html[data-variant="overflow"] main { width: 470px; }
   html[data-variant="overflow"] #intruder { display: block; position: absolute; inset: 50px auto auto 16px; width: 154px; height: 65px; background: #f8efe0; }

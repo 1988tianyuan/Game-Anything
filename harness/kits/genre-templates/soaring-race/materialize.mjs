@@ -37,9 +37,11 @@ const observationSpace = object({
   rival: object({ dx: integer, dh: integer, circling: boolean, mode: { enum: ['cruise', 'climb', 'out', 'home'] } }),
 });
 
+// Holding course from the seed-1 release reaches the street phase after this many actions.
+const STREET_WAITS = 6;
 const trainingGoal = 'Trade altitude and time between straight glides and banked climbs to reach the finish.';
 const verifyCommands = 'node harness/cli/ga.mjs';
-const localCopyKeys = 'title gate goal brief goalShort finishRecorded language pause resume restart sound mute paused score speed height margin lift distance clock bank rival rivalAhead rivalBehind gate reserveLow reserveGood stalled climb sink cruise liftHere liftAhead clear weak home landout sunset landoutCause sunsetCause homeAhead homeBehind progressLabel controlLabel preset stalls best keyHint tutorial.skip tutorial.replay tutorial.faster tutorial.fasterOk tutorial.steeper tutorial.steeperOk'.split(' ');
+const localCopyKeys = 'title subtitle lowClearance gate goal brief goalShort finishRecorded language pause resume restart sound mute paused score speed height margin lift distance clock bank rival rivalAhead rivalBehind gate reserveLow reserveGood stalled climb sink cruise liftHere liftAhead clear weak home landout sunset landoutCause sunsetCause homeAhead homeBehind progressLabel controlLabel preset stalls best tutorial.skip tutorial.replay tutorial.faster tutorial.fasterOk tutorial.steeper tutorial.steeperOk'.split(' ');
 
 function validateTheme(theme, config) {
   const { art } = theme;
@@ -112,11 +114,23 @@ function manifestFor(theme, config, pack, options) {
       camera: 'Chase view above and behind the wing, looking along the lift course.',
       palette: Object.values(palette), conceit: theme.world },
     style: pack ? { pack: pack.id } : { source: 'project', palette: 'design/palette.json', artBible: 'design/art.md', fonts: [] },
-    art: { line: 'open' },
+    // Both wings fly the whole race, so no figure ever stands on a surface to ground.
+    art: { line: 'open', staging: { grounding: 'not-applicable',
+      reason: 'Both gliders stay airborne until the finish or a landout; nothing stands on the ground.' } },
+    // One player wing answers every stick input; the rival flies its own fixed policy and never acts on yours.
+    life: { cast: 'solo', dialogue: 'none' },
+    // Real-time flight: a stick input shows its consequence as the wing reacts over the next ticks, so
+    // no move carries an advance numeric preview, and no action has a per-turn use limit.
+    ux: { consequences: 'reaction', numericMeters: false, turnLimits: false },
     onboarding: { firstAction: 'faster' }, firstlook,
-    anim: { cases: actions.filter((id) => id !== 'wait').map((action) => ({ id: 'flight-' + action, seed: 1,
-      prefix: action === 'shallower' ? ['steeper'] : [], action })) },
-    i18n: { default: 'zh-CN', locales, dir: 'game/i18n', viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
+    // Release-phase cases from the launch, then the same stick inputs once the course reaches the street phase.
+    anim: { cases: [
+      ...actions.filter((id) => id !== 'wait').map((action) => ({ id: 'flight-' + action, seed: 1,
+        prefix: action === 'shallower' ? ['steeper'] : [], action })),
+      ...actions.filter((id) => id !== 'wait').map((action) => ({ id: 'street-' + action, seed: 1,
+        prefix: [...Array(STREET_WAITS).fill('wait'), ...(action === 'shallower' ? ['steeper'] : [])], action })),
+    ] },
+    i18n: { default: 'zh-CN', locales, dir: 'game/i18n', switchKeys: ['language'], viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },
     env: { version: 1, observationSpace, actionSpace: Object.fromEntries(actions.map((id) => [id, {}])),
       seats: { mode: 'turn', ids: ['player'] },
@@ -234,7 +248,6 @@ export function soaringFiles(name, options = {}) {
     .replace('<canvas aria-hidden="true"></canvas>', '<canvas id="flight" aria-hidden="true"></canvas>')
     .replace('      <div id="stats" data-ga-hud="critical"></div>',
       '      <div id="track" data-ga-hud="critical"></div>\n      <div id="stats" data-ga-hud="critical"></div>')
-    .replace('    <div id="news"', '    <div id="cab" data-ga-hud></div>\n    <div id="news"')
     .replace('      <h2></h2>\n      <button type="button" class="ga-button" data-ga-ui="resume"',
       '      <h2></h2>\n      <div id="course-picker"></div>\n      <button type="button" class="ga-button" data-ga-ui="resume"');
   const domain = read('rules/domain.js');

@@ -1,0 +1,73 @@
+{
+ "_fixture": "Not recorded: no FREESOUND_API_KEY was available. Shaped from https://freesound.org/docs/api/resources_apiv2.html (Search, Sound Instance fields); sound ids, users and preview URLs match real Freesound sounds seen through Openverse.",
+ "count": 4,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "id": 242857,
+   "name": "Coin GET!",
+   "username": "plasterbrain",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/plasterbrain/sounds/242857/",
+   "type": "ogg",
+   "filesize": 9545,
+   "duration": 0.285,
+   "previews": {
+    "preview-hq-mp3": "https://cdn.freesound.org/previews/242/242857_4284968-hq.mp3",
+    "preview-lq-mp3": "https://cdn.freesound.org/previews/242/242857_4284968-lq.mp3",
+    "preview-hq-ogg": "https://cdn.freesound.org/previews/242/242857_4284968-hq.ogg",
+    "preview-lq-ogg": "https://cdn.freesound.org/previews/242/242857_4284968-lq.ogg"
+   },
+   "images": {
+    "waveform_m": "https://cdn.freesound.org/displays/242/242857_4284968_wave_M.png"
+   }
+  },
+  {
+   "id": 79172,
+   "name": "Dropping Coins into Plastic Container.wav",
+   "username": "engreitz",
+   "license": "http://creativecommons.org/licenses/sampling+/1.0/",
+   "url": "https://freesound.org/people/engreitz/sounds/79172/",
+   "type": "wav",
+   "filesize": 400000,
+   "duration": 1.688,
+   "previews": {
+    "preview-hq-mp3": "https://cdn.freesound.org/previews/79/79172_1230147-hq.mp3",
+    "preview-hq-ogg": "https://cdn.freesound.org/previews/79/79172_1230147-hq.ogg"
+   },
+   "images": {}
+  },
+  {
+   "id": 415083,
+   "name": "Video Game Coin",
+   "username": "harrietniamh",
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/harrietniamh/sounds/415083/",
+   "type": "wav",
+   "filesize": 120000,
+   "duration": 0.687,
+   "previews": {
+    "preview-hq-mp3": "https://cdn.freesound.org/previews/415/415083_4061049-hq.mp3",
+    "preview-hq-ogg": "https://cdn.freesound.org/previews/415/415083_4061049-hq.ogg"
+   },
+   "images": {
+    "waveform_m": "https://cdn.freesound.org/displays/415/415083_4061049_wave_M.png"
+   }
+  },
+  {
+   "id": 500001,
+   "name": "Coin clink (non-commercial)",
+   "username": "nc-fixture",
+   "license": "http://creativecommons.org/licenses/by-nc/4.0/",
+   "url": "https://freesound.org/people/nc-fixture/sounds/500001/",
+   "type": "wav",
+   "filesize": 50000,
+   "duration": 0.4,
+   "previews": {
+    "preview-hq-ogg": "https://cdn.freesound.org/previews/500/500001_1-hq.ogg"
+   },
+   "images": {}
+  }
+ ]
+}

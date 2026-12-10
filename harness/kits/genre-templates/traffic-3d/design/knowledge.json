@@ -13,7 +13,8 @@
       "section": "Cycle and switching losses",
       "boundary": "fictionalised",
       "boundaryNote": "An edit heuristic based on the larger of observed and scheduled flow. It does not account for all storage constraints.",
-      "dependsOn": []
+      "dependsOn": [],
+      "verification": "Seed 1, first window on the default table: run at the 60 s cycle gives a 14.3 s average wait; cycle-down twice (40 s) and then run gives 11.8 s and cuts Bisque's main-line peak from 4.9 to 3.4 carts per lane."
     },
     {
       "id": "K2",
@@ -25,7 +26,8 @@
       "section": "Lanes, saturation and green split",
       "boundary": "fictionalised",
       "boundaryNote": "The simulation treats each lane equally and settles demand in aggregate at the end of the window.",
-      "dependsOn": []
+      "dependsOn": [],
+      "verification": "Seed 1, first window on the default table: run alone gives a 14.3 s average wait; main-0 then run gives 12.9 s; cross-0 then run gives 16.4 s."
     },
     {
       "id": "K3",
@@ -37,7 +39,10 @@
       "section": "Link length, progression speed and offsets",
       "boundary": "fictionalised",
       "boundaryNote": "Only forward through traffic gets progression. Its arrival fraction follows a circular cosine interpolation.",
-      "dependsOn": ["K2"]
+      "dependsOn": [
+        "K2"
+      ],
+      "verification": "Seed 1 on the default table: after two windows with no edits Glaze opens with a 15 s travel time and a 0 s offset. Run gives 43% of arrivals on green; late-1 twice (10 s offset) then run gives 85% and records a green wave."
     },
     {
       "id": "K4",
@@ -49,7 +54,10 @@
       "section": "Storage and delay limits",
       "boundary": "fictionalised",
       "boundaryNote": "The average is arrival-weighted. In-cycle peaks drive a two-window deadlock rule. The model is authored for play.",
-      "dependsOn": ["K2"]
+      "dependsOn": [
+        "K2"
+      ],
+      "verification": "Seed 1 on the default table: seven windows with no edits overflow Bisque's main-line staging in window 7 (peak 37.3 against 25 carts per lane) and set the warning; the eighth unedited window overflows again and closes the yard. From the window-7 start, main-0, main-1 and main-2 lower Bisque's peak to 26.7."
     }
   ]
 }

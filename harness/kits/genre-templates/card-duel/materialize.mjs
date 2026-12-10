@@ -17,12 +17,6 @@ const array = (items) => ({ type: 'array', items });
 const int = { type: 'integer' };
 const format = (value) => String(Number(value.toFixed(2)));
 const knowledgeGoal = 'Sequence card effects to bring each bench reading within the target tolerance.';
-const tutorial = {
-  version: 1, goal: 'goal', steps: [
-    { action: 'card-0', prompt: 'first', confirm: 'confirm' },
-    { action: 'card-1', prompt: 'next', confirm: 'openingDone' },
-  ],
-};
 
 function themeStyles(packId) {
   if (!slug.test(packId)) throw new Error('Style must be a 2D pack slug');
@@ -69,7 +63,7 @@ function manifestFor(theme, locales, config, pack, options) {
     ] } }, templateStyle: { pack: pack.id, version: pack.version, status: 'preview' },
     onboarding: { firstAction: 'card-0' },
     firstlook: Object.fromEntries(Object.entries(locales).map(([lang, local]) => [lang, {
-      about: [local.title, local.subtitle], goal: [copy(local, 'goal')], firstAction: [local.first, local.series],
+      about: local.about, goal: [copy(local, 'goal')], firstAction: [local.first, local.series],
       confirmed: [local.confirm], nextAction: [local.next, local.parallel],
     }])),
     anim: { cases: [
@@ -77,7 +71,9 @@ function manifestFor(theme, locales, config, pack, options) {
       { id: 'fit-parallel', seed: 1, prefix: ['card-0'], action: 'card-1' },
       { id: 'fit-alternate-series', seed: 1, prefix: [], action: 'card-2' },
     ] },
+    life: { cast: 'ensemble', dialogue: 'none', depth: 'flat' },
     i18n: { default: 'zh-CN', locales: ['zh-CN', 'en'], dir: 'game/i18n',
+      switchKeys: ['language'],
       viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     baselines: { informed: 'agents/informed.mjs' },
     env: {
@@ -128,9 +124,9 @@ function designFiles(theme, manifest, config, pack) {
     ],
   };
   const beats = [
-    { id: 'opening', kind: 'teach', intendedDifficulty: 1, newConcepts: [statement], rules: ['K1', 'S1'], goal: 'Bring the overshoot back to the target.' },
-    { id: 'heats', kind: 'practise', intendedDifficulty: 2, newConcepts: [], rules: ['K1', 'S1'], goal: 'Carry spare parts into tighter heats.' },
-    { id: 'final', kind: 'climax', intendedDifficulty: 3, newConcepts: [], rules: ['K1', 'S1'], goal: 'Qualify and finish ahead with the tightest tolerance.' },
+    { id: 'opening', kind: 'teach', intendedDifficulty: 1, newConcepts: [statement], rules: ['K1', 'K2'], goal: 'Bring the overshoot back to the target.' },
+    { id: 'heats', kind: 'practise', intendedDifficulty: 2, newConcepts: [], rules: ['K1', 'K2'], goal: 'Carry spare parts into tighter heats.' },
+    { id: 'final', kind: 'climax', intendedDifficulty: 3, newConcepts: [], rules: ['K1', 'K2'], goal: 'Qualify and finish ahead with the tightest tolerance.' },
   ];
   const references = pack.references.map(({ title, page, screenshot, observation }) =>
     `- [${title}](${page}). ${observation} [Reference frame](${screenshot}).`).join('\n');
@@ -143,7 +139,7 @@ function designFiles(theme, manifest, config, pack) {
       verification: 'Same seed and opening cards in opposite orders produce different readings and heat scores.',
       dependsOn: [],
     }, {
-      id: 'S1', kind: 'fact',
+      id: 'K2', kind: 'fact',
       statement: 'Work limits each heat. Precision points and the qualifying score decide the final result.',
       sourceId: 'trials-v1', section: 'Bench, scoring and result', accuracy: 'exact', boundary: 'exact',
       verification: 'Check locked readings against the tolerance bands and apply qualification to both benches.',
@@ -209,13 +205,12 @@ export function cardDuelFiles(name = 'default', options = {}) {
     ...Object.fromEntries(['design/design.md', 'design/art.md', 'design/trials-v1.md',
       'build-rules.mjs', 'agents/informed.mjs', 'game/index.html', 'game/shell.js',
       'game/scene.js', 'game/scene.css', 'game/duel.mjs', 'game/policy.mjs', 'game/assets/manifest.json'].map((file) => [file, read(file)])),
-    ...Object.fromEntries(['ga-kernel.js', 'shell.css', 'tutorial.css', 'sound.js'].map((file) => ['game/' + file, shared(file)])),
+    ...Object.fromEntries(['ga-kernel.js', 'shell.css', 'sound.js'].map((file) => ['game/' + file, shared(file)])),
     'game/env-runtime.mjs': fromRepo('harness/agent-api/js/env-runtime.mjs'),
-    'game/tutorial.mjs': fromRepo('harness/skills/ga-ux-flow/kit/tutorial.mjs'),
     'game/rules.js': compileRules(config, calibration, domain),
     'game/calibration.mjs': calibration, 'game/data/domain.source.txt': domain, 'game/data/rules.json': json(config),
     'game/graybox.css': css,
-    'game/presentation.js': 'export default ' + json({ manifest, tutorial, instrument: theme.art.instrument }).trimEnd() + ';\n',
+    'game/presentation.js': 'export default ' + json({ manifest, instrument: theme.art.instrument }).trimEnd() + ';\n',
     ...Object.fromEntries(langs.map((lang) => [`game/i18n/${lang}.json`, json(locales[lang])])),
   };
 }

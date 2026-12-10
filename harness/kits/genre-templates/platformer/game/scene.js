@@ -8,7 +8,8 @@ export function layoutFor(w, h, dpr) {
   const scale = Math.min((w - (phone ? 14 : 48)) / width, h * 1.8 / width);
   const left = (w - width * scale) / 2;
   const floor = h * (phone ? .56 : h < 535 ? .56 : .61);
-  const rail = Math.min(h - (phone ? 147 : 90), floor + Math.max(93, h * .155));
+  // The jump control hangs below the striped fall line so it never sits on the drop.
+  const rail = Math.min(h - (phone ? 147 : 90), floor + Math.max(93, h * .155, scale * 27 + 34));
   const at = (x, y) => [left + x * scale, floor - y * scale];
   return { w, h, dpr, phone, scale, left, floor, at,
     controls: Object.fromEntries([['run', 48], ['jump', 135], ['wait', 227]].map(([id, x]) =>
@@ -149,14 +150,20 @@ function decking(c, layout, p, room, setting) {
     : setting === 'pressworks' ? p.mid : shade(p.accent, p.ink, .42);
   const strip = setting === 'greenhouse' ? p.surface : shade(p.surface, p.ground, .18);
 
-  // The lower hazard bay has a V-cut and stripes. It remains legible without color.
-  const lowerLip = floor + s * 8;
-  poly(c, [[a + s * 2, lowerLip], [b - s * 2, lowerLip], [b + s * 14, hazardFloor + s * 9],
-    [a - s * 13, hazardFloor + s * 9]], opening);
-  line(c, [[a + s * 1.8, lowerLip], [b - s * 1.8, lowerLip]], opening, s * .5);
+  // The drop is an open shaft between the deck ends: it darkens with depth and ends at the striped
+  // fall line (y = -23, where the rules return the courier to the checkpoint). No lid, so it never reads as a step.
+  const lip = floor + s * (raster ? 7 : 6), far = lip - room.rise * s;
+  const shaft = c.createLinearGradient(0, lip, 0, hazardFloor);
+  shaft.addColorStop(0, opening + '00');
+  shaft.addColorStop(.45, opening + '8c');
+  shaft.addColorStop(1, opening);
+  poly(c, [[a, lip], [b, far], [b - s * 3, hazardFloor], [a + s * 3, hazardFloor]], shaft);
+  const wall = shade(p.mid, p.ink, .45);
+  line(c, [[a, lip], [a + s * 3, hazardFloor]], wall, Math.max(1, s * .6));
+  line(c, [[b, far], [b - s * 3, hazardFloor]], wall, Math.max(1, s * .6));
   if (hazardFloor < h) {
-    line(c, [[a - s * 8, hazardFloor], [b + s * 8, hazardFloor]], danger, s * 4);
-    for (let x = a - s * 5; x < b + s * 5; x += s * 5) {
+    line(c, [[a + s * 2, hazardFloor], [b - s * 2, hazardFloor]], danger, s * 4);
+    for (let x = a + s * 3; x < b - s * 4; x += s * 5) {
       line(c, [[x, hazardFloor + s * 1.7], [x + 2.8 * s, hazardFloor - s * 1.7]], strip, Math.max(1, s * .7));
     }
   }
@@ -197,7 +204,7 @@ function decking(c, layout, p, room, setting) {
 
   for (const [id, point] of Object.entries(layout.controls)) {
     const x = point.x, y = point.y;
-    const startY = id === 'jump' ? floor + s * 8 : floor + s * 4;
+    const startY = id === 'jump' ? hazardFloor + s * 2 : floor + s * 4;
     const stem = Math.max(1, s * .56);
     line(c, [[x, startY], [x, y - 26]], p.ink + '80', stem);
     const tab = layout.phone ? 13 : 20;
@@ -234,31 +241,33 @@ function dock(c, layout, p, room, setting, time, complete) {
   rect(c, x - s * 2, y - s * 5, s * 4, s * 2, beam);
 }
 
-function courier(c, layout, p, { x, y, stride, airborne, rising, crouch, failed }) {
+function courier(c, layout, p, { x, y, stride, airborne, rising, crouch, state }) {
   const [cx, foot] = layout.at(x, y);
   const s = layout.scale * (layout.phone ? 1.37 : 1);
   const flex = airborne ? 2.8 : stride * 2.5;
   const raster = p.pack === 'cozy-pixel', comic = p.pack === 'bold-comic';
   const ink = p.ink, suit = p.danger, light = p.surface;
+  const arm = state === 'celebrate' ? -18 : state === 'fail' ? -8 : state === 'react' ? -13 : -11 + stride;
   if (!airborne) oval(c, cx + s * 1.8, foot + s * 1.1, s * 6.15, s * 1.32, ink + '7b');
   c.save();
   c.translate(cx, foot);
   c.scale(s, s);
   if (raster) {
     rect(c, -6, -16, 11, 12, ink);
-    rect(c, -6, -22, 13, 8, ink);
-    rect(c, -5, -21, 10, 3, p.ground);
-    rect(c, -3, -18, 10, 3, light);
-    rect(c, 3, -18, 2, 2, ink);
+    const dip = state === 'fail' ? 3 : Math.round(crouch);
+    rect(c, -6, -22 + dip, 13, 8, ink);
+    rect(c, -5, -21 + dip, 10, 3, p.ground);
+    rect(c, -3, -18 + dip, 10, 3, light);
+    rect(c, 3, -18 + dip, 2, 2, ink);
     rect(c, -6, -14, 10, 8, suit);
     rect(c, -9, -15, 4, 10, p.ground);
     rect(c, -3 + Math.round(flex), -6, 3, airborne ? 4 : 6, ink);
     rect(c, 1 - Math.round(flex), -5, 3, airborne ? 3 : 5, light);
-    rect(c, 3, -13, 4, 3, light);
+    rect(c, 3, Math.round(arm), 5, 3, light);
     c.restore();
     return;
   }
-  if (failed) c.rotate(-.16);
+  if (state === 'fail') c.rotate(-.16);
   if (airborne) c.rotate(rising ? -.08 : .13);
   c.translate(0, crouch + (airborne ? -1.1 : 0));
   line(c, [[-1.6, -7.8], [-2.5 + flex, -4.1], [-3.8 + flex, -1.1]], ink, 2.65);
@@ -268,7 +277,7 @@ function courier(c, layout, p, { x, y, stride, airborne, rising, crouch, failed 
   rect(c, -7.0, -16.1, 5.3, 10.1, ink, 1.45);
   rect(c, -6.4, -15.4, 3.6, 7.4, p.mid, 1.02);
   poly(c, [[-3.1, -16.8], [3.4, -16.1], [5, -10.7], [2.1, -6.6], [-3.2, -7.3]], suit, ink, comic ? 1.1 : .72);
-  line(c, [[1.5, -14.5], [3.0, -11.3 + stride], [5.4, -11.3 + stride]], light, 1.15);
+  line(c, [[1.5, -14.5], [3.0, arm + 1], [5.4, arm]], light, 1.35);
   oval(c, 1, -18.8, 5.0, 4.1, ink);
   oval(c, 2, -18.95, 3.7, 3.05, light);
   poly(c, [[-4.35, -19.2], [-2.7, -23.6], [4.3, -23.2], [6, -19.7]], suit, ink, comic ? 1.1 : .55);
@@ -388,17 +397,25 @@ export function paint(c, { state: S, before, layout, palette: p, time, setting, 
   target.drawImage(layer, 0, 0, w, h);
   ambient(target, layout, p, setting, time);
   workingScenery(target, layout, p, setting, time);
-  dock(target, layout, p, room, setting, time, status === 'won');
+  dock(target, layout, p, room, setting, time, status === 'won' ||
+    S.ground === 2 && age < 330 && S.events.includes('sample'));
   const reset = !before || before.round !== S.round || S.events.includes('fall');
-  const blend = motion && !reset ? Math.min(1, (age + frameMs * .22) / frameMs) : 1;
+  const blend = motion && !reset ? Math.min(1, age / frameMs) : 1;
   const x = S.x * blend + (before?.x ?? S.x) * (1 - blend);
   const y = S.y * blend + (before?.y ?? S.y) * (1 - blend);
   const sprint = Math.min(1, S.vx / config.physics.speed);
-  const stride = Math.sin(time * (5 + 14 * sprint)) * (.26 + sprint * .74);
-  const crouch = motion && effect?.id === 'run' && age < 120 ? Math.sin(age / 120 * Math.PI) * 1.4 : 0;
-  const recentFall = S.events.includes('fall') && age < 660;
+  const active = effect && age < 330;
+  const signals = active ? effect.events : [];
+  const state = status === 'won' || signals.includes('sample') ? 'celebrate'
+    : status === 'lost' || signals.includes('fall') ? 'fail'
+    : !S.ground ? 'work'
+    : active ? effect.id === 'run' && S.vx > 0 && !signals.includes('land') ? 'walk' : 'react'
+    : 'idle';
+  const stride = state === 'walk' ? (motion ? Math.cos(age / 70) : 1) * (.5 + sprint * .5)
+    : Math.sin(time * 5) * .26;
+  const crouch = state === 'react' ? .9 : state === 'walk' && age < 145 ? 1.05 : 0;
   wake(target, layout, p, effect, age, x, y, motion);
-  courier(target, layout, p, { x, y, stride, airborne: !S.ground, rising: S.vy > 0, crouch, failed: recentFall });
+  courier(target, layout, p, { x, y, stride, airborne: !S.ground, rising: S.vy > 0, crouch, state });
   if (raster) {
     c.imageSmoothingEnabled = false;
     c.drawImage(pixel, 0, 0, w, h);
@@ -406,8 +423,9 @@ export function paint(c, { state: S, before, layout, palette: p, time, setting, 
   const [rootX, rootY] = layout.at(x, y);
   const [dockX, dockY] = layout.at(room.to - 8, room.rise);
   const unit = layout.scale * (layout.phone ? 1.37 : 1);
-  const ground = S.ground && y === S.y && !recentFall;
+  const ground = S.ground && y === S.y && state !== 'fail';
   return {
+    position: { x, y, round: S.round },
     actor: {
       root: { x: rootX, y: rootY }, height: 24 * unit,
       bounds: { x: rootX - 9 * unit, y: rootY - 24 * unit, width: 17 * unit, height: 25 * unit },
@@ -416,7 +434,7 @@ export function paint(c, { state: S, before, layout, palette: p, time, setting, 
         point: { x: rootX, y: rootY + (raster ? 0 : (crouch - .75) * unit) },
         surface: { x: rootX, y: rootY },
       } : null,
-      state: S.ground ? (effect?.id === 'run' && age < 140 ? 'run' : 'idle') : 'jump',
+      state,
     },
     pickup: {
       x: dockX - 5 * layout.scale, y: dockY - 23 * layout.scale,

@@ -20,6 +20,10 @@ the practitioner, verb, stakes, rules, genre, collection and scale in `concept.m
 Then run the [hook method](references/hooks.md): friction list, ban the five obvious concepts,
 at least 22 hooks through 11 lenses, a four-line card each, and the eight tests. Only hooks that
 score 10 of 16 go on to the vetoes below; every concept must be fun to watch as well as to play.
+Then design each surviving concept backwards with [experience first](references/mda.md): the
+experience the player should feel, the dynamics that produce it, then the rules. Run its early
+loop: calibrate on the obvious design, have a separate reviewer score the rubric, revise up to
+three rounds, and drop concepts that still fail. No template is chosen before this loop passes.
 
 Read the genre cards in `genres/` whose "Knowledge fits" match the rule shapes in the knowledge
 map. Write two or three concepts, one paragraph each: the player's role, the core verb, what is
@@ -31,6 +35,12 @@ at stake, and how the main skill rule decides wins and losses. Then veto any con
 4. **The person's words** – the concept contradicts a `user` requirement: veto.
 5. **Reader** – the player would mostly read text, pick from cards or click a list of buttons on
    a panel: veto. Show a place with inhabitants, objects the player can act on and staged results.
+   The built game is checked too: `ga verify` fails a game whose turns are mostly a worded choice
+   menu (U28).
+6. **Stepper** – the player carries out the domain's procedure step by step, each turn has one
+   obviously right move, or the screen marks the next move: veto. Put the procedure's laws in the
+   world and give the player a problem they do not solve for them (see the plays-itself red flags
+   in [experience first](references/mda.md)).
 
 Each concept names the location, era, player verb and camera. Describe who or what moves on
 screen, the targets of the player's actions, and the payoff the game should stage. Sketch two
@@ -51,6 +61,10 @@ concept and workflow to [production](../ga-production/SKILL.md).
 ## Design (stage 5)
 
 `design.md` holds, in this order:
+
+**Experience targets.** The primary and secondary experience as moments a player would retell,
+the dynamic behind each and the behaviour a recording would show, copied from the passing
+concept with its rubric scores. Every later section serves these.
 
 **Knowledge → mechanic table.** One row per skill rule:
 `rule | the world object the player manipulates | the decision it creates | what the misconception does in play | the feedback that shows why`.

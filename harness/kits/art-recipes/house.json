@@ -1,0 +1,328 @@
+{
+ "version": 1,
+ "about": "Looks already shipped (showcase games and style packs). A new art bible must not repeat one of them.",
+ "looks": [
+  {
+   "id": "game:bridge",
+   "palette": [
+    "#2b1d2a",
+    "#2f7f86",
+    "#3b3456",
+    "#3d8c8c",
+    "#4f7a3a",
+    "#5d6b7a",
+    "#8fb04a",
+    "#c8463a",
+    "#d98c4a",
+    "#f2c14e",
+    "#f3cf9b",
+    "#fbeccb"
+   ],
+   "medium": ""
+  },
+  {
+   "id": "game:genetics",
+   "palette": [
+    "#2f4a35",
+    "#4b3a2b",
+    "#6b8f55",
+    "#b3343f",
+    "#c47a4e",
+    "#e592a2",
+    "#f2ead6",
+    "#f7f0de"
+   ],
+   "medium": ""
+  },
+  {
+   "id": "game:hanzi",
+   "palette": [
+    "#26221f",
+    "#8c877c",
+    "#b5302a",
+    "#c9a25e",
+    "#efe5cf"
+   ],
+   "medium": "traditional Chinese ink-wash painting (shuimo) on warm rice paper"
+  },
+  {
+   "id": "game:harmony",
+   "palette": [
+    "#2e2a4f",
+    "#2f5fd0",
+    "#3f8f5a",
+    "#6b3fa0",
+    "#f2eadb",
+    "#ff4fa3",
+    "#ff7a45",
+    "#ffc22e"
+   ],
+   "medium": "risograph pop-art gig poster and comic zine made with exactly three spot inks and paper"
+  },
+  {
+   "id": "game:monetary",
+   "palette": [
+    "#22303c",
+    "#2a6664",
+    "#2e6e6c",
+    "#b2391f",
+    "#c98d4b",
+    "#d6452c",
+    "#e3a92f",
+    "#f2e8d0"
+   ],
+   "medium": "1955\u20131965 mid-century editorial news-magazine illustration"
+  },
+  {
+   "id": "game:orbit",
+   "palette": [
+    "#1e3346",
+    "#2f8c86",
+    "#e0592a",
+    "#edb23c",
+    "#f2e3c2"
+   ],
+   "medium": ""
+  },
+  {
+   "id": "game:pharma",
+   "palette": [
+    "#3e2d3f",
+    "#5f9a6e",
+    "#8a78a6",
+    "#cf6f4c",
+    "#f2e2cc",
+    "#fbf0df"
+   ],
+   "medium": ""
+  },
+  {
+   "id": "game:triage",
+   "palette": [
+    "#241f3a",
+    "#3e8079",
+    "#553061",
+    "#5a8fd6",
+    "#705374",
+    "#79617f",
+    "#842950",
+    "#9d797c",
+    "#c4232f",
+    "#dfb08b",
+    "#e3a94b",
+    "#ffe174"
+   ],
+   "medium": ""
+  },
+  {
+   "id": "game:weather",
+   "palette": [
+    "#2e3352",
+    "#3f7f6a",
+    "#5da9e9",
+    "#7cbf5b",
+    "#9aa6d6",
+    "#d96f48",
+    "#f5c042",
+    "#fff6e6"
+   ],
+   "medium": "cel-shaded anime landscape illustration, like a hand-painted background from a modern Japanese animated feature film, but ORIGINAL (do not imitate any specific studio, film or artist)"
+  },
+  {
+   "id": "pack:bold-comic",
+   "palette": [
+    "#20584d",
+    "#241f3a",
+    "#553061",
+    "#842950",
+    "#a7353a",
+    "#c7709f",
+    "#e3a94b",
+    "#ffe174"
+   ],
+   "medium": "Spot inks, halftone and punchy framing. pop-comic"
+  },
+  {
+   "id": "pack:chunky-8bit",
+   "palette": [
+    "#182626",
+    "#263837",
+    "#365854",
+    "#557a76",
+    "#8bc49a",
+    "#8c472e",
+    "#bb834c",
+    "#e18167",
+    "#f5dea5",
+    "#fff1cc"
+   ],
+   "medium": "A dusk orchard in ten colours. Walk the rail, pick two lantern fruits, and watch the first one raise the gate. chunky-8bit"
+  },
+  {
+   "id": "pack:clay-stopmotion",
+   "palette": [
+    "#366052",
+    "#382b33",
+    "#584555",
+    "#886054",
+    "#8c2945",
+    "#8d3e35",
+    "#ad614a",
+    "#c9ae95",
+    "#f3ddba",
+    "#fff2db"
+   ],
+   "medium": "Three kiln keepers share a workbench. Press a clay die three times to decide who takes the kiln key. Thumb dents, soft foot shadows and held poses give the handoff weight. clay-stopmotion"
+  },
+  {
+   "id": "pack:cozy-pixel",
+   "palette": [
+    "#302033",
+    "#35614e",
+    "#38243a",
+    "#4c2b44",
+    "#8b4860",
+    "#9b3546",
+    "#ae4f43",
+    "#d48764",
+    "#f9ce9e"
+   ],
+   "medium": "Crisp sprites, copper light and berry shadows. pixel"
+  },
+  {
+   "id": "pack:flat-vector",
+   "palette": [
+    "#163346",
+    "#173449",
+    "#387664",
+    "#3a6357",
+    "#5699ac",
+    "#ad402c",
+    "#d0dfb3",
+    "#fbf4da",
+    "#fff7dc",
+    "#fff8e2"
+   ],
+   "medium": "Layered fields, working villages and clear illustrated roads. motion-graphics"
+  },
+  {
+   "id": "pack:ink-and-paper",
+   "palette": [
+    "#2e3532",
+    "#353d35",
+    "#50654c",
+    "#798d7a",
+    "#9e3b2b",
+    "#d9c296",
+    "#e3d0a6",
+    "#f5e6c5"
+   ],
+   "medium": "Dry ink strokes on fibrous paper. ink-wash"
+  },
+  {
+   "id": "pack:low-poly-diorama",
+   "palette": [
+    "#17696b",
+    "#253d3f",
+    "#276647",
+    "#2f635b",
+    "#579b8f",
+    "#9c4031",
+    "#aad6c4",
+    "#abbf80",
+    "#fff1cb"
+   ],
+   "medium": "Faceted shapes and a toy-scale camera. low-poly"
+  },
+  {
+   "id": "pack:monochrome-dither",
+   "palette": [
+    "#161b20",
+    "#303d46",
+    "#304c42",
+    "#4b222a",
+    "#7f8a81",
+    "#d0d9ca",
+    "#e8edde"
+   ],
+   "medium": "Hard monochrome silhouettes and ordered dots. 1-bit-dither"
+  },
+  {
+   "id": "pack:neon-instrument",
+   "palette": [
+    "#090f16",
+    "#0b141d",
+    "#0c2225",
+    "#172431",
+    "#2d4352",
+    "#748c9f",
+    "#82e0d7",
+    "#b3e8a6",
+    "#eef6ee",
+    "#ffc58a"
+   ],
+   "medium": "A matte console, fine traces and bright signals confined to the working part. neon-vector"
+  },
+  {
+   "id": "pack:paper-cut-theatre",
+   "palette": [
+    "#26242e",
+    "#382d31",
+    "#4f6555",
+    "#796e7a",
+    "#863c43",
+    "#a1432f",
+    "#b78961",
+    "#dbbd93",
+    "#f7e6c3",
+    "#fff0cc"
+   ],
+   "medium": "Cut edges, folded joints and grounded figures in a shallow stage. Set a paper lantern in its stand to unfold the backdrop. paper-cut"
+  },
+  {
+   "id": "pack:textured-wash",
+   "palette": [
+    "#443b42",
+    "#526a51",
+    "#543e48",
+    "#932f3e",
+    "#9d483d",
+    "#b17c7b",
+    "#cb9866",
+    "#f2cdb0",
+    "#fff1d4"
+   ],
+   "medium": "Warm washes, paper grain and hills in haze. atmospheric-silhouette"
+  },
+  {
+   "id": "pack:toon-3d",
+   "palette": [
+    "#2e695e",
+    "#302350",
+    "#3e2f58",
+    "#6354b1",
+    "#855239",
+    "#ab3563",
+    "#b5b3ef",
+    "#b89dce",
+    "#fbeeb9"
+   ],
+   "medium": "Hard cel shadows and big action poses. cel-shaded"
+  },
+  {
+   "id": "pack:voxel-workshop",
+   "palette": [
+    "#215952",
+    "#27634e",
+    "#322822",
+    "#483138",
+    "#973d31",
+    "#a6583c",
+    "#bd9671",
+    "#e4ceaf",
+    "#fff1d8"
+   ],
+   "medium": "A cutaway clay workshop with stepped shapes, matte glazes and a clear line from press to kiln to packing rack. voxel"
+  }
+ ]
+}

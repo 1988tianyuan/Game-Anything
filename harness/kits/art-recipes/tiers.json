@@ -1,0 +1,905 @@
+{
+  "version": 1,
+  "checked": "2026-12-09",
+  "about": "What a person can make in each tier, by resources. Each tier also has everything in the tiers below it. 'shippable' means a commercial browser game may include the output: false = non-commercial, research-only or territory-limited licence; 'unverified' = no fetched page settles it. Licences and hardware come only from the pages in 'sources', read on the date in 'checked'. A missing figure is marked unverified.",
+  "tiers": [
+    {
+      "id": "T0",
+      "name": "Laptop, no keys, offline",
+      "needs": "Any laptop with a current browser. No network, no keys, no GPU. Everything is made by code or by tools the laptop already has.",
+      "media": {
+        "image": [
+          {
+            "name": "Canvas 2D / SVG drawn by code",
+            "maker": "Web platform (WHATWG HTML canvas), documented on MDN",
+            "how": "Draw shapes, gradients and noise in a <canvas> from the game code; export with canvas.toBlob() (toBlob/toDataURL not on the fetched MDN page: unverified) or keep it drawn at runtime.",
+            "licence": "Own code; the output is your own work.",
+            "shippable": true,
+            "hardware": "Any browser. MDN: Baseline, widely available since July 2015.",
+            "format": "png (runtime canvas or exported)",
+            "sources": [
+              "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API"
+            ]
+          }
+        ],
+        "texture": [
+          {
+            "name": "Procedural canvas texture to three.js CanvasTexture",
+            "maker": "three.js (mrdoob/three.js)",
+            "how": "Generate noise/bricks/wood in a canvas, then new THREE.CanvasTexture(canvas); set wrapS/wrapT to RepeatWrapping for tiling.",
+            "licence": "three.js is MIT; texture is your own code's output.",
+            "shippable": true,
+            "hardware": "Any browser with WebGL.",
+            "format": "runtime texture (png if exported)",
+            "sources": [
+              "https://threejs.org/docs/pages/CanvasTexture.html",
+              "https://github.com/mrdoob/three.js"
+            ]
+          }
+        ],
+        "cutout": [
+          {
+            "name": "Drawn with alpha, or harness magenta key",
+            "maker": "Game-Anything harness (cli/lib/media-gen.mjs, cutout kind)",
+            "how": "Code-drawn sprites already have alpha. For a picture on flat #FF00FF, the harness cutout step keeps existing alpha, else keys magenta, else keys the border colour (local, no key).",
+            "licence": "Own code.",
+            "shippable": true,
+            "hardware": "Any laptop with Node.",
+            "format": "png with alpha",
+            "sources": [
+              "harness/cli/lib/media-gen.mjs"
+            ]
+          }
+        ],
+        "model": [
+          {
+            "name": "three.js geometry built in code, exported with GLTFExporter",
+            "maker": "three.js (mrdoob/three.js)",
+            "how": "Compose BoxGeometry/CylinderGeometry/LatheGeometry etc. in code; optionally new GLTFExporter().parseAsync(scene, { binary: true }) to save a .glb.",
+            "licence": "three.js is MIT; the model is your own code's output.",
+            "shippable": true,
+            "hardware": "Any browser with WebGL.",
+            "format": "runtime meshes, or glb",
+            "sources": [
+              "https://threejs.org/docs/pages/GLTFExporter.html",
+              "https://github.com/mrdoob/three.js"
+            ]
+          }
+        ],
+        "lighting": [
+          {
+            "name": "three.js lights + RoomEnvironment image-based lighting",
+            "maker": "three.js (mrdoob/three.js)",
+            "how": "DirectionalLight (casts shadows) + HemisphereLight/AmbientLight; scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture for PBR reflections with no HDRI file.",
+            "licence": "MIT.",
+            "shippable": true,
+            "hardware": "Any browser with WebGL.",
+            "format": "runtime",
+            "sources": [
+              "https://threejs.org/docs/pages/RoomEnvironment.html",
+              "https://threejs.org/docs/pages/DirectionalLight.html",
+              "https://github.com/mrdoob/three.js"
+            ]
+          }
+        ],
+        "sound": [
+          {
+            "name": "Web Audio API synthesis",
+            "maker": "W3C Web Audio API, documented on MDN",
+            "how": "Oscillators, noise buffers, filters and envelopes in an AudioContext at runtime; render to an AudioBuffer offline with OfflineAudioContext if a file is wanted.",
+            "licence": "Own code.",
+            "shippable": true,
+            "hardware": "Any browser. MDN: Baseline, widely available since April 2021.",
+            "format": "runtime audio (wav if rendered and encoded by your code)",
+            "sources": [
+              "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"
+            ]
+          }
+        ],
+        "music": [
+          {
+            "name": "Web Audio API sequencer",
+            "maker": "W3C Web Audio API, documented on MDN",
+            "how": "Schedule notes from code (oscillator voices, drum noise) on the AudioContext clock; OfflineAudioContext to bounce a loop.",
+            "licence": "Own code; the tune is your own composition.",
+            "shippable": true,
+            "hardware": "Any browser.",
+            "format": "runtime audio (wav if bounced)",
+            "sources": [
+              "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"
+            ]
+          }
+        ],
+        "voice": [
+          {
+            "name": "eSpeak NG",
+            "maker": "espeak-ng project",
+            "how": "espeak-ng CLI writes speech to a WAV file (the project page says it 'Can produce speech output as a WAV file'; exact flag not on the fetched page: unverified). Robotic formant voice, 100+ languages.",
+            "licence": "Engine GPL-3.0-or-later. GNU GPL FAQ: the output of a program is not, in general, covered by the program's copyright; espeak-ng synthesises speech rather than copying stored recordings.",
+            "shippable": true,
+            "hardware": "CPU only; Linux, BSD, Android, Windows, Mac.",
+            "format": "wav",
+            "sources": [
+              "https://github.com/espeak-ng/espeak-ng",
+              "https://www.gnu.org/licenses/gpl-faq.en.html#WhatCaseIsOutputGPL"
+            ]
+          },
+          {
+            "name": "Browser speechSynthesis (speak at runtime)",
+            "maker": "W3C Web Speech API, documented on MDN",
+            "how": "speechSynthesis.speak(new SpeechSynthesisUtterance(text)) in the game; the game ships text only. No API records the output to a file. Prefer voices with localService === true: false means a remote synthesizer (not offline).",
+            "licence": "The player's OS/browser voices speak on the player's machine; their vendors' terms for this runtime use were not confirmed.",
+            "shippable": "unverified",
+            "hardware": "Any browser. MDN: Baseline, widely available since September 2018. Voices differ per OS/browser.",
+            "format": "runtime speech only",
+            "sources": [
+              "https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis",
+              "https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService"
+            ]
+          },
+          {
+            "name": "macOS say",
+            "maker": "Apple",
+            "how": "say -v <voice> -o line.aiff 'text' (also --file-format=WAVE, caff, m4af), per the local man page on macOS 26.4.1.",
+            "licence": "macOS Tahoe SLA: System Voices may be used only to create original content for personal, non-commercial use; recording, publishing or redistributing them in a profit, non-profit, public sharing or commercial context is not permitted. Not for shipped games; placeholder only.",
+            "shippable": false,
+            "hardware": "Any Mac.",
+            "format": "aiff, wav, caf, m4a",
+            "sources": [
+              "https://www.apple.com/legal/sla/docs/macOSTahoe.pdf",
+              "man say (local, macOS 26.4.1)"
+            ]
+          },
+          {
+            "name": "Windows SAPI via System.Speech",
+            "maker": "Microsoft",
+            "how": "PowerShell/.NET: new SpeechSynthesizer(); SetOutputToWaveFile(path); Speak(text).",
+            "licence": "Terms for redistributing audio made with Windows system voices were not found on a fetched page.",
+            "shippable": "unverified",
+            "hardware": "Windows.",
+            "format": "wav",
+            "sources": [
+              "https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis.speechsynthesizer.setoutputtowavefile"
+            ]
+          },
+          {
+            "name": "Google Translate read-aloud (translate_tts)",
+            "maker": "Google",
+            "how": "Do not use. No official API or terms for this endpoint were found; translate.google.com/robots.txt has 'Disallow: /translate' (a prefix that covers /translate_tts), and Google's Terms (effective 2026-07-30) forbid automated access against machine-readable instructions and copying or distributing any part of the services. Google's supported route is the paid, keyed Cloud Text-to-Speech API (a T3-style option; its prices could not be fetched: unverified). It also needs the network, so it is not T0.",
+            "licence": "Google Terms of Service; no grant for this endpoint.",
+            "shippable": false,
+            "hardware": "n/a",
+            "format": "mp3 (unofficial)",
+            "sources": [
+              "https://translate.google.com/robots.txt",
+              "https://policies.google.com/terms?hl=en-US",
+              "https://cloud.google.com/text-to-speech/pricing"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "T1",
+      "name": "Laptop + internet",
+      "needs": "T0, plus internet for open-licence libraries and one-time model downloads, plus Python for small CPU models. No GPU, no paid keys.",
+      "media": {
+        "image": [
+          {
+            "name": "Openverse image search",
+            "maker": "Openverse (WordPress Foundation project)",
+            "how": "Harness art search (cli/lib/art-search.mjs); API GET https://api.openverse.org/v1/images/?q=...&license_type=commercial. Keep the per-item licence and credit line.",
+            "licence": "Per item (CC licences and public domain). license_type=commercial filters to commercially usable licences; CC BY items still need attribution.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "png/jpg (varies)",
+            "sources": [
+              "https://api.openverse.org/v1/schema/?format=json"
+            ]
+          },
+          {
+            "name": "Kenney 2D asset packs",
+            "maker": "Kenney",
+            "how": "Download packs from kenney.nl/assets (already listed in harness capabilities.mjs).",
+            "licence": "CC0; commercial use allowed; attribution not required.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "png, svg (varies by pack)",
+            "sources": [
+              "https://kenney.nl/support"
+            ]
+          }
+        ],
+        "texture": [
+          {
+            "name": "ambientCG PBR materials",
+            "maker": "ambientCG",
+            "how": "Harness art search; API https://ambientcg.com/api/v2/full_json.",
+            "licence": "CC0 1.0; commercial use allowed, including raw files in a video game; credit not required.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "jpg/png PBR maps (color, normal, roughness, ...)",
+            "sources": [
+              "https://docs.ambientcg.com/license/"
+            ]
+          },
+          {
+            "name": "Poly Haven textures",
+            "maker": "Poly Haven",
+            "how": "Harness art search; API https://api.polyhaven.com/assets?type=textures.",
+            "licence": "CC0; commercial use allowed; credit not required.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "jpg/png/exr PBR maps",
+            "sources": [
+              "https://polyhaven.com/license"
+            ]
+          }
+        ],
+        "cutout": [
+          {
+            "name": "rembg on CPU with BiRefNet or U2-Net",
+            "maker": "rembg (danielgatis); models BiRefNet (ZhengPeng7) and U2-Net (xuebinqin)",
+            "how": "pip install \"rembg[cpu,cli]\"; rembg i -m birefnet-general in.png out.png (or -m u2net / isnet-general-use); batch: rembg p in_dir out_dir; HTTP: rembg s --port 7000; Python: from rembg import remove, new_session. ALWAYS pass -m: the default model is bria-rmbg, which needs a paid agreement for commercial use.",
+            "licence": "rembg MIT; BiRefNet weights MIT (HF card); U2-Net repo Apache-2.0. Default bria-rmbg = BRIA RMBG-2.0, CC BY-NC 4.0: not for shipped games.",
+            "shippable": true,
+            "hardware": "CPU via onnxruntime; Python >=3.11,<3.14. Speed on CPU not stated: unverified.",
+            "format": "png with alpha",
+            "sources": [
+              "https://github.com/danielgatis/rembg",
+              "https://huggingface.co/ZhengPeng7/BiRefNet",
+              "https://github.com/xuebinqin/U-2-Net",
+              "https://huggingface.co/briaai/RMBG-2.0"
+            ]
+          }
+        ],
+        "model": [
+          {
+            "name": "Kenney and Poly Haven 3D models",
+            "maker": "Kenney; Poly Haven",
+            "how": "Download from kenney.nl/assets; Poly Haven via harness art search (api.polyhaven.com/assets?type=models).",
+            "licence": "Both CC0; commercial use allowed; credit not required.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "glb/gltf/fbx/obj (varies)",
+            "sources": [
+              "https://kenney.nl/support",
+              "https://polyhaven.com/license"
+            ]
+          },
+          {
+            "name": "Stable Fast 3D (SF3D) on CPU",
+            "maker": "Stability AI",
+            "how": "SF3D_USE_CPU=1 python run.py image.png --output-dir output/ (options --texture-resolution, --remesh_option); python gradio_app.py for a UI.",
+            "licence": "Stability AI Community License: free incl. commercial for individuals/organisations under US$1M annual revenue; commercial users must register with Stability AI; outputs owned by you.",
+            "shippable": true,
+            "hardware": "CPU backend is used automatically without a GPU; the repo recommends CPU on Macs with under 32 GB unified memory. CPU speed not stated: unverified.",
+            "format": "glb, UV-unwrapped, textured",
+            "sources": [
+              "https://github.com/Stability-AI/stable-fast-3d",
+              "https://raw.githubusercontent.com/Stability-AI/stable-fast-3d/main/LICENSE.md",
+              "https://stability.ai/community-license-agreement"
+            ]
+          },
+          {
+            "name": "TripoSR on CPU",
+            "maker": "VAST AI Research with Stability AI",
+            "how": "python run.py image.png --output-dir output/ --device cpu --model-save-format glb --bake-texture (run.py has --device, default cuda:0).",
+            "licence": "MIT for code and pretrained models.",
+            "shippable": true,
+            "hardware": "README: about 6 GB VRAM on GPU; CPU run not documented: unverified.",
+            "format": "obj (default) or glb; vertex colours or baked texture",
+            "sources": [
+              "https://github.com/VAST-AI-Research/TripoSR",
+              "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/main/run.py"
+            ]
+          }
+        ],
+        "lighting": [
+          {
+            "name": "Poly Haven HDRIs + three.js",
+            "maker": "Poly Haven; three.js",
+            "how": "Harness art search (type=hdris), load the HDRI with three.js and run it through PMREMGenerator as scene.environment.",
+            "licence": "CC0 (Poly Haven); MIT (three.js).",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "hdr/exr",
+            "sources": [
+              "https://polyhaven.com/license",
+              "https://threejs.org/docs/pages/RoomEnvironment.html"
+            ]
+          }
+        ],
+        "sound": [
+          {
+            "name": "Freesound",
+            "maker": "Freesound (Music Technology Group, UPF)",
+            "how": "Harness art search (Freesound API needs a free account token). Keep only CC0 and CC BY results.",
+            "licence": "Per sound: CC0 and CC BY allow commercial use (BY needs credit); CC BY-NC and legacy Sampling+ do not.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "wav/mp3/ogg (varies)",
+            "sources": [
+              "https://freesound.org/help/faq/"
+            ]
+          },
+          {
+            "name": "Openverse audio search",
+            "maker": "Openverse (WordPress Foundation project)",
+            "how": "GET https://api.openverse.org/v1/audio/?q=...&license_type=commercial (harness art search).",
+            "licence": "Per item; license_type=commercial filters to commercially usable licences.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "mp3/wav/ogg (varies)",
+            "sources": [
+              "https://api.openverse.org/v1/schema/?format=json"
+            ]
+          },
+          {
+            "name": "Stable Audio Open Small",
+            "maker": "Stability AI (with Arm)",
+            "how": "stable-audio-tools: get_pretrained_model('stabilityai/stable-audio-open-small'); generate_diffusion_cond(steps=8, cfg_scale=1.0, sampler_type='pingpong', seconds_total<=11); save wav with torchaudio. Gated on Hugging Face (accept licence).",
+            "licence": "Stability AI Community License (free commercial under US$1M revenue, registration required).",
+            "shippable": true,
+            "hardware": "Example falls back to CPU without CUDA; Arm CPU optimisation path and prebuilt LiteRT models. CPU timings not stated: unverified.",
+            "format": "wav, stereo 44.1 kHz, up to 11 s",
+            "sources": [
+              "https://huggingface.co/stabilityai/stable-audio-open-small",
+              "https://stability.ai/community-license-agreement"
+            ]
+          }
+        ],
+        "music": [
+          {
+            "name": "Openverse audio (music) and Freesound loops",
+            "maker": "Openverse; Freesound",
+            "how": "Harness art search with license_type=commercial (Openverse) or CC0/CC BY filters (Freesound).",
+            "licence": "Per item; keep commercial-allowed licences and credits.",
+            "shippable": true,
+            "hardware": "Any laptop.",
+            "format": "mp3/wav/ogg (varies)",
+            "sources": [
+              "https://api.openverse.org/v1/schema/?format=json",
+              "https://freesound.org/help/faq/"
+            ]
+          }
+        ],
+        "voice": [
+          {
+            "name": "Piper",
+            "maker": "Open Home Foundation (OHF-Voice/piper1-gpl, formerly rhasspy/piper)",
+            "how": "pip install piper-tts; python3 -m piper_tts.download_voices en_US-joe-medium; python3 -m piper_tts -m en_US-joe-medium -f line.wav -- 'text'. HTTP: pip install 'piper-tts[http]'; python3 -m piper_tts.http_server -m <voice> (port 5000); POST /synthesize {\"text\": ...} returns WAV.",
+            "licence": "Engine GPL-3.0. Each voice has its own dataset licence in its MODEL_CARD. Use only voices on Piper's docs/COMMERCIAL_USE.md list (e.g. en_US-joe-medium, en_US-mike-medium CC0; en_US-sam-medium Apache-2.0) and check the downloaded MODEL_CARD names the rdh or hifi_tts_92 base. en_US-lessac-medium and lessac-derived voices: the Lessac Blizzard 2013 licence excludes commercial use, so not for shipped games.",
+            "shippable": true,
+            "hardware": "CPU (onnxruntime); --cuda optional with onnxruntime-gpu.",
+            "format": "wav",
+            "sources": [
+              "https://github.com/OHF-Voice/piper1-gpl",
+              "https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/docs/CLI.md",
+              "https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/docs/API_HTTP.md",
+              "https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/docs/LICENSING.md",
+              "https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/docs/COMMERCIAL_USE.md"
+            ]
+          },
+          {
+            "name": "Kokoro-82M",
+            "maker": "hexgrad (Kokoro project)",
+            "how": "pip install kokoro soundfile (plus espeak-ng); Python: from kokoro import KPipeline; KPipeline(lang_code='a')(text, voice='af_heart') yields audio; soundfile.write('line.wav', audio, 24000). No CLI documented.",
+            "licence": "Apache-2.0 weights; card: 'can be deployed anywhere from production environments to personal projects'.",
+            "shippable": true,
+            "hardware": "82M parameters. Apple Silicon: PYTORCH_ENABLE_MPS_FALLBACK=1 for GPU. CPU support not stated on fetched pages: unverified.",
+            "format": "wav, 24 kHz",
+            "sources": [
+              "https://huggingface.co/hexgrad/Kokoro-82M",
+              "https://github.com/hexgrad/kokoro"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "T2",
+      "name": "Strong local GPU",
+      "needs": "T1, plus an NVIDIA GPU with 12-24 GB+ VRAM (CUDA) or Apple Silicon with 32 GB+ unified memory (MPS). Several 3D tools are NVIDIA + Linux only, noted per entry.",
+      "media": {
+        "image": [
+          {
+            "name": "FLUX.1 [schnell] via ComfyUI",
+            "maker": "Black Forest Labs; ComfyUI (Comfy-Org)",
+            "how": "python main.py (ComfyUI listens on 127.0.0.1:8188); POST /prompt with an API-format workflow JSON, poll GET /history/{prompt_id}, fetch GET /view. Or diffusers FluxPipeline('black-forest-labs/FLUX.1-schnell'), guidance_scale=0.0, num_inference_steps=4.",
+            "licence": "Apache-2.0: personal, scientific and commercial use. ComfyUI GPL-3.0 (the tool; does not bind images).",
+            "shippable": true,
+            "hardware": "12B parameters, BF16; no minimum VRAM stated (card shows CPU offload). ComfyUI: NVIDIA (cu130), AMD ROCm, Intel Arc, Apple Silicon; claims the biggest open models run on 4 GB VRAM + 8 GB RAM with offload; flags --lowvram, --novram, --cpu (slow).",
+            "format": "png",
+            "sources": [
+              "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+              "https://github.com/comfyanonymous/ComfyUI",
+              "https://docs.comfy.org/development/comfyui-server/comms_routes",
+              "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy/cli_args.py"
+            ]
+          },
+          {
+            "name": "SDXL 1.0 base via ComfyUI",
+            "maker": "Stability AI",
+            "how": "ComfyUI /prompt API as above, or diffusers DiffusionPipeline('stabilityai/stable-diffusion-xl-base-1.0') in float16 on cuda or mps.",
+            "licence": "CreativeML Open RAIL++-M: royalty-free licence incl. commercial use, subject to Attachment A use restrictions; 'Licensor claims no rights in the Output'. (Card's 'research purposes' line is intended-use text, not the licence.)",
+            "shippable": true,
+            "hardware": "3B parameters; CUDA or MPS; CPU offload if VRAM is short. No minimum VRAM stated: unverified.",
+            "format": "png",
+            "sources": [
+              "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
+              "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md"
+            ]
+          },
+          {
+            "name": "Stable Diffusion 3.5 Large via ComfyUI",
+            "maker": "Stability AI",
+            "how": "ComfyUI /prompt API (card links an example workflow), or diffusers StableDiffusion3Pipeline, bfloat16, 28 steps, guidance 3.5; NF4 4-bit quantisation and enable_model_cpu_offload() reduce VRAM.",
+            "licence": "Stability AI Community License: free commercial use under US$1M annual revenue (register), enterprise licence above; you own outputs.",
+            "shippable": true,
+            "hardware": "8B parameters BF16; no minimum VRAM stated: unverified.",
+            "format": "png",
+            "sources": [
+              "https://huggingface.co/stabilityai/stable-diffusion-3.5-large",
+              "https://stability.ai/community-license-agreement"
+            ]
+          },
+          {
+            "name": "FLUX.1 [dev]",
+            "maker": "Black Forest Labs",
+            "how": "Same ComfyUI / diffusers route as schnell.",
+            "licence": "FLUX.1 [dev] Non-Commercial License: the model may be used only non-commercially and not for 'commercial or production purposes' (outputs clause allows commercial use of outputs, but making a commercial game's assets is production use of the model). Not for shipped games without a paid BFL licence.",
+            "shippable": false,
+            "hardware": "As schnell.",
+            "format": "png",
+            "sources": [
+              "https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md"
+            ]
+          }
+        ],
+        "texture": [
+          {
+            "name": "FLUX.1 [schnell] / SDXL texture prompts via ComfyUI",
+            "maker": "Black Forest Labs / Stability AI; ComfyUI",
+            "how": "Generate a flat top-down material image through the ComfyUI /prompt API; make it tile in code (offset-and-blend in canvas) before CanvasTexture. Seamless tiling inside the model is not documented on the fetched pages: unverified.",
+            "licence": "As the image entries (Apache-2.0 / RAIL++-M).",
+            "shippable": true,
+            "hardware": "As the image entries.",
+            "format": "png",
+            "sources": [
+              "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+              "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md"
+            ]
+          },
+          {
+            "name": "TRELLIS.2 PBR textures (with the mesh)",
+            "maker": "Microsoft",
+            "how": "See model entry; the exported GLB carries PBR materials.",
+            "licence": "MIT (model and code); nvdiffrast/nvdiffrec dependencies have their own licences.",
+            "shippable": true,
+            "hardware": "NVIDIA >=24 GB, Linux.",
+            "format": "glb with PBR textures",
+            "sources": [
+              "https://github.com/microsoft/TRELLIS.2"
+            ]
+          }
+        ],
+        "cutout": [
+          {
+            "name": "BiRefNet on GPU",
+            "maker": "ZhengPeng7 (BiRefNet authors)",
+            "how": "transformers AutoModelForImageSegmentation.from_pretrained('ZhengPeng7/BiRefNet', trust_remote_code=True).to('cuda').half(); or rembg[gpu] with -m birefnet-general.",
+            "licence": "MIT (repo and HF weights).",
+            "shippable": true,
+            "hardware": "1024x1024 inference: 3.5 GB (FP16) to 4.8 GB (FP32) per efficiency table, 5.5 GB per usage section; ~17 FPS on RTX 4090. MPS not documented: unverified.",
+            "format": "mask -> png with alpha",
+            "sources": [
+              "https://github.com/ZhengPeng7/BiRefNet",
+              "https://huggingface.co/ZhengPeng7/BiRefNet"
+            ]
+          },
+          {
+            "name": "BRIA RMBG-2.0",
+            "maker": "BRIA AI",
+            "how": "HF briaai/RMBG-2.0 (also rembg's default model 'bria-rmbg').",
+            "licence": "CC BY-NC 4.0; commercial use needs an agreement with BRIA. Not for shipped games.",
+            "shippable": false,
+            "hardware": "~1 GB model at 1024x1024 (per rembg).",
+            "format": "png with alpha",
+            "sources": [
+              "https://huggingface.co/briaai/RMBG-2.0",
+              "https://github.com/danielgatis/rembg"
+            ]
+          }
+        ],
+        "model": [
+          {
+            "name": "TRELLIS (image-large)",
+            "maker": "Microsoft",
+            "how": "Python: TrellisImageTo3DPipeline.from_pretrained('microsoft/TRELLIS-image-large').cuda(); outputs = pipeline.run(image, seed=1); postprocessing_utils.to_glb(...). UI: ./setup.sh --demo; python app.py.",
+            "licence": "MIT for models and most code; diffoctreerast and modified FlexiCubes submodules carry their own licences.",
+            "shippable": true,
+            "hardware": "NVIDIA GPU with at least 16 GB; tested on Linux only; CUDA 11.8/12.2.",
+            "format": "glb (mesh), ply (3D Gaussians)",
+            "sources": [
+              "https://github.com/microsoft/TRELLIS"
+            ]
+          },
+          {
+            "name": "TRELLIS.2-4B",
+            "maker": "Microsoft",
+            "how": "git clone --recursive https://github.com/microsoft/TRELLIS.2; . ./setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm; run the minimal example (loads microsoft/TRELLIS.2-4B, exports GLB) or python app.py.",
+            "licence": "MIT (model and code); nvdiffrast/nvdiffrec separately licensed.",
+            "shippable": true,
+            "hardware": "NVIDIA GPU with at least 24 GB; Linux only; CUDA 12.4 recommended.",
+            "format": "glb with PBR materials (alpha present but inactive by default)",
+            "sources": [
+              "https://github.com/microsoft/TRELLIS.2"
+            ]
+          },
+          {
+            "name": "Stable Fast 3D on GPU",
+            "maker": "Stability AI",
+            "how": "python run.py image.png --output-dir output/ (CUDA, or MPS with PYTORCH_ENABLE_MPS_FALLBACK=1, experimental).",
+            "licence": "Stability AI Community License (free commercial under US$1M revenue, registration required).",
+            "shippable": true,
+            "hardware": "About 6 GB VRAM per image on CUDA; MPS uses more memory; repo suggests CPU on Macs under 32 GB.",
+            "format": "glb, UV-unwrapped, textured",
+            "sources": [
+              "https://github.com/Stability-AI/stable-fast-3d",
+              "https://raw.githubusercontent.com/Stability-AI/stable-fast-3d/main/LICENSE.md"
+            ]
+          },
+          {
+            "name": "TripoSR on GPU",
+            "maker": "VAST AI Research with Stability AI",
+            "how": "python run.py image.png --output-dir output/ --model-save-format glb --bake-texture; python gradio_app.py.",
+            "licence": "MIT (code and weights).",
+            "shippable": true,
+            "hardware": "About 6 GB VRAM per image; under 0.5 s on an A100.",
+            "format": "obj or glb",
+            "sources": [
+              "https://github.com/VAST-AI-Research/TripoSR"
+            ]
+          },
+          {
+            "name": "UniRig (auto-rigging)",
+            "maker": "VAST AI Research",
+            "how": "bash launch/inference/generate_skeleton.sh --input model.glb --output skel.fbx; bash launch/inference/generate_skin.sh --input skel.fbx --output skin.fbx; bash launch/inference/merge.sh --source skin.fbx --target model.glb --output rigged.glb.",
+            "licence": "Code MIT (GitHub); weights MIT (HF VAST-AI/UniRig).",
+            "shippable": true,
+            "hardware": "CUDA GPU with at least 8 GB VRAM; Python 3.11; PyTorch >=2.3.1.",
+            "format": "in: obj/fbx/glb/vrm; out: rigged glb",
+            "sources": [
+              "https://github.com/VAST-AI-Research/UniRig",
+              "https://huggingface.co/VAST-AI/UniRig"
+            ]
+          },
+          {
+            "name": "Hunyuan3D 2.0 / 2.1",
+            "maker": "Tencent Hunyuan",
+            "how": "2.0: python api_server.py --host 0.0.0.0 --port 8080, POST /generate returns glb; Blender add-on. 2.1: Hunyuan3DDiTFlowMatchingPipeline + Hunyuan3DPaintPipeline, or python3 gradio_app.py --low_vram_mode.",
+            "licence": "Tencent Hunyuan 3D 2.0/2.1 Community License: does not apply in the EU, UK and South Korea, and forbids using or displaying the works or their Output outside that Territory; >1M MAU needs a separate licence. A browser game playable worldwide displays the output in excluded territories, so not for shipped games.",
+            "shippable": false,
+            "hardware": "2.0: 6 GB shape, 16 GB shape+texture. 2.1: 10 GB shape, 21 GB texture, 29 GB total. README lists macOS/Windows/Linux; MPS not stated: unverified.",
+            "format": "glb/obj (trimesh); 2.1 PBR",
+            "sources": [
+              "https://github.com/Tencent-Hunyuan/Hunyuan3D-2",
+              "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2/main/LICENSE",
+              "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
+              "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/main/LICENSE"
+            ]
+          }
+        ],
+        "lighting": [
+          {
+            "name": "PBR GLB from TRELLIS.2 under three.js IBL + Poly Haven HDRI",
+            "maker": "Microsoft; Poly Haven; three.js",
+            "how": "Load the PBR GLB, light it with a Poly Haven HDRI or RoomEnvironment through PMREMGenerator and a shadow-casting DirectionalLight. No open lighting-generation model was checked.",
+            "licence": "MIT / CC0 / MIT.",
+            "shippable": true,
+            "hardware": "As TRELLIS.2 for the asset; any WebGL browser for the light.",
+            "format": "runtime",
+            "sources": [
+              "https://github.com/microsoft/TRELLIS.2",
+              "https://polyhaven.com/license",
+              "https://threejs.org/docs/pages/RoomEnvironment.html"
+            ]
+          }
+        ],
+        "sound": [
+          {
+            "name": "Stable Audio Open 1.0",
+            "maker": "Stability AI",
+            "how": "stable-audio-tools get_pretrained_model('stabilityai/stable-audio-open-1.0') + generate_diffusion_cond(steps=100, cfg_scale=7, sampler 'dpmpp-3m-sde'); or diffusers StableAudioPipeline float16 on CUDA. Gated on HF.",
+            "licence": "Stability AI Community License (free commercial under US$1M revenue, registration). Trained on CC0/CC BY/CC Sampling+ Freesound and FMA audio. Card: better at sound effects and field recordings than music; no realistic vocals.",
+            "shippable": true,
+            "hardware": "1B parameters; example uses CUDA, falls back to CPU. VRAM not stated: unverified.",
+            "format": "wav, stereo 44.1 kHz, up to 47 s",
+            "sources": [
+              "https://huggingface.co/stabilityai/stable-audio-open-1.0",
+              "https://stability.ai/community-license-agreement"
+            ]
+          },
+          {
+            "name": "AudioGen (AudioCraft)",
+            "maker": "Meta (facebookresearch/audiocraft)",
+            "how": "AudioCraft Python API (audiocraft.models.AudioGen).",
+            "licence": "Code MIT; weights CC-BY-NC 4.0. Not for shipped games.",
+            "shippable": false,
+            "hardware": "Not stated: unverified.",
+            "format": "wav",
+            "sources": [
+              "https://github.com/facebookresearch/audiocraft",
+              "https://huggingface.co/facebook/audiogen-medium"
+            ]
+          },
+          {
+            "name": "AudioLDM 2",
+            "maker": "Haohe Liu et al. (University of Surrey, CVSSP)",
+            "how": "audioldm2 -t \"prompt\" (CLI); diffusers AudioLDM2Pipeline('cvssp/audioldm2').",
+            "licence": "Repo LICENSE and HF checkpoints: CC BY-NC-SA 4.0. Not for shipped games.",
+            "shippable": false,
+            "hardware": "cpu, cuda or mps; mps needs about 20 GB RAM.",
+            "format": "wav, 16 kHz (48 kHz variant exists)",
+            "sources": [
+              "https://github.com/haoheliu/AudioLDM2",
+              "https://raw.githubusercontent.com/haoheliu/AudioLDM2/main/LICENSE",
+              "https://huggingface.co/cvssp/audioldm2"
+            ]
+          }
+        ],
+        "music": [
+          {
+            "name": "ACE-Step 1.5",
+            "maker": "ACE Studio and StepFun (ACE-Step / ACE-Music)",
+            "how": "uv sync; uv run acestep-api (REST on localhost:8001): POST /release_task -> task_id, POST /query_result, GET /v1/audio?path=...; audio_format mp3/wav/flac/opus/aac. UI: uv run acestep (localhost:7860).",
+            "licence": "Code MIT; weights MIT (HF ACE-Music/Ace-Step1.5). Model card: generated music may be used for commercial purposes; trained on licensed, royalty-free/public-domain and synthetic data. Repo asks users to disclose AI involvement.",
+            "shippable": true,
+            "hardware": "Under 4 GB VRAM claimed for the base; 2B turbo <=6 GB with LM off + INT8 + CPU offload; XL >=12 GB (offload+quant) or >=20 GB. CUDA recommended; MPS/MLX on Apple Silicon and CPU listed as supported.",
+            "format": "mp3/wav/flac/opus/aac, 10 s to 10 min",
+            "sources": [
+              "https://github.com/ace-step/ACE-Step-1.5",
+              "https://raw.githubusercontent.com/ace-step/ACE-Step-1.5/main/docs/en/API.md",
+              "https://huggingface.co/ACE-Music/Ace-Step1.5"
+            ]
+          },
+          {
+            "name": "MusicGen (AudioCraft)",
+            "maker": "Meta (facebookresearch/audiocraft)",
+            "how": "AudioCraft Python API (audiocraft.models.MusicGen) or transformers.",
+            "licence": "Code MIT; weights CC-BY-NC 4.0 (HF facebook/musicgen-small). Not for shipped games.",
+            "shippable": false,
+            "hardware": "Not stated: unverified.",
+            "format": "wav",
+            "sources": [
+              "https://github.com/facebookresearch/audiocraft",
+              "https://huggingface.co/facebook/musicgen-small"
+            ]
+          },
+          {
+            "name": "Stable Audio Open 1.0 (loops/stings)",
+            "maker": "Stability AI",
+            "how": "As in sound; short loops and stings only (card: weaker at music).",
+            "licence": "Stability AI Community License.",
+            "shippable": true,
+            "hardware": "As in sound.",
+            "format": "wav, stereo 44.1 kHz, up to 47 s",
+            "sources": [
+              "https://huggingface.co/stabilityai/stable-audio-open-1.0"
+            ]
+          }
+        ],
+        "voice": [
+          {
+            "name": "CosyVoice 2 / Fun-CosyVoice3-0.5B",
+            "maker": "Alibaba Tongyi (FunAudioLLM)",
+            "how": "Clone with submodules, conda Python 3.10, pip install -r requirements.txt; python example.py; web UI python3 webui.py --port 50000 --model_dir ...; FastAPI/gRPC server in runtime/python (Docker, NVIDIA runtime).",
+            "licence": "Repo Apache-2.0; HF weights FunAudioLLM/CosyVoice2-0.5B and Fun-CosyVoice3-0.5B-2512 tagged apache-2.0. README disclaimer says its demo content is 'for academic purposes only'.",
+            "shippable": true,
+            "hardware": "NVIDIA implied by Docker examples; VRAM not stated: unverified.",
+            "format": "wav (sample rate not stated: unverified)",
+            "sources": [
+              "https://github.com/FunAudioLLM/CosyVoice",
+              "https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B",
+              "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
+            ]
+          },
+          {
+            "name": "Chatterbox (incl. Turbo/Nano, Multilingual V3)",
+            "maker": "Resemble AI",
+            "how": "pip install chatterbox-tts; ChatterboxTTS.from_pretrained(device='cuda'|'mps'|'cpu').generate(text); torchaudio.save('line.wav', wav, model.sr).",
+            "licence": "Code MIT; HF weights ResembleAI/chatterbox and chatterbox-turbo tagged MIT. Project retired and unmaintained since August 2026. Every output carries Resemble's Perth watermark.",
+            "shippable": true,
+            "hardware": "CUDA, MPS or CPU; Nano is 3x faster than realtime on 8 CPU cores.",
+            "format": "wav (model.sr)",
+            "sources": [
+              "https://github.com/resemble-ai/chatterbox",
+              "https://huggingface.co/ResembleAI/chatterbox"
+            ]
+          },
+          {
+            "name": "Kokoro-82M on GPU",
+            "maker": "hexgrad (Kokoro project)",
+            "how": "As T1; faster on CUDA/MPS.",
+            "licence": "Apache-2.0.",
+            "shippable": true,
+            "hardware": "MPS via PYTORCH_ENABLE_MPS_FALLBACK=1.",
+            "format": "wav, 24 kHz",
+            "sources": [
+              "https://github.com/hexgrad/kokoro"
+            ]
+          },
+          {
+            "name": "F5-TTS",
+            "maker": "SWivid (F5-TTS authors)",
+            "how": "f5-tts_infer-cli --model F5TTS_v1_Base --ref_audio ref.wav --ref_text '...' --gen_text '...'; f5-tts_infer-gradio.",
+            "licence": "Code MIT; pretrained models CC-BY-NC (Emilia training data). Not for shipped games.",
+            "shippable": false,
+            "hardware": "NVIDIA CUDA, AMD ROCm (Linux), Intel XPU, Apple Silicon; VRAM not stated.",
+            "format": "wav (not stated: unverified)",
+            "sources": [
+              "https://github.com/SWivid/F5-TTS"
+            ]
+          },
+          {
+            "name": "XTTS-v2",
+            "maker": "Coqui",
+            "how": "TTS('tts_models/multilingual/multi-dataset/xtts_v2').tts_to_file(text, speaker_wav=..., language=...).",
+            "licence": "Coqui Public Model License: 'allows only non-commercial use of a machine learning model and its outputs'. Not for shipped games.",
+            "shippable": false,
+            "hardware": "Not stated: unverified.",
+            "format": "wav",
+            "sources": [
+              "https://huggingface.co/coqui/XTTS-v2",
+              "https://huggingface.co/coqui/XTTS-v2/raw/main/LICENSE.txt"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "T3",
+      "name": "Paid mainstream APIs",
+      "needs": "T1, plus paid API keys. Only the vendors already wired into the harness.",
+      "media": {
+        "image": [
+          {
+            "name": "OpenAI GPT Image (gpt-image-2 / gpt-image-2.5-sunburst)",
+            "maker": "OpenAI",
+            "how": "POST https://api.openai.com/v1/images/generations (harness cli/lib/providers/openai.mjs). Default model gpt-image-2.5-sunburst (gpt-image-1 was shut down on 2026-10-23); choose another with --param model=<id>. Sheets from ga art gen are keyed and cut locally.",
+            "licence": "OpenAI Terms of Use: 'you (a) retain your ownership rights in Input and (b) own the Output'; OpenAI assigns its rights in Output to you. (API use is also under OpenAI's business terms, not fetched here.)",
+            "shippable": true,
+            "hardware": "None local. Price: gpt-image-2 and 2.5-sunburst image output US$30 per 1M tokens (Batch US$15); image input US$8; text input US$5. Per-image prices not listed (OpenAI points to a calculator).",
+            "format": "png",
+            "sources": [
+              "https://developers.openai.com/api/docs/pricing",
+              "https://developers.openai.com/api/docs/models/gpt-image-1",
+              "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+              "https://openai.com/policies/row-terms-of-use/"
+            ]
+          }
+        ],
+        "texture": [
+          {
+            "name": "OpenAI GPT Image texture prompts; Meshy retexture",
+            "maker": "OpenAI; Meshy",
+            "how": "Material image via OpenAI images (tile in code); Meshy retexture for an existing mesh.",
+            "licence": "Vendor terms; Meshy paid plans: 'Private & Customer owned' assets.",
+            "shippable": true,
+            "hardware": "None local. Meshy retexture 10 credits (2K/4K) or 15 (8K).",
+            "format": "png; glb textures",
+            "sources": [
+              "https://developers.openai.com/api/docs/pricing",
+              "https://docs.meshy.ai/en/api/pricing",
+              "https://www.meshy.ai/pricing"
+            ]
+          }
+        ],
+        "cutout": [
+          {
+            "name": "Harness key on a paid image",
+            "maker": "Game-Anything harness",
+            "how": "Generate on flat #FF00FF with OpenAI, then the local cutout step (keeps alpha, else magenta key). Whether gpt-image-2.5 supports a transparent background is not on the fetched model page: unverified.",
+            "licence": "Own code.",
+            "shippable": true,
+            "hardware": "Local Node.",
+            "format": "png with alpha",
+            "sources": [
+              "harness/cli/lib/media-gen.mjs",
+              "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst"
+            ]
+          }
+        ],
+        "model": [
+          {
+            "name": "Meshy image-to-3D, rigging, animation",
+            "maker": "Meshy",
+            "how": "Harness media-gen meshy provider (API v2).",
+            "licence": "Paid plans: 'Private & Customer owned'; Free plan assets CC BY 4.0. API needs Pro plan or higher.",
+            "shippable": true,
+            "hardware": "None local. Credits: image-to-3D 20 (mesh only), 30 (2K/4K texture), 35 (8K); rigging 5; animation 3 per action; remesh 5. USD per credit not on API page; plan prices on meshy.ai/pricing were shown only in JPY (Pro ¥3,084/mo, 1,000 credits): USD unverified.",
+            "format": "glb",
+            "sources": [
+              "https://docs.meshy.ai/en/api/pricing",
+              "https://www.meshy.ai/pricing"
+            ]
+          },
+          {
+            "name": "Tripo image-to-model, auto rig, retarget",
+            "maker": "Tripo (VAST AI)",
+            "how": "Harness media-gen tripo provider (API v3, model v3.1-20260211).",
+            "licence": "Tripo terms (not re-fetched: unverified).",
+            "shippable": "unverified",
+            "hardware": "None local. 1 credit = US$0.01. Image to 3D: H3.1 US$0.20 (no texture) / US$0.30 (standard texture); H3.5 US$0.30 / US$0.40 (preview pricing). Auto rig US$0.25; retarget US$0.10 per animation; HD texture +US$0.10.",
+            "format": "glb",
+            "sources": [
+              "https://developers.tripo3d.ai/en/pricing",
+              "https://developers.tripo3d.ai/en/docs/billing"
+            ]
+          }
+        ],
+        "lighting": [
+          {
+            "name": "No paid lighting vendor; three.js lights + Poly Haven HDRI",
+            "maker": "three.js; Poly Haven",
+            "how": "Same as T0/T1: lighting stays in code. Meshy/Tripo textured GLBs light correctly under PMREM IBL.",
+            "licence": "MIT / CC0.",
+            "shippable": true,
+            "hardware": "Any WebGL browser.",
+            "format": "runtime",
+            "sources": [
+              "https://threejs.org/docs/pages/RoomEnvironment.html",
+              "https://polyhaven.com/license"
+            ]
+          }
+        ],
+        "sound": [
+          {
+            "name": "ElevenLabs sound effects",
+            "maker": "ElevenLabs",
+            "how": "Harness media-gen elevenlabs provider (text-to-sound-effects).",
+            "licence": "Commercial licence listed from the Starter plan up; Free plan commercial terms unclear on the pricing page: use a paid plan.",
+            "shippable": true,
+            "hardware": "None local. US$0.12 per minute.",
+            "format": "mp3",
+            "sources": [
+              "https://elevenlabs.io/pricing/api",
+              "https://elevenlabs.io/pricing"
+            ]
+          }
+        ],
+        "music": [
+          {
+            "name": "ElevenLabs music",
+            "maker": "ElevenLabs",
+            "how": "Harness media-gen elevenlabs provider (music compose).",
+            "licence": "As sound (paid plan for commercial licence).",
+            "shippable": true,
+            "hardware": "None local. US$0.15 per minute; US$1.50 per finetune.",
+            "format": "mp3",
+            "sources": [
+              "https://elevenlabs.io/pricing/api",
+              "https://elevenlabs.io/pricing"
+            ]
+          }
+        ],
+        "voice": [
+          {
+            "name": "ElevenLabs text-to-speech",
+            "maker": "ElevenLabs",
+            "how": "Harness media-gen elevenlabs provider (text-to-speech).",
+            "licence": "As sound (paid plan for commercial licence).",
+            "shippable": true,
+            "hardware": "None local. Per 1K characters: Flash/Turbo US$0.04; v2 Multilingual, v3, v4 US$0.08; v3 Conversational, v4 Turbo US$0.04. Plans: Starter US$6/mo, Creator US$22, Pro US$99, Scale US$299, Business US$990.",
+            "format": "mp3",
+            "sources": [
+              "https://elevenlabs.io/pricing/api",
+              "https://elevenlabs.io/pricing"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

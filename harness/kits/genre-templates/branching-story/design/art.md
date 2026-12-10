@@ -6,6 +6,12 @@ a press, deck or projector. Reaching publication changes the light and opens
 the view toward the waiting street. The phone view crops the wall and keeps
 both people, both clips and the machine in frame.
 
+Run state lives on the desk, not in a status line: the person holding your
+promise wears a ribbon, the slip beside the machine shows the copy going to
+press (photo, sketch or house print), and from the proof on a credit strip runs
+along its foot or shows as a torn red gap. Each clip names the move and its
+cost in minutes and audience, worked out from the rules before you commit.
+
 - Ink & Paper. Lantern Lane uses carved frames, broken hatch marks and warm
   pools of light around a broadsheet press. The paper and author mark carry
   decisions. Refer to the local Ink & Paper kit sample for linework and warm stock.

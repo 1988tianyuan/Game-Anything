@@ -24,11 +24,14 @@ export function validateRules(rules) {
         return !valid;
       })) throw new Error('Campaign needs four or more named stations with valid radii and phase anchors');
   if (!Array.isArray(legs) || legs.length < 3 || new Set(legs.map(({ id }) => id)).size !== legs.length ||
-      legs.some(({ id, from, to, cargo, margin, slack, lock }, i) =>
+      legs.some(({ id, from, to, cargo, margin, slack, lock, tows, ceiling }, i) =>
         !slug.test(id ?? '') || !prior.has(from) || !prior.has(to) || from === to ||
         !range(cargo, whole) || !positive(margin) || !Number.isSafeInteger(slack) || slack < 0 ||
-        (i === 0 ? lock !== 'pro' : lock !== undefined || from !== legs[i - 1].to))) {
-    throw new Error('Campaign needs a linked list of contracts and a pro-only opening');
+        (i === 0 ? lock !== 'pro' : lock !== undefined || from !== legs[i - 1].to ||
+          tows !== undefined || ceiling !== undefined) ||
+        (tows !== undefined && (!Number.isSafeInteger(tows) || tows < 0 || !slack)) ||
+        (ceiling !== undefined && !positive(ceiling)))) {
+    throw new Error('Campaign needs a linked list of contracts and a pro-only opening; only the opening may set tows or a ceiling');
   }
   const findStation = (id) => stations.find((station) => station.id === id);
   const [firstFrom, firstTo] = [legs[0].from, legs[0].to].map(findStation);
@@ -45,7 +48,7 @@ export function validateRules(rules) {
         !range(tier.offset, whole) || !range(tier.cargo, whole) ||
         !inField(tier.radius[1] + tier.offset[1]) ||
         (i === 0 ? !inField(tier.radius[0] - tier.offset[1]) || !range(tier.along) ||
-          !whole(tier.budget) || !range(tier.deadlineTicks, whole)
+          !whole(tier.budget) || !range(tier.deadlineTicks, whole) || (tier.ceiling !== undefined && !positive(tier.ceiling))
           : !positive(tier.margin) || !whole(tier.slack) || tier.offset[0] <= p.captureRadius ||
             (i >= 2 && (!range(tier.aheadDegrees) || !range(tier.catchCargo, whole) || !whole(tier.catchSlack))) ||
             (i === 3 && !range(tier.returnCargo, whole))))) throw new Error('Rules need close-pass, transfer, phasing and return task tiers');

@@ -62,7 +62,8 @@ for (const theme of ['default', 'echo-archive', 'zenith']) {
     follow(g, (S) => S.round === 2 && S.mode === 'vote');
     const before = g.api.snapshot();
     assert.equal(g.S.present, g.S.quorum - 1);
-    assert.deepEqual(plain(g.api.actionTags('vote')), ['K1:violate']);
+    assert.deepEqual(plain(g.api.actionTags('vote')), ['K1:violate', 'K2:violate']);
+    assert.deepEqual(plain(g.api.actionTags('recall')), ['K1:follow']);
     assert.equal(g.api.step('vote'), true);
     assert.equal(g.api.status(), 'lost');
     assert.equal(g.S.notice, 'noQuorum');
@@ -164,4 +165,16 @@ test('match the objection to earn yes; a mismatched reply strengthens opposition
   assert.equal(g.S.yes, before.yes + 1);
   assert.equal(g.S.no, before.no);
   assert.equal(g.def.env.reward(g.S), .08);
+});
+
+test('the hearing vote decides whether a witness promise carries into the final sitting', () => {
+  const g = setup();
+  opening(g, 'witness');
+  follow(g, (S) => S.round === 1 && S.mode === 'vote');
+  const tags = plain(g.api.actionTags('vote'));
+  assert.ok(tags.includes('K2:follow'));
+  assert.ok(tags.includes('K3:follow'));
+  g.api.step('vote');
+  assert.equal(g.S.round, 2);
+  assert.equal(g.S.notice, 'witnessReturn');
 });

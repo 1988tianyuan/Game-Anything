@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "about": "Where a game's look comes from. Start from the subject's own world: the materials, crafts, print and screen media, places and era its people actually live with. These lists are prompts for that search, not a menu; a bible may name something on none of them.",
+  "sources": [
+    "the trade's own tools and documents (charts, ledgers, blueprints, field notebooks, instrument dials, shipping labels)",
+    "the region's crafts (lacquer, batik, azulejo tile, embroidery, woodblock, enamel, carved stone, woven reed)",
+    "the era's print and screen media (travel posters, pulp covers, botanical plates, propaganda posters, tourist postcards, broadcast graphics)",
+    "the material the subject is made of (glass, rust, wax, coral, porcelain, felt, neon, ice, bark)",
+    "the subject's natural light (underwater caustics, operating-theatre white, sodium street lamps, candle and firelight, polar low sun, desert noon)"
+  ],
+  "media": [
+    "painterly concept art with visible brush strokes and cinematic light",
+    "stylised 3D render with hand-painted textures and soft global illumination",
+    "matte painting with atmospheric perspective",
+    "gouache on toned paper", "oil paint with palette-knife texture", "watercolour with salt and bloom textures",
+    "linocut or woodcut with carved line texture", "screen print with limited overlapping inks", "etching or engraving cross-hatch",
+    "stained glass with lead lines", "cut paper and layered card with real shadows", "felt and fabric appliqué",
+    "clay and plasticine with fingerprints", "lacquer and gold leaf", "ceramic glaze and crackle",
+    "blueprint and technical drawing", "scientific plate illustration", "chalk on blackboard",
+    "neon tube and glass on dark", "pixel art at a fixed low resolution", "isometric miniature photography look",
+    "ink brush with dry-brush texture", "pastel on rough paper", "collage of period photographs and paper"
+  ],
+  "aaa": [
+    "one motivated key light with a coloured rim or bounce, and a clear focal contrast",
+    "value hierarchy: the playable subject is the strongest read; backgrounds recede in atmosphere",
+    "materials rendered so you can tell what things are made of",
+    "detail concentrated where the player looks, calm everywhere else",
+    "a limited, intentional palette with warm and cool sides, not every hue at full saturation",
+    "silhouettes that read in black alone"
+  ],
+  "generic": ["cute", "cartoon", "cartoony", "vibrant", "colorful", "colourful", "stylized", "stylised", "modern", "clean",
+    "simple", "minimal", "minimalist", "flat", "digital", "art", "illustration", "style", "game", "3d", "2d", "render",
+    "beautiful", "high", "quality", "detailed", "nice", "fun", "playful", "bright", "a", "an", "the", "with", "and", "of", "in"]
+}

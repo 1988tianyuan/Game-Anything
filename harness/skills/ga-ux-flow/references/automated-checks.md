@@ -53,7 +53,7 @@ for `firstlook`. Repeat the first-minute path in both locales. Keep readable lab
 the sampled action controls in normal play and check the scene, response and endings
 again with text concealed in `notext`.
 
-## 3. Proposed checks (U1–U27)
+## 3. Proposed checks (U1–U28)
 
 ### Flow and onboarding
 
@@ -88,6 +88,11 @@ Click `[data-ga-ui=start]`: `data-ga-state` becomes `playing`. Click `[data-ga-u
 `[data-ga-ui=reset]`: the game returns to `ready` with its starting values. Keyboard: Enter or
 Space from `ready` starts, Escape toggles pause, R from `paused` resets. Report which control or
 key failed; a game with no state attribute reports NOT_RUN.
+
+**U28 Play is not a choice menu** (FAIL). At the layout sizes, a sampled decision is a choice
+menu when two or more enabled moves are all worded buttons (≥ 4 CJK characters or ≥ 8 letters,
+no picture inside) stacked in one column or one row of equal boxes. Cards and pictured targets
+are objects. FAIL when ≥ 4 decisions were sampled and ≥ 75 % are choice menus.
 
 ### Consequences, risk, limits
 
@@ -242,6 +247,7 @@ tiles. Use the tile check as a proxy for visual grouping, then confirm by eye.
 | U25 | primary in top-10 % salient tiles | WARN | heuristic |
 | U26 | every legal action reachable, ≤ 1 UI click deep | FAIL | player-flow §2 |
 | U27 | start pauses the clock; pause freezes it; reset returns to ready | FAIL | ux-contract.md; house rule |
+| U28 | < 75 % of sampled decisions are a worded choice menu | FAIL | product rule 5 |
 
 ## 5. Where they fit
 

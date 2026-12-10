@@ -27,6 +27,8 @@
     const board = S.boards[S.round];
     const n = S.pieces.length;
     S.target = S.boards.length;
+    // Moves left on the board being wired; the browser shows this as the move meter.
+    S.left = board.limit - S.spent;
     S.pressure = board.slots.slice(n).reduce((sum, mask) => sum + Math.log2(OPTIONS[mask].length), 0) /
       (config.campaign.length * Math.log2(3));
     return board;

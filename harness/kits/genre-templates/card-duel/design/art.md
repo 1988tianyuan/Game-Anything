@@ -6,6 +6,6 @@ The face-on board shows two bench machines under one shared target. At a glance,
 - **Ink & Paper** makes the bench a printed wall specimen plate. Fine hatching, a warm ruled backing, serif labels and cross sections give it a physical printed surface.
 - **Bold Comic** uses heavy continuous outlines on coil rigs, purple and yellow blocks, sparse halftone and a big contact burst.
 
-On phones the two benches stay side-by-side. The four fitting slots stay on one row down to 320 CSS pixels. Keep a series card's fitting tag and the actual path change in the same glance. A readable feedback strip above the tray records the last heat, including a zero-point miss.
+On phones the two benches stay side-by-side. The four fitting slots stay on one row down to 320 CSS pixels. Keep a series card's fitting tag and the actual path change in the same glance. Each bench displays its earned points after the heat is judged, including a zero-point miss.
 
-The halls have exposed runner belts and rotating fans. The meter is bolted to its rail and answers the installed fixture before the reading settles. All world art uses original canvas geometry. The pack supplies palette and component CSS. Typography uses system fonts. The optional audio uses shared synthesized cues.
+The halls have exposed runner belts and rotating fans. The two meters answer their bench's fixtures with a needle sweep and react when the readings lock. All world art uses original canvas geometry. The pack supplies palette and component CSS. Typography uses system fonts. The optional audio uses shared synthesized cues.

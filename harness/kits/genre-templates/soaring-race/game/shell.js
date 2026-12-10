@@ -18,15 +18,18 @@ const kernel = window.GAKernel(R, (resetState) => (episodeSeed) => {
 const G = window.__GA__ = kernel.api;
 window.__GA_READY__ = false;
 
-const ui = Object.fromEntries(['stage', 'objects', 'mast', 'track', 'stats', 'news', 'cab', 'end', 'menu',
+const ui = Object.fromEntries(['stage', 'objects', 'mast', 'track', 'stats', 'news', 'end', 'menu',
   'pause', 'resume', 'reset', 'restart', 'locale', 'sound', 'course-picker'].map((id) => [id, $('#' + id)]));
+// The on-screen stick mirrors the keyboard: each pad shows its key cap and declares the shortcut.
 const controls = [
-  { id: 'slower', glyph: '−', key: 'ArrowDown' },
-  { id: 'faster', glyph: '+', key: 'ArrowUp' },
-  { id: 'wait', glyph: '·', key: ' ' },
-  { id: 'steeper', glyph: '↶', key: 'ArrowLeft' },
-  { id: 'shallower', glyph: '↗', key: 'ArrowRight' },
+  { id: 'slower', glyph: '−', key: 'ArrowDown', cap: '↓', shortcut: 'ArrowDown' },
+  { id: 'faster', glyph: '+', key: 'ArrowUp', cap: '↑', shortcut: 'ArrowUp' },
+  { id: 'wait', glyph: '·', key: ' ', cap: '␣', shortcut: 'Space' },
+  { id: 'steeper', glyph: '↶', key: 'ArrowLeft', cap: '←', shortcut: 'ArrowLeft' },
+  { id: 'shallower', glyph: '↗', key: 'ArrowRight', cap: '→', shortcut: 'ArrowRight' },
 ];
+// Clearance under this many metres turns the height meter into a landout warning.
+const LOW_CLEARANCE = 150;
 const tutorialScript = { version: 1, goal: 'goal', steps: [
   { action: 'faster', prompt: 'tutorial.faster', confirm: 'tutorial.fasterOk' },
   { action: 'steeper', prompt: 'tutorial.steeper', confirm: 'tutorial.steeperOk' },
@@ -49,7 +52,18 @@ let tutorialCue;
 let helpAt = 0;
 let newRun = true;
 let renderOne = true;
+let reducedAt = -Infinity;
+let ticking = false;
+let seen = null;
+// The wing acts on the pilot's moves (input or API), not on the clock's own hold ticks.
+let revision = 0;
+let move = null;
+let moveTime = -Infinity;
 let scene;
+// With reduced motion the chase view, the pad advice and the flight note hold still: they redraw on
+// the pilot's own input, on a change of outcome, and otherwise once per REDUCED_REFRESH_MS while
+// the instruments stay live.
+const REDUCED_REFRESH_MS = 2000;
 
 function element(parent, tag, attrs = {}) {
   const item = document.createElement(tag);
@@ -65,10 +79,11 @@ const length = (n) => n + (lang === 'en' ? ' m' : ' 米');
 const clock = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 
 const flightCard = element(ui.objects, 'section', { class: 'grips' });
-const buttons = new Map(controls.map(({ id, glyph }) => {
+const buttons = new Map(controls.map(({ id, glyph, cap, shortcut }) => {
   const button = element(flightCard, 'button', { class: 'ga-button grip', type: 'button',
-    'data-ga-action': id, 'data-ga-world-object': id });
+    'data-ga-action': id, 'data-ga-world-object': id, 'aria-keyshortcuts': shortcut });
   element(button, 'span', { class: 'grip-icon', 'aria-hidden': 'true' }).textContent = glyph;
+  element(button, 'span', { class: 'grip-key', 'aria-hidden': 'true' }).textContent = cap;
   const title = element(button, 'span', { class: 'grip-label' });
   button.onclick = () => input(id);
   return [id, { button, title }];
@@ -82,19 +97,25 @@ const meMark = element(line, 'i', { class: 'race-mark you', 'aria-hidden': 'true
 const rivalMark = element(line, 'i', { class: 'race-mark other', 'aria-hidden': 'true' });
 const finishMark = element(line, 'i', { class: 'finish-mark', 'aria-hidden': 'true' });
 const rivalText = element(ui.track, 'span', { class: 'rival-meter' });
-const hints = element(ui.cab, 'p', { class: 'keyboard' });
 const result = {
   title: $('#end h2'), cause: $('#end [data-ga-cause]'), recap: $('#end .recap'), tally: $('#tally'),
 };
 const picker = element(ui['course-picker'], 'select', { id: 'tier' });
 const pickerLabel = element(ui['course-picker'], 'label', { for: 'tier' });
 const options = [0, 1, 2, 3].map((day) => element(picker, 'option', { value: String(day) }));
-const measures = ['speed', 'lift', 'margin', 'height'].map((key) => {
-  const el = element(ui.stats, 'div', { class: 'instrument', 'data-ga-meter': key, 'data-ga-fail': 'below' });
+// Meter keys are state paths. Only clearance ends a flight (a landout at 0 m), so only it carries a
+// fail threshold; the other instruments colour themselves when they read against you.
+const measures = [['speed', 'v'], ['lift', 'netto'], ['margin', 'margin'], ['height', 'agl']].map(([key, path]) => {
+  const el = element(ui.stats, 'div', { class: 'instrument', 'data-ga-meter': path });
+  if (key === 'height') {
+    el.dataset.gaFail = 'below';
+    el.dataset.gaThreshold = '0';
+  }
   const label = element(el, 'span', { class: 'instrument-name', 'data-ga-meter-label': '' });
   const value = element(el, 'strong', { class: 'instrument-value' });
   const sub = element(el, 'span', { class: 'instrument-detail' });
-  return { key, el, label, value, sub };
+  const warning = key === 'height' ? element(el, 'span', { class: 'instrument-warning', 'data-ga-warning': '' }) : null;
+  return { key, el, label, value, sub, warning };
 });
 
 function input(id) {
@@ -102,6 +123,7 @@ function input(id) {
   const now = window.GAPlayTime();
   if (!G.step(id)) return false;
   started = true;
+  renderOne = true;
   nextTick = now + R.TICK_MS;
   if (audio && id !== 'wait') playCue('good', id === 'steeper' ? 'sine' : 'triangle');
   return true;
@@ -149,14 +171,20 @@ const flight = (S) => {
   return { ...copy(S), rival: copy(S.rival) };
 };
 kernel.on((event, action) => {
-  dirty = renderOne = true;
+  dirty = true;
   const S = kernel.S;
+  if (!reduced.matches || !ticking || S.status !== 'playing') renderOne = true;
   if (event === 'step') {
     prev = sample;
     sample = flight(S);
     const now = window.GAPlayTime();
     stepTime = now;
     lastAction = action.id;
+    if (!ticking) {
+      move = action.id;
+      moveTime = now;
+      revision++;
+    }
     if (lastAction === 'faster' || lastAction === 'steeper') tutorialCue = lastAction;
     if (audio) {
       const cue = S.events.find(({ k }) => ['home', 'stall', 'landout', 'sunset', 'lift', 'final-glide'].includes(k));
@@ -164,8 +192,8 @@ kernel.on((event, action) => {
     }
   } else {
     prev = sample = flight(S);
-    lastAction = null;
-    stepTime = -Infinity;
+    lastAction = move = null;
+    stepTime = moveTime = -Infinity;
     nextTick = Infinity;
     started = false;
     sceneTime = 0;
@@ -176,7 +204,7 @@ kernel.on((event, action) => {
 
 function flightNote(o, S) {
   if (o.recovering) return t('stalled');
-  if (!S.turn) return t('brief');
+  if (!S.turn) return '';
   if (o.bank) return t(o.vario > 0.3 ? 'climb' : 'weak');
   if (o.netto > 1.15) return t('liftHere');
   if (o.arrival >= 0) return t('clear');
@@ -197,7 +225,9 @@ function show() {
   document.documentElement.lang = lang;
   document.title = L.title;
   $('#mast h1').textContent = L.title;
-  $('.goal').textContent = L.goal;
+  const subtitle = $('#mast .goal');
+  subtitle.dataset.gaCopy = 'subtitle';
+  subtitle.textContent = L.subtitle;
   ui.locale.textContent = L.language;
   ui.pause.textContent = L.pause;
   ui.sound.textContent = audio ? L.mute : L.sound;
@@ -213,16 +243,18 @@ function show() {
   ui.mast.inert = paused || end;
   ui.objects.inert = paused || end;
   ui.objects.hidden = end;
-  hints.textContent = L.keyHint;
 
+  // With reduced motion, the pad advice and the flight note follow the held view, not every clock tick.
+  if (!reduced.matches || renderOne || !seen) seen = { o, turn: S.turn };
   const legal = new Set(G.legalActions().map(({ id }) => id));
   for (const [id, { button, title }] of buttons) {
     title.textContent = L.labels[id];
     button.disabled = !legal.has(id);
-    const hot = !S.turn ? id === 'faster' : o.netto > 1.15 && !o.bank && o.arrival < 0 ? id === 'steeper' :
-      o.bank && (o.vario < 0.32 || o.arrival > 70) && id === 'shallower';
+    const v = seen.o;
+    const hot = !seen.turn ? id === 'faster' : v.netto > 1.15 && !v.bank && v.arrival < 0 ? id === 'steeper' :
+      v.bank && (v.vario < 0.32 || v.arrival > 70) && id === 'shallower';
     button.toggleAttribute('data-primary', Boolean(hot && legal.has(id)));
-    button.toggleAttribute('data-engaged', lastAction === id);
+    button.toggleAttribute('data-engaged', move === id);
   }
 
   distanceText.textContent = L.distance + '  ' + distance(o.distance);
@@ -237,30 +269,29 @@ function show() {
   rivalText.hidden = S.rival.mode === 'out';
 
   const readings = {
-    speed: { now: o.airspeed, min: R.V_MIN, max: R.V_MAX, threshold: Math.ceil(R.stallSpeed(o.bank)),
-      value: o.airspeed === o.target ? o.airspeed : o.airspeed + ' → ' + o.target, sub: L.units.speed },
-    lift: { now: o.netto, min: -8, max: 12, threshold: 0, value: sign(o.netto.toFixed(1)), sub: L.units.lift },
-    margin: { now: o.arrival, min: -3000, max: 2000, threshold: 0, value: sign(o.arrival), sub: L.units.height },
-    height: { now: o.agl, min: 0, max: R.DAYS[S.day].base, threshold: 0, value: o.agl,
-      sub: L.units.height },
+    speed: { value: o.airspeed === o.target ? o.airspeed : o.airspeed + ' → ' + o.target, sub: L.units.speed,
+      danger: o.airspeed < Math.ceil(R.stallSpeed(o.bank)) + 5 },
+    lift: { value: sign(o.netto.toFixed(1)), sub: L.units.lift, danger: o.netto < 0 },
+    margin: { value: sign(o.arrival), sub: L.units.height, danger: o.arrival < 0 },
+    height: { value: o.agl, sub: L.units.height, danger: o.agl < LOW_CLEARANCE },
   };
-  for (const { key, el, label, value, sub } of measures) {
+  for (const { key, el, label, value, sub, warning } of measures) {
     const reading = readings[key];
     label.textContent = L[key];
     value.textContent = reading.value;
     sub.textContent = reading.sub;
     el.dataset.gaMeterLabel = L[key];
-    el.dataset.gaMin = Math.min(reading.min, reading.now);
-    el.dataset.gaMax = Math.max(reading.max, reading.now);
-    el.dataset.gaThreshold = reading.threshold;
-    el.dataset.gaNow = reading.now;
-    el.dataset.gaLevel = reading.now < reading.threshold ? 'danger' : 'ok';
+    el.dataset.gaLevel = reading.danger ? 'danger' : 'ok';
+    if (warning) {
+      warning.hidden = !reading.danger;
+      warning.textContent = reading.danger ? L.lowClearance : '';
+    }
   }
 
-  ui.news.hidden = end || paused;
-  const note = flightNote(o, S);
+  const note = flightNote(seen.o, seen);
+  ui.news.hidden = end || paused || !note;
   if (ui.news.textContent !== note) ui.news.textContent = note;
-  ui.news.dataset.tone = o.recovering ? 'danger' : o.netto > 1.15 ? 'success' : '';
+  ui.news.dataset.tone = seen.o.recovering ? 'danger' : seen.o.netto > 1.15 ? 'success' : '';
   if (end) {
     const verified = R.env.verify(S);
     const won = status === 'won';
@@ -273,6 +304,8 @@ function show() {
     for (const [name, value] of [[L.score, verified.score], [L.stalls, S.stalls]]) {
       element(result.tally, 'span', { class: 'measure' }).textContent = name + ' ' + value;
     }
+    // Where the rival was when the flight ended, unless it landed out first.
+    if (S.rival.mode !== 'out') element(result.tally, 'span', { class: 'measure rival-result' }).textContent = rivalText.textContent;
   }
   if (newRun) {
     tutorial?.start();
@@ -282,6 +315,7 @@ function show() {
   if (tutorialCue && tutorial?.actionApplied(tutorialCue)) helpAt = S.turn;
   tutorialCue = null;
   document.body.classList.toggle('past-tutorial', S.turn > helpAt + 24);
+  document.body.classList.toggle('flying', S.turn > 0);
 }
 
 window.addEventListener('ga:run-state', () => { dirty = renderOne = true; });
@@ -289,18 +323,25 @@ window.addEventListener('ga:run-state', () => { dirty = renderOne = true; });
 function frame(now) {
   const dt = lastFrame ? Math.min(80, now - lastFrame) : 0;
   lastFrame = now;
-  const playing = document.documentElement.dataset.gaState === 'playing';
-  if (playing && !document.hidden) {
+  const runState = document.documentElement.dataset.gaState;
+  const playing = runState === 'playing';
+  // The course keeps breathing (plumes, light) behind the result card; only pause freezes it.
+  const live = (playing || G.status() !== 'playing') && runState !== 'paused';
+  if (live && !document.hidden) {
     sceneTime += dt;
     if (!fast && started && now >= nextTick && G.status() === 'playing') {
-      G.step('wait');
+      ticking = true;
+      try { G.step('wait'); } finally { ticking = false; }
       nextTick = now + R.TICK_MS;
     }
   }
+  if (reduced.matches && playing && started && now - reducedAt >= REDUCED_REFRESH_MS) dirty = renderOne = true;
   show();
-  if (renderOne || playing && !reduced.matches && !document.hidden) {
-    scene.draw({ S: kernel.S, prev, age: now - stepTime, motion: !reduced.matches, elapsed: sceneTime, action: lastAction });
+  if (renderOne || live && !reduced.matches && !document.hidden) {
+    scene.draw({ S: kernel.S, prev, age: now - stepTime, motion: !reduced.matches, elapsed: sceneTime,
+      move, moveAge: now - moveTime, revision });
     renderOne = false;
+    reducedAt = now;
   }
   requestAnimationFrame(frame);
 }
@@ -316,7 +357,7 @@ try {
   G.reset(seed);
   tutorial = createTutorial({ script: tutorialScript, strings: local(), onReplay: () => restart(true) });
   show();
-  scene.draw({ S: kernel.S, prev, age: Infinity, motion: false, elapsed: 0, action: null });
+  scene.draw({ S: kernel.S, prev, age: Infinity, motion: false, elapsed: 0, move: null, moveAge: Infinity });
   window.__GA_READY__ = true;
   addEventListener('resize', () => { renderOne = true; });
   reduced.addEventListener('change', () => { renderOne = true; });

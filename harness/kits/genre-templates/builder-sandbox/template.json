@@ -53,15 +53,17 @@
     ]
   },
   "materializer": {
-    "module": "../build.mjs",
-    "export": "legacyPackageFiles",
+    "module": "./materialize.mjs",
+    "export": "builderSandboxFiles",
     "args": [
       "family",
       "name",
       "root",
       "config",
       "theme",
-      "options"
+      "options",
+      "styleFiles",
+      "dependencies"
     ]
   }
 }

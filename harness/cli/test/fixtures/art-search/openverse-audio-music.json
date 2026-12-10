@@ -1,0 +1,62 @@
+{
+ "result_count": 3,
+ "page_count": 1,
+ "page_size": 3,
+ "page": 1,
+ "results": [
+  {
+   "id": "8ac4509a-4498-4d93-8908-b3c6d82f6fd0",
+   "title": "The fallen Naruto battle",
+   "foreign_landing_url": "https://www.jamendo.com/track/706023",
+   "url": "https://prod-1.storage.jamendo.com/?trackid=706023&format=mp32",
+   "creator": "ExDeath",
+   "creator_url": "https://www.jamendo.com/artist/348843/ExDeath",
+   "license": "by-sa",
+   "license_version": "2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0/fr/",
+   "provider": "jamendo",
+   "source": "jamendo",
+   "category": "music",
+   "filesize": null,
+   "filetype": "mp32",
+   "thumbnail": "https://api.openverse.org/v1/audio/8ac4509a-4498-4d93-8908-b3c6d82f6fd0/thumb/",
+   "duration": 208000
+  },
+  {
+   "id": "a43ec381-2ac8-4920-92ff-3b4fd996665f",
+   "title": "The Battle Of Los Angeles",
+   "foreign_landing_url": "https://www.jamendo.com/track/21692",
+   "url": "https://prod-1.storage.jamendo.com/?trackid=21692&format=mp32",
+   "creator": "Poison Fang",
+   "creator_url": "https://www.jamendo.com/artist/3114/poison.fang",
+   "license": "by-sa",
+   "license_version": "2.5",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
+   "provider": "jamendo",
+   "source": "jamendo",
+   "category": "music",
+   "filesize": null,
+   "filetype": "mp32",
+   "thumbnail": "https://api.openverse.org/v1/audio/a43ec381-2ac8-4920-92ff-3b4fd996665f/thumb/",
+   "duration": 209000
+  },
+  {
+   "id": "d005f115-34be-4a8b-8181-923e7f0c396a",
+   "title": "The scars of battle",
+   "foreign_landing_url": "https://www.jamendo.com/track/823874",
+   "url": "https://prod-1.storage.jamendo.com/?trackid=823874&format=mp32",
+   "creator": "Julien Allioux",
+   "creator_url": "https://www.jamendo.com/artist/369472/Julien_Allioux",
+   "license": "by-sa",
+   "license_version": "3.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "provider": "jamendo",
+   "source": "jamendo",
+   "category": "music",
+   "filesize": null,
+   "filetype": "mp32",
+   "thumbnail": "https://api.openverse.org/v1/audio/d005f115-34be-4a8b-8181-923e7f0c396a/thumb/",
+   "duration": 156000
+  }
+ ]
+}

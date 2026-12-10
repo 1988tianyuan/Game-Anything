@@ -110,7 +110,7 @@ function stat(value, opts = {}) {
 }
 const roles = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
 function size() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
   if (layout?.w === w && layout?.h === h && layout?.dpr === dpr) return;
   const style = getComputedStyle(document.documentElement);
   palette = Object.fromEntries(roles.map((key) => [key, style.getPropertyValue('--ga-' + key).trim()]));

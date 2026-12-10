@@ -113,27 +113,33 @@ export function trafficFiles(data, theme, options = {}) {
   locales['zh-CN'].title = options.titleZh ?? locales['zh-CN'].title;
   const tutorial = { version: 1, goal: 'goal', steps: [
     { action: firstAction, prompt: 'intro', confirm: 'confirm' },
-    { action: 'run', prompt: 'next', confirm: 'nextConfirm' },
+    { action: 'cycle-down', prompt: 'next', confirm: 'nextConfirm' },
   ] };
   const initialShare = data.split.initial + data.split.step;
   const firstlook = Object.fromEntries(languages.map((lang) => {
     const copy = locales[lang];
+    const step = copy.step.replace('{sign}', '−').replace('{value}', data.cycle.step);
     return [lang, { about: [copy.title, copy.subtitle], goal: [copy.goal.replace('{limit}', data.delayLimit)],
       firstAction: [copy.intro, copy.main], confirmed: [copy.confirm.replace('{route}', copy.main).replace('{share}', initialShare)],
-      nextAction: [copy.next, copy.run] }];
+      nextAction: [copy.next, step] }];
   }));
   const manifest = {
     id: options.id ?? theme.id, title: locales.en.title, version: '0.1.0', template: family, engine: '3d',
     genre: '3D traffic management sim', workflow: 'management-sim', entry: 'game/index.html',
     domain: theme.domain, knowledgeGoal: goal, minutes: 5, platforms: ['desktop', 'phone'],
-    viewport: { width: 1280, height: 800 }, i18n: { default: 'en', locales: languages, dir: 'game/i18n',
+    viewport: { width: 1280, height: 800 }, i18n: { default: 'en', locales: languages, dir: 'game/i18n', switchKeys: ['lang'],
       viewports: { phone: { width: 390, height: 844, dpr: 3 } } },
     look: { dimension: '3d', ...selected.look, camera, conceit: theme.world },
-    style: selected.style, art: { line: theme.pack ? 'open' : 'code' },
+    style: selected.style, art: { line: theme.pack ? 'open' : 'code',
+      // Each gate's marshal stands on the kerb and answers the moves made at that gate.
+      staging: { cases: [firstAction, 'cross-0'].map((action) => ({ id: 'opening-' + action, actor: 'marshal-0', seed: 1, prefix: [], action }))
+        .concat({ id: 'opening-cycle-down', actor: 'marshal-2', seed: 1, prefix: [], action: 'cycle-down' }) } },
+    // Three marshals share the yard and wave flags; nobody speaks, and the board is an orthographic diorama.
+    life: { cast: 'ensemble', dialogue: 'none', depth: 'spatial' },
     catalogue: { setting: theme.setting, era: theme.era, coreVerb: 'retime-release-windows',
       layout: 'orthographic-three-gate-transfer-yard', paletteFamily: selected.id },
     onboarding: { firstAction }, firstlook, baselines: { informed: 'agents/informed.mjs' },
-    anim: { cases: [firstAction, 'cross-0', 'cycle-down', 'run'].map((action) => ({ id: 'opening-' + action, seed: 1, prefix: [], action })) },
+    anim: { cases: [firstAction, 'cross-0', 'cycle-down'].map((action) => ({ id: 'opening-' + action, seed: 1, prefix: [], action })) },
     playtest: { episodes: 12, randomEpisodes: 40, idleEpisodes: 6, maxSteps: data.periods * (data.edits + 1),
       minWinSteps: data.periods, rollouts: 4, rolloutDepth: 24 },
     env: environment(data),
@@ -143,8 +149,8 @@ export function trafficFiles(data, theme, options = {}) {
     `st === "playing" && s.turn === 1 && s.junctions[0].share === ${initialShare} && s.changes === ${data.edits - 1}`;
   const levels = { version: 1, sessionMinutes: manifest.minutes, beats: phases.map((id, i) => ({
     id, kind: ['teach', 'practise', 'climax'][i], intendedDifficulty: i + 1, goal,
-    newConcepts: [['Window length and phase share'], ['Downstream offset'], ['Staging spillback']][i],
-    rules: [['K1', 'K2'], ['K1', 'K2', 'K3'], ['K1', 'K2', 'K3', 'K4']][i],
+    newConcepts: [['Window length and phase share'], ['Downstream offset', 'Staging spillback'], ['Three-gate rush']][i],
+    rules: [['K1', 'K2'], ['K1', 'K2', 'K3', 'K4'], ['K1', 'K2', 'K3', 'K4']][i],
   })) };
   const source = { kind: 'reuse', author: 'three.js authors', license: 'MIT',
     url: 'https://github.com/mrdoob/three.js', version: 'r187' };

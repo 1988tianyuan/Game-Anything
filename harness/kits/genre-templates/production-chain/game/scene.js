@@ -1,5 +1,5 @@
 import art from './art-settings.js';
-import { box, shape, line, orb, lot, terrain, loader, processor, truck, worker, flag } from './floor.js';
+import { box, shape, line, orb, lot, terrain, loader, processor, truck, worker, workerLift, flag } from './floor.js';
 
 export const clock = false;
 export const roundKey = 'shift', quotaKey = 'quota', winKey = 'winReason', lossKey = 'lossReason';
@@ -8,6 +8,12 @@ export const opening = () => '';
 function board({ w, h, phone }) {
   const xy = (x, y) => ({ x: w * x, y: h * y });
   const compact = phone && h < 700;
+  // A short landscape screen keeps the header in a left column and the line on the right.
+  if (!phone && h < 560) {
+    return { short: true, source: xy(.36,.53), raw: xy(.452,.53), press: [xy(.57,.33), xy(.57,.74)],
+      rack: xy(.715,.535), dock: [xy(.88,.33), xy(.88,.74)], clock: xy(.135,.79),
+      apron: { left: w * .285, top: h * .17 }, size: Math.min(1.55, w / 850, h / 548) };
+  }
   const source = phone ? xy(.49, compact ? .34 : .294) : xy(.166, .535);
   const raw = phone ? xy(.49, compact ? .435 : .392) : xy(.292, .535);
   const press = phone ? [xy(.25,compact ? .518 : .482), xy(.75,compact ? .518 : .482)] : [xy(.443,.398), xy(.443,.69)];
@@ -18,55 +24,64 @@ function board({ w, h, phone }) {
     size: phone ? Math.min(.93, w / 410, h / 870) : Math.min(1.55,w / 850,h / 548) };
 }
 
+// Words stay on the controls, the open orders and the pickup clock. Queue fill, stock,
+// screen speed and truck size are drawn on the machines themselves.
 export function view({ S, config, layout, status, t, tutorial, button, label, legal }) {
+  document.body.classList.toggle('line-started', S.turn > 0);
   if (status !== 'playing') return;
   const b = board(layout);
   const { round, pressure } = S;
-  const phone = layout.phone;
-  const fee = config.cost.switch;
-  const reroute = (caption, selected) => selected < 0 ? caption : t('changeover', { route: caption, cost: fee });
+  const { phone } = layout;
+  const short = Boolean(b.short);
   const firstWave = round < config.shifts[0];
-  const portW = phone ? Math.min(156, layout.w / 2 - 16) : 185;
+  const portW = phone ? Math.min(156, layout.w / 2 - 16) : short ? 164 : 185;
   const at = (origin, dy = 0, dx = 0, w) => ({ x: origin.x + dx, y: origin.y + dy, w });
   const next = !S.primed ? 'feed' : S.press < 0 ? 'process-0' : S.dock < 0 ? 'ship-0' : '';
+  // Each order carries the profit change of the tick it runs, costs and fees included.
   const control = (id, caption, where, style = '') => {
-    const hot = id === next && tutorial;
-    return legal.has(id) && button(id, caption, where, { hot, style: 'port ' + style });
+    if (!legal.has(id)) return null;
+    const el = button(id, caption, where, { hot: id === next && tutorial, style: 'port ' + style });
+    const delta = window.GAME_RULES.forecast(S, id);
+    const preview = document.createElement('span');
+    preview.className = 'action-sub net';
+    preview.dataset.gaPreview = '';
+    const value = document.createElement('span');
+    value.dataset.gaDelta = 'good';
+    value.dataset.gaValue = String(delta);
+    value.textContent = delta > 0 ? '+' + delta : delta < 0 ? '−' + -delta : '±0';
+    preview.dataset.sign = Math.sign(delta);
+    preview.append(value);
+    el.append(preview);
+    return el;
   };
-  control('feed', t(S.feedOn ? 'feedStop' : 'feedStart'), at(b.source, phone ? 36 : 61, 0, portW));
-  const raw = phone ? at(b.raw, 7, Math.min(123, layout.w*.275)) : at(b.raw, 32);
-  label(t('inStock', { n: S.raw, max: config.rawCapacity, cost: config.cost.raw }), raw, { style: 'queue-label' });
-  label(t('outStock', { n: S.stock[0] + S.stock[1], max: config.stockCapacity }), at(b.rack, phone ? 28 : 56),
-    { style: 'queue-label' });
+  control('feed', t(S.feedOn ? 'feedStop' : 'feedStart'), at(b.source, phone ? 36 : short ? 50 : 61, 0, portW));
 
   for (const [i, p] of b.press.entries()) {
     if (firstWave && i === 1) continue;
-    const active = S.press === i;
-    const where = at(p, phone ? 39 : 56, 0, portW);
-    const speed = t('speed', { n: S.rates[i], cost: config.cost.process });
-    if (active && legal.has('press-boost')) {
-      control('press-boost', t('pressBoost', { cost: config.cost.boost }), where, 'overtime');
-    } else if (!control('process-' + i, reroute(t('process' + i), S.press), where, 'grade-' + i)) {
+    const where = at(p, phone ? 39 : short ? 36 : 56, 0, portW);
+    if (S.press === i && legal.has('press-boost')) {
+      control('press-boost', t('pressBoost'), where, 'overtime');
+    } else if (!control('process-' + i, t('process' + i), where, 'grade-' + i)) {
       label(t('machine' + i), where, { style: 'machine-label' });
     }
-    label(speed, at(p, phone ? -37 : -58), { style: 'queue-label rate' });
   }
 
   for (const [i, d] of b.dock.entries()) {
     if (firstWave && i === 1) continue;
-    const where = at(d, phone ? 40 : 56, 0, portW);
+    const where = at(d, phone ? 40 : short ? 36 : 56, 0, portW);
     if (S.dock === i && legal.has('dock-boost')) {
-      control('dock-boost', t('dockBoost', { cost: config.cost.boost }), where, 'overtime');
-    } else if (!control('ship-' + i, reroute(t('ship' + i), S.dock), where, 'grade-' + i)) {
+      control('dock-boost', t('dockBoost'), where, 'overtime');
+    } else if (!control('ship-' + i, t('ship' + i), where, 'grade-' + i)) {
       label(t('dock' + i), where, { style: 'machine-label' });
     }
-    label(t('orderSummary', { n: S.remaining[i], price: S.prices[i], rate: S.trucks[i] }), at(d, phone ? -37 : -61),
+    label(t('orderSummary', { n: S.remaining[i], price: S.prices[i] }), at(d, phone ? -37 : short ? -38 : -61),
       { style: 'order-label', attrs: { 'data-order-grade': i } });
   }
-  button('wait', t('wait'), at(b.clock, 0, 0, phone ? 130 : 153), { style: 'clock-button' });
-  label(t('pickup', { time: S.deadline - round, fee: S.missFee }), at(b.clock, phone ? 35 : 1, phone ? 0 : 210), {
-    style: 'pickup ' + (pressure > .8 ? 'last-pickup' : ''),
-  });
+  button('wait', t('wait'), at(b.clock, 0, 0, phone ? 130 : short ? 120 : 153), { style: 'clock-button' });
+  label(t('pickup', { time: S.deadline - round, fee: S.missFee }),
+    phone ? at(b.clock, 35) : short ? at(b.clock, -52) : at(b.clock, 1, 245), {
+      style: 'pickup ' + (pressure > .8 ? 'last-pickup' : ''),
+    });
 }
 
 function points(...vertices) { return vertices.map(({ x, y }) => [x, y]); }
@@ -146,6 +161,8 @@ function consolePad(c, b, s, p, time, live) {
 }
 
 function leadAt(b, { phone, h }) {
+  // On a short screen the lead stands on the loader's far side, inside the yard.
+  if (b.short) return { x: b.source.x - 22*b.size, y: b.source.y - 62*b.size, size: b.size*.93 };
   return { x: b.source.x - (phone ? 88 : 87*b.size), y: b.source.y + (phone ? (h < 700 ? 26 : -3) : 48*b.size),
     size: b.size*.93 };
 }
@@ -160,11 +177,20 @@ window.__GA_ART_STAGE__ = () => ({
   subjects: visibleLead ? [visibleLead.body, ...visibleLead.machines] : [],
 });
 
+// The lead cheers a load away, clutches the helmet at a jam or a missed pickup, and works the
+// controls after any other order.
+function leadPose(S, reacting) {
+  if (!reacting) return 'idle';
+  if (['firstDelivery', 'shipped', 'nextClean'].includes(S.notice)) return 'celebrate';
+  return ['stockFull', 'pressEmpty', 'nextMissed'].includes(S.notice) ? 'fail' : 'work';
+}
+
 function paintLead(c, canvas, layout, b, S, p, t, reacting) {
   const { x,y,size } = leadAt(b,layout);
-  worker(c,x,y,size,p,t,p.accent,reacting);
+  const pose = leadPose(S, reacting);
+  worker(c,x,y,size,p,t,p.accent,pose);
   const root = { x, y: y + 10*size };
-  const bob = Math.sin(t*2.4)*.9;
+  const bob = Math.sin(t*2.4)*.9 + workerLift(pose, t);
   const face = { x: x - 8*size, y: y + (-38+bob)*size, width: 18*size, height: 18*size };
   const machine = (id, anchor, width, height) => ({
     id, kind: 'target', layer: canvas,
@@ -173,7 +199,7 @@ function paintLead(c, canvas, layout, b, S, p, t, reacting) {
   });
   visibleLead = {
     life: { id: 'shift-lead', role: 'player', x, y: face.y, height: 49*size,
-      state: reacting ? 'working' : 'idle', revision: S.turn, action: S.last },
+      state: pose, revision: S.turn, action: S.last },
     body: { id: 'shift-lead', kind: 'actor', layer: canvas, root, height: 49*size, face,
       bounds: { x: x-12*size, y: face.y, width: 29*size, height: root.y-face.y },
       contact: { point: { x: x-9*size, y: root.y }, surface: { x: x-9*size, y: root.y } } },
@@ -185,6 +211,7 @@ function paintLead(c, canvas, layout, b, S, p, t, reacting) {
   };
 }
 
+let creditFont;
 function playfield(c, options, b, canvas) {
   const { S, config, p, time, motion, status, age, effect, layout } = options;
   const {phone} = layout;
@@ -225,18 +252,19 @@ function playfield(c, options, b, canvas) {
     if (!crossed && i===1) c.globalAlpha = .67;
     const m = press[i], d0 = dock[i];
     const making = S.press===i && activeNow ? S.flow.press : 'off';
-    processor(c,m.x,m.y,s,p,site,i,making,time,effect?.id==='process-'+i || (S.press===i && effect?.id==='press-boost') ? kick : 0);
+    processor(c,m.x,m.y,s,p,site,i,making,time,effect?.id==='process-'+i || (S.press===i && effect?.id==='press-boost') ? kick : 0,
+      S.rates[i]);
     const shipped = S.dock===i ? S.flow.send : 0;
     truck(c,d0.x,d0.y,s,p,site,i,S.dock===i && activeNow,shipped,
-      effect?.id==='ship-'+i || S.dock===i && (effect?.id==='dock-boost' || shipped) ? kick : 0);
+      effect?.id==='ship-'+i || S.dock===i && (effect?.id==='dock-boost' || shipped) ? kick : 0, S.trucks[i]);
     flag(c,d0.x+(phone ? 67 : 68*s),d0.y-7*s,s*.80,p,time+.4*i,S.dock===i);
     c.restore();
   }
   if (!phone) {
     const w0 = [rack.x-78*s,rack.y+30*s];
     const w1 = [dock[0].x+80*s,dock[0].y+22*s];
-    worker(c,...w0,s*.88,p,time+.5,p.mid,Boolean(S.flow.make && sparks));
-    worker(c,...w1,s*.84,p,time+1,p.success,Boolean(S.flow.send && sparks));
+    worker(c,...w0,s*.88,p,time+.5,p.mid,S.flow.make && sparks ? 'work' : 'idle');
+    worker(c,...w1,s*.84,p,time+1,p.success,S.flow.send && sparks ? 'celebrate' : 'idle');
   }
   platform(c,raw,Array(S.raw).fill(-1),config.rawCapacity,p,site,s,true);
   const packed = S.stock.flatMap((n,i) => Array(n).fill(i));
@@ -264,6 +292,23 @@ function playfield(c, options, b, canvas) {
       id==='press-boost' || id.startsWith('process-') ? press[S.press] :
       id==='dock-boost' || id.startsWith('ship-') || send ? dock[S.dock] : b.clock;
     if (object) pulseRing(c,object.x,object.y-4*s,age,p,s,S.notice==='firstDelivery');
+  }
+  // Credits rise from the bay that was paid.
+  if (S.flow.send && S.dock >= 0 && activeAge >= 0 && activeAge < 900) {
+    const u = motion ? activeAge / 900 : .5;
+    const { x, y } = dock[S.dock];
+    c.save();
+    c.globalAlpha = Math.min(1, 3 * (1 - u));
+    creditFont ??= getComputedStyle(document.body).fontFamily || 'sans-serif';
+    c.font = '800 ' + Math.round(22*Math.max(.8,s)) + 'px ' + creditFont;
+    c.textAlign = 'center';
+    c.lineWidth = 5*Math.max(.8,s);
+    c.strokeStyle = p.surface;
+    const credit = '+' + S.flow.send * S.prices[S.dock];
+    c.strokeText(credit, x, y - 18*u*s);
+    c.fillStyle = p.success;
+    c.fillText(credit, x, y - 18*u*s);
+    c.restore();
   }
   if (!activeNow) {
     const seal = status==='won' ? p.success : p.danger;

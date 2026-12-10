@@ -20,7 +20,6 @@ body { background: var(--ga-sky); }
   padding: 3px 9px;
 }
 .measure [data-ga-meter-label] { margin-inline-end: .35em; }
-#mast .round { background: var(--ga-ink); color: var(--ga-surface); }
 #mast .cash { border-style: dashed; }
 #settings .setting, #menu button, #end button { font-size: var(--font-readable); }
 .annotation, .ga-tutorial :is(.ga-tooltip, .ga-toast, .ga-button), #news, .target {
@@ -71,6 +70,21 @@ body { background: var(--ga-sky); }
 .target.hire[data-primary] .symbol, .target.lever[data-primary] .symbol { color: inherit; }
 .target .action-sub { margin-top: 3px; font-size: var(--font-readable); line-height: 1.02; white-space: nowrap; }
 .target.pass { box-shadow: none; }
+.crew-icon { display: block; width: 76px; height: 27px; margin: 5px auto 0; }
+.crew-icon .bar { fill: color-mix(in srgb, var(--ga-ink) 55%, transparent); }
+.crew-icon .bar.best { fill: var(--ga-ink); }
+.target[data-primary] .crew-icon :is(.bar, .bar.best) { fill: currentColor; }
+.target .preview.cost {
+  position: absolute; top: 5px; right: 6px; margin: 0; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-variant-numeric: tabular-nums; font-weight: 700;
+  color: var(--ga-ink); background: color-mix(in srgb, var(--ga-accent) 30%, var(--ga-surface));
+  border: 2px solid var(--ga-ink);
+}
+.target[data-primary] .preview.cost { color: var(--ga-ink); background: var(--ga-surface); }
+.target.lever .preview b { margin-inline-start: .2em; }
+#sound { min-width: 48px; }
+.annotation.speech { z-index: 3; line-height: 1.15; width: max-content; max-width: min(220px, 52vw); font-size: var(--font-readable); }
+.annotation.speech[hidden] { display: none; }
 #news {
   bottom: 21px;
   left: 50%;
@@ -107,8 +121,11 @@ body { background: var(--ga-sky); }
   .rail-side, .rail-clock { font-size: 15px; }
   .post-name, .target, .target .action-sub { font-size: 14px; padding-inline: 3px; }
   .target.hire .symbol { display: block; margin: 0 0 3px; }
+  .crew-icon { width: 62px; height: 22px; margin-top: 3px; }
+  .target .preview.cost { width: 24px; height: 24px; top: 3px; right: 3px; font-size: 14px; }
+  .annotation.speech { font-size: 15px; }
   .tray-caption { font-size: 14px; }
-  #news { bottom: 13px; left: auto; right: 12px; translate: none; max-width: 62vw; font-size: 14px; }
+  #news { bottom: 13px; left: auto; right: 12px; translate: none; max-width: 62vw; font-size: 14px; padding: 5px 10px; line-height: 1.2; }
   .ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: 15px !important; max-inline-size: 210px; }
 }
 @media (max-height: 710px) and (min-width: 680px) {
@@ -116,8 +133,8 @@ body { background: var(--ga-sky); }
   #mast .measure { padding-block: 2px; }
 }
 
-#mast .subtitle { font-size: var(--font-readable); font-weight: 600; padding-block: 3px; }
-[data-ga-race-running] :is(.race-reveal, #stats .score) { visibility: hidden; }
+#mast .subtitle { width: fit-content; font-size: var(--font-readable); font-weight: 600; padding-block: 3px; }
+[data-ga-race-running] .race-reveal { visibility: hidden; }
 @media (min-width: 900px) {
   #mast .goal { position: absolute; right: 0; top: 47px; }
   #mast #stats { position: absolute; right: 0; top: 77px; }
@@ -138,3 +155,7 @@ body { background: var(--ga-sky); }
   margin: 0 auto 12px;
 }
 #end #restart { width: 100%; }
+/* The run flow's "back to start" control sits under the result card instead of over it. */
+[data-ga-flow-controls] > button[data-ga-ui="reset"] {
+  top: auto; bottom: var(--safe); inset-inline-end: auto; left: 50%; translate: -50% 0;
+}

@@ -1,79 +1,86 @@
-:root {
-  --safe: clamp(14px, 3.4vw, 44px);
-  --play-size: max(18px, var(--ga-type-body));
-  --tutorial-top: 92px;
-}
-body { font-size: var(--play-size); overscroll-behavior: none; }
-#stage > canvas { display: block; }
-#mast { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+#mast { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; }
 #mast h1 {
   grid-column: 1;
+  grid-row: 1;
+  width: fit-content;
+  max-width: 100%;
   padding: .02em .05em .07em 0;
-  font-size: clamp(41px, 5.2vw, 82px);
+  color: var(--ga-ink);
+  font-size: clamp(38px, 5.2vw, 82px);
+  line-height: .99;
   letter-spacing: -.065em;
   font-weight: 850;
 }
 html[lang="zh-CN"] #mast h1 { letter-spacing: -.02em; }
-.goal {
+.goal, .subtitle {
   grid-column: 1;
-  padding: 6px 12px 6px 0;
-  font-size: clamp(18px, 2vw, 25px);
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ga-ink);
   background: var(--ga-sky);
-  border-radius: 0 8px 8px 0;
+  padding: 3px 7px 3px 0;
 }
-#settings { right: 0; }
-#settings .setting, #end .ga-button, #menu .ga-button, .ga-tutorial__toggle {
-  font-size: var(--play-size);
-}
+.goal { font-size: clamp(18px, 1.7vw, 23px); font-weight: var(--ga-weight); }
+#settings { grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: 6px; pointer-events: auto; }
+#settings .setting, .ga-tutorial__toggle { font-size: var(--play-size); }
 #settings .setting { padding: 6px 13px; min-height: 44px; }
 #settings .setting:first-child { min-width: 92px; }
 #stats {
   grid-column: 1 / -1;
-  align-items: end;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: nowrap;
-  margin-top: 24px;
+  gap: 8px;
+  margin-top: 15px;
   color: var(--ga-ink);
 }
-.room-name, .meters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .room-name {
   padding: 5px 10px;
   background: var(--ga-surface);
   border-bottom: 2px solid var(--ga-accent);
-  font-size: var(--play-size);
   line-height: 1.24;
 }
-.room-number { font-weight: 800; font-variant-numeric: tabular-nums; }
-.meters { gap: 7px; }
+.meters { display: flex; gap: 7px; }
 .meter {
   display: grid;
-  min-width: 106px;
   gap: 4px;
   padding: 5px 8px;
   background: var(--ga-surface);
   border: 1px solid var(--ga-ink);
   border-radius: var(--ga-radius-edge);
 }
-.meter-readout { font-size: var(--play-size); font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
-.meter-track { height: 5px; overflow: hidden; background: var(--ga-ground); }
+.meter-readout { display: flex; align-items: baseline; gap: .28em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter-number { min-width: 2.3ch; }
+.meter-track { height: 4px; overflow: hidden; background: var(--ga-ground); }
 .meter-fill { height: 100%; background: var(--ga-accent); }
-.bell[data-low="true"] .meter-fill { background: var(--ga-danger); }
-.pickups .meter-fill { background: var(--ga-success); }
+[data-ga-meter="good"] .meter-fill { background: var(--ga-success); }
+[data-ga-level="danger"] .meter-fill { background: var(--ga-danger); }
+.move-warning { color: var(--ga-danger); }
 .stride-control {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
+  place-content: center;
   align-items: center;
-  justify-content: center;
-  gap: .35em;
-  min-width: 100px;
-  min-height: 50px;
-  padding: 7px 12px 8px;
+  gap: 3px 6px;
+  min-width: 104px;
+  min-height: 62px;
+  padding: 6px 10px;
   white-space: nowrap;
   touch-action: none;
   user-select: none;
   font-size: var(--play-size);
 }
-.stride-control .symbol { display: inline-grid; margin: 0; font-size: 1.25em; line-height: 1; }
+.stride-control .symbol { font-size: 1.25em; line-height: 1; justify-self: end; }
+.stride-control .verb { justify-self: start; }
 .stride-control[data-primary], #restart[data-primary] { font-weight: 800; }
+.move-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
 .input-hint {
   position: absolute;
   inset: auto 0 21px;
@@ -81,31 +88,26 @@ html[lang="zh-CN"] #mast h1 { letter-spacing: -.02em; }
   margin: auto;
   padding: 5px 13px;
   border-radius: 20px;
-  font-size: var(--play-size);
   color: var(--ga-ink);
   background: var(--ga-surface);
 }
 #news {
-  inset: auto auto 72px 50%;
+  position: absolute;
+  z-index: 3;
+  inset: auto auto 70px 50%;
   translate: -50%;
   max-width: calc(100% - 30px);
   width: max-content;
   padding: 7px 14px;
+  pointer-events: none;
+  text-align: center;
+}
+#news, .ga-tutorial__prompt, .ga-tutorial__confirmed {
   font-size: var(--play-size);
   text-transform: none;
   letter-spacing: normal;
 }
-#end h2, #menu h2 { margin-block: 16px 10px; }
-#end .recap:empty, #objects[inert] { display: none; }
-#end, #menu {
-  padding: 22px;
-  background: color-mix(in srgb, var(--ga-surface) 87%, transparent);
-}
-#end button, #menu button { margin-inline: 4px; min-width: 120px; }
-#end .seal { margin-top: 3px; }
-.ga-tutorial__prompt, .ga-tutorial__confirmed { font-size: var(--play-size); text-transform: none; letter-spacing: normal; }
-.ga-tutorial__controls { inset: auto var(--safe) 20px auto; }
-.past-tutorial .ga-tutorial__controls { display: none; }
+.ga-tutorial__toggle { inset: auto var(--safe) 20px auto; }
 .ga-tutorial__cue { animation-duration: var(--ga-idle); }
 html[data-pack="cozy-pixel"] #mast h1 {
   font-family: ui-monospace, "PingFang SC", monospace;
@@ -114,48 +116,34 @@ html[data-pack="cozy-pixel"] #mast h1 {
 }
 html[data-pack="bold-comic"] #mast h1 { font-style: italic; text-transform: uppercase; }
 html[data-pack="bold-comic"] .room-name { border-width: 4px; }
+html[data-pack="cozy-pixel"] #mast :is(h1, .goal, .subtitle) { color: var(--ga-surface); background: var(--ga-sky); }
 @media (max-width: 700px) {
-  #mast { top: calc(52px + var(--safe)); }
-  #mast h1 { font-size: clamp(32px, 10vw, 51px); }
-  #settings { top: calc(-51px - var(--safe) / 3); }
+  #mast { grid-template-columns: minmax(0, 1fr); }
+  #settings { grid-column: 1; justify-self: end; margin-bottom: 6px; }
   #settings .setting { padding: 5px 9px; }
-  .goal { font-size: 18px; padding: 3px 4px 3px 0; }
-  #stats { display: grid; gap: 8px; margin-top: 12px; }
-  .room-name { width: max-content; max-width: 90vw; }
-  .meters { flex-wrap: nowrap; gap: 4px; }
+  #mast h1 { grid-row: 2; font-size: clamp(32px, 9vw, 51px); }
+  .goal { font-size: 18px; }
+  #stats { display: grid; gap: 6px; margin-top: 8px; }
+  .room-name { width: max-content; max-width: 100%; }
+  .meters { gap: 5px; }
   .meter { padding: 4px 5px; min-width: 0; }
-  .meter-readout { font-size: 16px; }
-  .stride-control { min-width: 71px; min-height: 48px; padding: 5px 8px 6px; }
-  .stride-control .symbol { font-size: 1.15em; }
-  #news { bottom: 91px; max-width: 92vw; white-space: normal; text-align: center; }
-  .input-hint { bottom: 42px; }
-  .ga-tutorial__controls { inset: auto var(--safe) 5px auto; }
-  .ga-tutorial__toggle { min-height: 33px; padding: 4px 9px; font-size: 16px; }
+  .meter-readout { font-size: 15px; }
+  .stride-control { width: clamp(76px, 25vw, 112px); min-width: 0; min-height: 76px; padding: 5px 4px; }
+  .move-preview { font-size: 15px; gap: 2px 5px; }
+  .ga-tutorial__toggle { inset: auto var(--safe) 13px auto; }
 }
 @media (max-width: 350px) {
-  #mast h1 { font-size: 32px; }
-  .meter-readout, .input-hint { font-size: 15px; }
+  #mast { gap: 2px; }
+  #settings { margin-bottom: 2px; }
+  #stats { margin-top: 4px; }
+  .room-name { padding: 2px 6px; font-size: 16px; }
+  .meter-readout { gap: .2em; }
+  .meter-icon { display: none; }
+  .move-preview { font-size: 14px; }
 }
 @media (max-height: 535px) and (min-width: 701px) {
-  #stats { margin-top: 8px; }
+  #stats { margin-top: 4px; }
   #mast h1 { font-size: 40px; }
-  #news { bottom: 49px; }
-  .input-hint { bottom: 8px; }
+  #news { bottom: 41px; }
+  .input-hint { bottom: 7px; }
 }
-html[data-pack="cozy-pixel"] #mast h1, html[data-pack="cozy-pixel"] .goal {
-  color: var(--ga-surface);
-  background: var(--ga-sky);
-}
-.subtitle {
-  grid-column: 1;
-  width: fit-content;
-  font-size: var(--play-size);
-  margin: 0;
-  padding: 3px 7px 3px 0;
-  color: var(--ga-ink);
-  background: var(--ga-sky);
-}
-html[data-pack="cozy-pixel"] .subtitle { color: var(--ga-surface); }
-/* Keep hint announcements visually clipped without making an overflowing text box. */
-.ga-tutorial__live { overflow: visible; }
-.past-tutorial .ga-tutorial { visibility: hidden; }

@@ -76,6 +76,12 @@ function button(id, label, where, opts = {}) {
   if (opts.symbol) item(el, 'span', opts.symbol, { 'aria-hidden': 'true', class: 'symbol' });
   item(el, 'span', label, {});
   if (opts.sub) item(el, 'span', opts.sub, { class: 'action-sub' });
+  if (opts.icon) el.append(opts.icon);
+  if (opts.preview) {
+    const { text: copy, style = '', delta } = opts.preview;
+    const preview = item(el, 'span', copy, { class: 'action-sub preview ' + style, 'data-ga-preview': '' });
+    if (delta) item(preview, 'b', delta.text, { 'data-ga-delta': delta.key, 'data-ga-value': delta.value });
+  }
   el.onclick = () => act(id);
   return el;
 }
@@ -128,6 +134,8 @@ function draw(now) {
     text(ui.pause, t('pause'));
     text(ui.locale, t('language'));
     text(ui.sound, t(sound ? 'mute' : 'sound'));
+    ui.sound.setAttribute('aria-label', t(sound ? 'muteLabel' : 'soundLabel'));
+    ui.sound.title = t(sound ? 'muteLabel' : 'soundLabel');
     ui.sound.setAttribute('aria-pressed', String(sound));
     text($('#menu h2'), t('paused'));
     text(ui.resume, t('resume'));
@@ -139,8 +147,7 @@ function draw(now) {
     const round = Math.min(S.round + 1, config.rounds);
     const meterName = t(scene.quotaKey);
     const danger = status === 'playing' && S.round === config.rounds - 1 && S.good < S.target;
-    stat(t(scene.roundKey, { round, total: config.rounds }), { style: 'round' });
-    stat(t('deadline', { round: config.rounds, good: S.good, target: S.target }), {
+    stat(t('deadline', { heat: round, round: config.rounds, good: S.good, target: S.target }), {
       style: 'score', meter: { max: config.rounds, threshold: 0, now: S.good,
         key: 'good', title: meterName, warn: danger && t('dueSoon'), deadline: { due: config.rounds, target: S.target } },
     });

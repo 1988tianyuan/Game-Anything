@@ -50,6 +50,8 @@ jobs:
             harness/kits/schemas
             harness/skills
             harness/kits/style-packs
+            harness/kits/art-recipes
+            harness/kits/art-kits
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -64,7 +66,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ga-build/harness/cli" "$RUNNER_TEMP/ga-build/harness/kits"
           cp -R harness/cli/ga.mjs harness/cli/lib "$RUNNER_TEMP/ga-build/harness/cli/"
-          cp -R harness/kits/schemas harness/kits/style-packs harness/kits/genre-templates harness/kits/engine-templates "$RUNNER_TEMP/ga-build/harness/kits/"
+          cp -R harness/kits/schemas harness/kits/style-packs harness/kits/genre-templates harness/kits/engine-templates harness/kits/art-recipes harness/kits/art-kits "$RUNNER_TEMP/ga-build/harness/kits/"
           cp -R harness/skills harness/agent-api "$RUNNER_TEMP/ga-build/harness/"
           cp -R package.json npm-shrinkwrap.json .github "$RUNNER_TEMP/ga-build/"
           docker build --tag ga-game-verifier \

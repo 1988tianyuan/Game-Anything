@@ -41,10 +41,19 @@ function expectChecks(result, expected) {
 
 test('good fixture passes all UX checks in the browser', async (t) => {
   const result = await run(t, 'good', ux);
-  const checks = expectChecks(result, { U8: 'PASS', U7: 'PASS', U3: 'PASS', U4: 'PASS', U6: 'PASS', U9: 'PASS', U20: 'PASS' });
+  const checks = expectChecks(result, { U8: 'PASS', U7: 'PASS', U3: 'PASS', U4: 'PASS', U6: 'PASS', U28: 'PASS', U9: 'PASS', U20: 'PASS' });
   assert.equal(result.status, 'PASS');
   assert.ok(checks.U6.details.sampled > 0);
   assert.equal(checks.U9.details.normalSpeedLosses, 10);
+});
+
+test('worded choices stacked in one column every turn fail U28; the good desk passes', async (t) => {
+  const { U28 } = expectChecks(await run(t, 'menu-loop', ux), { U28: 'FAIL', U8: 'PASS' });
+  assert.match(U28.summary, /sampled decisions are a choice menu/);
+  assert.ok(U28.details.examples.some((example) => example.includes('Wait for the next customer')));
+  const good = await run(t, 'good', ux);
+  expectChecks(good, { U28: 'PASS' });
+  assert.equal(good.details.checks.U28.details.menus, 0);
 });
 
 test('phone overflow and an overlay over a meter fail U8', async (t) => {

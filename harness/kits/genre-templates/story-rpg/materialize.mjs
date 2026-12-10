@@ -63,7 +63,7 @@ function styleFiles(id) {
 
 const tutorial = { version: 1, goal: 'goal', steps: [
   { action: 'read', prompt: 'first', confirm: 'confirm' },
-  { action: 'witness', prompt: 'next', confirm: 'pledgedWitness' },
+  { action: 'witness', prompt: 'next', confirm: 'promiseMade' },
 ] };
 
 export function packageFiles(name = 'default', options = {}) {
@@ -80,6 +80,10 @@ export function packageFiles(name = 'default', options = {}) {
   const { pack, css } = styleFiles(theme.pack);
   if (!['2d', '2.5d'].includes(pack.dimension)) throw new Error('Story RPG requires a Canvas style pack');
   const manifest = makeManifest(theme, config, pack);
+  // A run is lost by an event, the final vote failing or falling below quorum, named on the result
+  // screen by data-ga-cause; no meter crosses a threshold. Every move ends its own turn and none has
+  // a per-turn use limit.
+  manifest.ux = { ...manifest.ux, loss: 'event', turnLimits: false };
   const { knowledge, requirements } = contract(theme);
   const copy = JSON.parse(shared('copy.json'));
   const storyCopy = JSON.parse(local('game/story-copy.json'));
@@ -92,7 +96,7 @@ export function packageFiles(name = 'default', options = {}) {
     'game/index.html': shared('index.html')
       .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-pack="' + pack.id + '">')
       .replace('class="goal" data-ga-goal', 'class="goal" data-ga-goal data-ga-copy="subtitle"')
-      .replace('<div class="seal" aria-hidden="true"></div>', '<canvas id="result-mark" aria-hidden="true"></canvas>'),
+      .replace(/(<section id="end"[^>]*>\s*)<div class="seal" aria-hidden="true"><\/div>/, '$1<canvas id="result-mark" aria-hidden="true"></canvas>'),
     'game/graybox.css': css, 'game/presentation.js': 'export default ' + json({ tutorial, cues: null }),
     'game/art-settings.js': 'export default ' + json({ slots: theme.art, pack: pack.id }),
     'game/rules.js': compileRules(config, common, domain),
@@ -110,7 +114,7 @@ export function packageFiles(name = 'default', options = {}) {
     const l = theme.locales[lang];
     const feedback = Object.fromEntries(notices.map((key, i) => [key, l.went[i]]));
     const results = Object.fromEntries(['win', 'loss', 'storyWin', 'noQuorum', 'storyLoss'].map((key, i) => [key, l.result[i]]));
-    files['game/i18n/' + lang + '.json'] = json({ ...copy[lang], ...storyCopy[lang], ...l, ...feedback, ...results, subtitle: l.goal, opened: l.confirm });
+    files['game/i18n/' + lang + '.json'] = json({ ...copy[lang], ...storyCopy[lang], ...l, ...feedback, ...results, subtitle: l.goal });
   }
   return files;
 }

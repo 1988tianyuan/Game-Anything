@@ -29,14 +29,22 @@ export function geometry(w, h, n, count) {
   const right = w - x - (phone ? 30 : 66);
   const span = (right - left) / n;
   const rowGap = phone ? (short ? 31 : 43) : 52;
-  const rows = [0, 1, 2].map((row) => y + (phone ? (short ? 55 : 67) : 78) + row * rowGap);
+  const rows = [0, 1, 2].map((row) => y + (phone ? (short ? 63 : 77) : 78) + row * rowGap);
   const currentX = left + (Math.min(count, n - 1) + .5) * span;
   const trayMargin = phone ? w / 2 : 260;
   const controlX = Math.min(w - trayMargin, Math.max(trayMargin, currentX));
   return { w, h, phone, short, x, y, bw, bh, left, right, span, rows, currentX, controlX,
-    controlsY: y + bh + (short ? 13 : phone ? 27 : 33), buttonWidth: phone ? Math.min(110, (w - 38) / 3) : 152,
-    gap: phone ? 7 : 12 };
+    controlsY: y + bh + (short ? 13 : phone ? 27 : 33), buttonWidth: phone ? Math.min(110, (w - 44) / 3) : 152,
+    gap: phone ? 10 : 12 };
 }
+
+// One plug drawing shared by the tray buttons and the bay chips, in a 34×24 box.
+const TRACKS = [
+  ['M2 5H32', 'M2 12H32', 'M2 19H32'],
+  ['M2 5H8L26 12H32', 'M2 12H8L26 5H32', 'M2 19H32'],
+  ['M2 5H32', 'M2 12H8L26 19H32', 'M2 19H8L26 12H32'],
+  ['M2 5H10L15 10', 'M2 12H15', 'M2 19H10L15 14', 'M27 12A6 6 0 1 1 15 12A6 6 0 1 1 27 12', 'M21 2V4', 'M30 4L28.5 5.5', 'M32 12H30'],
+];
 
 function shape(ctx, pts, fill, stroke, width = 1) {
   ctx.beginPath();
@@ -208,6 +216,18 @@ function cable(ctx, x, y, endX, endY, ink, width, square) {
   ctx.stroke();
 }
 
+function tracks(ctx, piece, cx, cy, width, ink, line) {
+  const k = width / 34;
+  ctx.save();
+  ctx.translate(cx - 17 * k, cy - 12 * k);
+  ctx.scale(k, k);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = line / k;
+  ctx.lineCap = 'round';
+  for (const d of TRACKS[piece]) ctx.stroke(new Path2D(d));
+  ctx.restore();
+}
+
 function cavity(ctx, g, m, square, active, installed, index) {
   const { left, span, rows } = g;
   const x = left + index * span + 1;
@@ -254,17 +274,22 @@ export function paintBench(ctx, g, palette, facade, { board, orders, probes, hin
   for (const [index] of board.slots.entries()) {
     cavity(ctx, g, m, square, index === current && status === 'playing', index < current, index);
     type(ctx, String(index + 1).padStart(2, '0'), left + (index + .5) * span, rows[0] - 33, m.dark, g.phone ? 12 : 14, typeface);
-    const scale = g.phone ? .66 : 1;
+    // Each bay shows the plugs it accepts as small copies of the tray plugs.
+    // Narrow bays stack their chips in a column instead of shrinking them past reading size.
+    const options = [0, 1, 2].filter((piece) => board.slots[index] & (1 << piece));
+    const across = Math.min(g.phone ? 17 : 26, (span - 6) / options.length - 3);
+    const stack = across < 11;
+    const chipW = stack ? Math.min(20, span - 10) : across;
+    const chipH = stack ? (g.short ? 7 : 10) : chipW * .72;
     const cx = left + (index + .5) * span;
-    const cy = rows[2] + (g.phone ? 20 : 23);
-    for (let piece = 0; piece < 3; piece++) {
-      if (!(board.slots[index] & (1 << piece))) continue;
-      const px = cx + (piece - 1) * 13 * scale;
-      const marks = piece === 0 ? [[-4,-2,4,-2],[-4,2,4,2]] :
-        piece === 1 ? [[-4,-3,4,1],[-4,1,4,-3],[-4,4,4,4]] :
-          [[-4,3,4,-1],[-4,-1,4,3],[-4,-4,4,-4]];
-      for (const [ax, ay, bx, by] of marks) shape(ctx,
-        [[px + ax * scale, cy + ay * scale], [px + bx * scale, cy + by * scale]], null, m.rim, 1.1);
+    const cy = rows[2] + (g.phone ? 21 : 26);
+    for (const [order, piece] of options.entries()) {
+      const px = stack ? cx : cx + (order - (options.length - 1) / 2) * (chipW + 3);
+      const py = stack ? rows[2] + (g.short ? 14 : 16) + order * (chipH + 2) + chipH / 2 : cy;
+      const done = index < current;
+      box(ctx, px - chipW / 2, py - chipH / 2, chipW, chipH, square ? 0 : 3,
+        done && state.pieces[index] === piece ? m.light : m.deck, m.line, 1);
+      tracks(ctx, piece, px, py, Math.min(chipW - 3, (chipH - 2) * 34 / 24), m.dark, g.phone ? 1 : 1.4);
     }
   }
   const from = left - (g.phone ? 15 : 32);
@@ -361,12 +386,7 @@ export function plugIcon(index) {
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 34 24');
   svg.setAttribute('aria-hidden', 'true');
-  const tracks = [
-    ['M2 5H32', 'M2 12H32', 'M2 19H32'],
-    ['M2 5H8L26 12H32', 'M2 12H8L26 5H32', 'M2 19H32'],
-    ['M2 5H32', 'M2 12H8L26 19H32', 'M2 19H8L26 12H32'],
-  ];
-  for (const line of tracks[index]) {
+  for (const line of TRACKS[index]) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', line);
     svg.append(path);
@@ -378,42 +398,80 @@ export function paintTester(ctx, g, facade, time, age, effect, reduced, status) 
   const m = MATERIALS[facade];
   const view = windowBox(g);
   const pixel = facade === 'ridge';
-  const size = g.short ? 34 : g.phone ? 44 : 56;
-  const x = view.x + view.w - size * .60;
+  const size = g.short ? 34 : g.phone ? 46 : 72;
+  const x = view.x + view.w - size * .75;
   const feet = view.y + view.h - 2;
   const acting = !!effect && age < 1020;
-  const bright = status === 'won' || acting && effect.ok;
-  const worried = status === 'lost' || acting && !effect.ok;
-  const lift = reduced || !acting ? 0 : Math.sin(Math.min(1, age / 360) * Math.PI) * size * .12;
+  // Poses use the shared life vocabulary: a good plug is work, a passed board or a won shift is a
+  // celebration, and a crossed mark or a lost shift is a failure.
+  const pose = status === 'lost' || acting && !effect.ok ? 'fail'
+    : status === 'won' || acting && effect.id === 'test' ? 'celebrate' : acting ? 'work' : 'idle';
+  const bright = pose === 'celebrate' || pose === 'work';
+  const swing = reduced ? 1 : Math.sin(Math.min(1, age / 360) * Math.PI);
+  const lift = reduced || !acting ? 0 : swing * size * (pose === 'celebrate' ? .2 : .1);
   const top = feet - size + 5 - lift;
   const width = size * .76;
+  const line = Math.max(2, size * .05);
   ctx.save();
   ctx.globalAlpha = .27;
   box(ctx, x - size * .47, feet - 2, size * .94, 6, 2, m.rim);
   ctx.restore();
   for (const side of [-1, 1]) {
-    box(ctx, x + side * size * .21 - 4, feet - 10, 8, 10, pixel ? 0 : 3, m.dark);
+    box(ctx, x + side * size * .21 - size * .07, feet - size * .18, size * .14, size * .18, pixel ? 0 : 3, m.dark);
   }
-  shape(ctx, [[x - 2, top + 3], [x - 2, top - 6]], null, m.dark, 2);
-  dot(ctx, x - 2, top - 7, pixel ? 3 : 4, bright ? m.light : m.active, m.dark, 1.2);
-  box(ctx, x - width / 2, top, width, feet - 6 - top, pixel ? 1 : size * .16, m.frame, m.dark, 2);
-  const face = { left: x - width * .35, top: top + 6, right: x + width * .35, bottom: feet - 13 };
-  box(ctx, face.left, face.top, face.right - face.left, face.bottom - face.top,
-    pixel ? 0 : size * .105, bright ? m.light : m.active, m.dark, 1.5);
+  // Arms: hanging at rest, one raised with a probe while working, both up to celebrate, drooping on a fault.
+  const shoulderY = top + size * .5;
+  const reach = size * .34;
+  const arm = (side, angle) => {
+    const sx = x + side * width / 2;
+    const hand = [sx + side * Math.cos(angle) * reach, shoulderY - Math.sin(angle) * reach];
+    ctx.lineCap = pixel ? 'square' : 'round';
+    shape(ctx, [[sx, shoulderY], hand], null, m.dark, line + 1.5);
+    dot(ctx, hand[0], hand[1], line * .9, m.frame, m.dark, 1);
+    return hand;
+  };
+  const rest = -1.1 + (reduced ? 0 : Math.sin(time * 1.6) * .08);
+  if (pose === 'celebrate') { arm(-1, 1.05 + swing * .2); arm(1, 1.05 + swing * .2); }
+  else if (pose === 'fail') { arm(-1, -1.35); arm(1, -1.35); }
+  else if (pose === 'work') {
+    arm(1, rest);
+    const [hx, hy] = arm(-1, .35 + swing * .45);
+    const tip = [hx - size * .16, hy - size * .1];
+    shape(ctx, [[hx, hy], tip], null, m.wires[1], line);
+    dot(ctx, tip[0], tip[1], line * (1.2 + swing), m.light, m.dark, 1);
+  } else { arm(-1, rest); arm(1, rest); }
+  ctx.lineCap = 'butt';
+  shape(ctx, [[x - 2, top + 3], [x - 2, top - size * .12]], null, m.dark, 2);
+  dot(ctx, x - 2, top - size * .13, pixel ? 3 : size * .07, bright ? m.light : m.active, m.dark, 1.2);
+  box(ctx, x - width / 2, top, width, feet - size * .12 - top, pixel ? 1 : size * .16, m.frame, m.dark, 2);
+  const face = { x: x - width * .35, y: top + size * .1, width: width * .7, height: feet - size * .25 - top - size * .1 };
+  box(ctx, face.x, face.y, face.width, face.height, pixel ? 0 : size * .105,
+    bright ? m.light : pose === 'fail' ? '#f0b9a4' : m.active, m.dark, 1.5);
   const blink = !reduced && !acting && time % 3.4 > 3.20;
   const eyeY = top + size * .33;
+  const eye = size * .04;
   for (const side of [-1, 1]) {
     const px = x + side * size * .12;
-    if (pixel) box(ctx, px - 2, eyeY - 2, 4, blink ? 1 : 5, 0, m.dark);
-    else if (blink) shape(ctx, [[px-3,eyeY],[px+3,eyeY]], null, m.dark, 1.6);
-    else dot(ctx, px, eyeY, 2.2, m.dark);
+    if (pixel) box(ctx, px - eye, eyeY - eye, eye * 2, blink ? 1 : eye * 2.4, 0, m.dark);
+    else if (blink || pose === 'celebrate') {
+      shape(ctx, [[px - eye * 1.5, eyeY + (blink ? 0 : eye * .6)], [px, eyeY - (blink ? 0 : eye * .6)],
+        [px + eye * 1.5, eyeY + (blink ? 0 : eye * .6)]], null, m.dark, 1.6);
+    } else dot(ctx, px, eyeY, eye, m.dark);
   }
   const mouth = eyeY + size * .16;
-  shape(ctx, [[x-4,mouth], [x,mouth + (worried ? -2 : bright ? 2.5 : 0)], [x+4,mouth]], null, m.dark, 1.5);
+  const curve = pose === 'fail' ? -size * .04 : bright ? size * .05 : 0;
+  shape(ctx, [[x - size * .07, mouth], [x, mouth + curve], [x + size * .07, mouth]], null, m.dark, 1.5);
+  if (pose === 'fail' && !reduced) {
+    const drop = size * .06;
+    const dx = x + width * .55, dy = top + size * .08 + swing * size * .05;
+    shape(ctx, [[dx, dy - drop * 1.6], [dx + drop, dy], [dx, dy + drop], [dx - drop, dy]], '#9cc3d0', m.dark, 1);
+  }
+  const head = top - size * .13 - size * .07;
+  const left = x - width / 2 - reach;
   return {
-    id: 'tester', kind: 'actor', face, height: size,
-    bounds: { left: x - width / 2, top: top - 11, right: x + width / 2, bottom: feet },
+    id: 'tester', kind: 'actor', face, height: feet - head,
+    bounds: { x: left, y: head, width: width + reach * 2, height: feet - head },
     root: { x, y: feet }, contact: { point: { x, y: feet }, surface: { x, y: view.y + view.h } },
-    pose: worried ? 'warn' : bright ? 'light' : blink ? 'blink' : 'idle',
+    pose,
   };
 }

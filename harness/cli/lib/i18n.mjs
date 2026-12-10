@@ -308,6 +308,7 @@ function layoutEvidence(allowedLabels = []) {
   const visible = (el) => {
     const style = getComputedStyle(el);
     return style.visibility === 'visible' && style.display !== 'none' && +style.opacity > 0.05 &&
+      style.clipPath !== 'inset(50%)' &&
       !el.closest('script,style,[aria-hidden="true"],[hidden]');
   };
   const clipped = new Set(), visibleText = [], switchLabels = new Set();

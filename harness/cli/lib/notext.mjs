@@ -7,6 +7,8 @@ import { playerCopy } from './ux.mjs';
 
 const WINDOW_MS = 300;
 const CLOCK_ORIGIN = Date.UTC(2026, 0, 1);
+// Render time between the ready-screen freeze and the start press, the same in every view.
+const START_AFTER_FREEZE_MS = 10000;
 const RESPONSE_FRAMES = [16, 32, 64, 100, 160, 224, WINDOW_MS];
 const SETTLE_MS = 1000;
 const CHANNEL_DELTA = 18;
@@ -115,6 +117,16 @@ async function openView(context, url) {
   for (let i = 0; performance.now() < deadline; i++) {
     await page.clock.runFor(100);
     if (await page.evaluate(gameReady)) {
+      // The run flow freezes play time on the ready screen, and how long it stays frozen depends on
+      // how fast this loop reached it. Press start exactly START_AFTER_FREEZE_MS of render time after
+      // the freeze, so both views carry the same play clock once restoreBoth aligns performance.now().
+      const playAt = () => page.evaluate(() => (typeof window.GAPlayTime === 'function' ? window.GAPlayTime() : null));
+      const frozenAt = await playAt();
+      await page.clock.runFor(1);
+      if (frozenAt !== null && (await playAt()) === frozenAt) {
+        const wait = await page.evaluate((at) => at - performance.now(), frozenAt + START_AFTER_FREEZE_MS);
+        if (wait > 0) await page.clock.runFor(wait);
+      }
       // The probe measures play: leave the ready screen and paint the started frame.
       if (await pressStart(page)) await page.clock.runFor(100);
       return page;

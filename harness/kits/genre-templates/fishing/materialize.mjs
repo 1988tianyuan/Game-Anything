@@ -79,6 +79,10 @@ export function fishingFiles({ theme, config, id, title, titleZh }) {
     art: { line: 'code', staging: { cases: motionCases.filter(({ action }) => ['cast', 'strike', 'reel'].includes(action))
       .map((row) => ({ ...row, actor: 'rig' })) } },
     style: { pack: pack.id },
+    // One angler fishes alone from the stern: the rod is the acting cast and nobody else speaks.
+    life: { cast: 'solo' },
+    // Every move spends its own beat; there is no per-turn action budget to disclose.
+    ux: { turnLimits: false },
     onboarding: { firstAction: 'cast' }, firstlook,
     anim: { cases: motionCases },
     i18n: { default: 'zh-CN', locales: langs, dir: 'game/i18n',

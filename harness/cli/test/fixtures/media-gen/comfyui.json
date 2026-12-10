@@ -1,0 +1,28 @@
+{
+  "_source": "ComfyUI server.py post_prompt / get_history, execution.py PromptQueue.task_done, script_examples/websockets_api_example.py (shape, 2026-12-09)",
+  "workflow": {
+    "4": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "model.safetensors" } },
+    "6": { "class_type": "CLIPTextEncode", "inputs": { "text": "{prompt}, gouache on toned paper", "clip": ["4", 1] } },
+    "7": { "class_type": "CLIPTextEncode", "inputs": { "text": "text, watermark", "clip": ["4", 1] } },
+    "5": { "class_type": "EmptyLatentImage", "inputs": { "width": 1024, "height": 1024, "batch_size": 1 } },
+    "3": { "class_type": "KSampler", "inputs": { "seed": 7, "steps": 20, "cfg": 7, "sampler_name": "euler", "scheduler": "normal", "denoise": 1, "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0] } },
+    "8": { "class_type": "VAEDecode", "inputs": { "samples": ["3", 0], "vae": ["4", 2] } },
+    "9": { "class_type": "SaveImage", "inputs": { "filename_prefix": "ga", "images": ["8", 0] } }
+  },
+  "queued": { "prompt_id": "p-1", "number": 3, "node_errors": {} },
+  "invalid": { "error": { "type": "prompt_outputs_failed_validation", "message": "Prompt outputs failed validation", "details": "" }, "node_errors": { "4": { "errors": [{ "message": "Value not in list", "details": "ckpt_name: 'model.safetensors' not in []" }] } } },
+  "done": {
+    "p-1": {
+      "prompt": [3, "p-1", {}, {}, ["9"]],
+      "outputs": { "9": { "images": [{ "filename": "ga_00001_.png", "subfolder": "", "type": "output" }] } },
+      "status": { "status_str": "success", "completed": true, "messages": [["execution_start", { "prompt_id": "p-1" }], ["execution_success", { "prompt_id": "p-1" }]] }
+    }
+  },
+  "failed": {
+    "p-1": {
+      "prompt": [3, "p-1", {}, {}, ["9"]],
+      "outputs": {},
+      "status": { "status_str": "error", "completed": false, "messages": [["execution_error", { "prompt_id": "p-1", "node_id": "3", "exception_message": "CUDA out of memory" }]] }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // Adapted from the shared template shell. The match board replaces the quota HUD.
-import { geometry, paint, controls, annotate } from './scene.js';
+import { geometry, paint, controls, annotate, noticeAnchor, shotTime, throwerAt } from './scene.js';
 import { playCue } from './sound.js';
 import { createTutorial } from './tutorial.mjs';
 import { tutorial } from './presentation.js';
@@ -26,6 +26,8 @@ let dirty = true;
 let layout, guidance, palette;
 let effect = null;
 let previousStones = [];
+let previousMode = 'aim';
+let newsWanted = false;
 let guidePending, guideStep = 0;
 let focusAction = false;
 let pauseStarted = 0, pausedTotal = 0;
@@ -34,6 +36,17 @@ document.documentElement.dataset.pack = art.pack;
 window.__GA__ = G;
 window.__GA_READY__ = false;
 
+// Animation frames arrive on the run's play clock, which stops while the run is ready or paused.
+// It counts from the first Start rather than from page load, so the same play looks the same however
+// long the page took to load.
+let clockBase = 0, clockStarted = false;
+const clock = () => (window.GAPlayTime?.() ?? performance.now()) + clockBase;
+addEventListener('ga:run-state', () => {
+  if (clockStarted || !window.GAPlayTime || document.documentElement.dataset.gaState !== 'playing') return;
+  clockStarted = true;
+  clockBase = performance.now() - window.GAPlayTime();
+  if (effect) effect.at += clockBase;
+});
 const t = (key, values = {}) => (dictionaries[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
 const strings = () => dictionaries[lang];
 const node = (tag, className, text, parent) => {
@@ -50,7 +63,7 @@ function position(el, { x, y, w }) {
 }
 
 function size() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
   if (layout?.w === w && layout?.h === h && layout?.dpr === dpr) return;
   const css = getComputedStyle(document.documentElement);
   const roles = ['sky', 'surface', 'ink', 'accent', 'on-accent', 'danger', 'success', 'mid', 'night', 'ground'];
@@ -66,8 +79,15 @@ function act(id, fromKeyboard) {
   focusAction = fromKeyboard;
   if (!G.step(id)) return;
   if (sound) playCue(G.status() === 'won' ? 'won' : kernel.S.ok ? 'good' : 'miss', 'triangle');
-  draw(performance.now());
+  draw(clock());
 }
+
+const preview = (el, attrs, text) => {
+  const sub = node('span', 'action-sub', text, el);
+  sub.dataset.gaPreview = '';
+  for (const [key, value] of Object.entries(attrs)) sub.setAttribute(key, value);
+  return sub;
+};
 
 function button(action, placement) {
   const { id } = action;
@@ -81,7 +101,17 @@ function button(action, placement) {
   }
   const symbol = node('span', 'action-mark ' + placement.mark, null, el);
   symbol.setAttribute('aria-hidden', 'true');
-  node('span', '', t(placement.label ?? id), el);
+  node('span', 'action-name', t(placement.label ?? id), el);
+  if (placement.label && id !== 'wait') el.setAttribute('aria-label', t(id));
+  // What the move does before it is made: the throw's weight, or the sweep energy and the stone it spends.
+  if (placement.impact) preview(el, { 'data-ga-impact': placement.impact }, t(placement.impact === 'low' ? 'weightLow' : 'weightHigh'));
+  if (action.cost) {
+    const sub = preview(el, {}, '');
+    const delta = node('span', 'delta', t('energyCost', { n: '\u2212' + action.cost }), sub);
+    delta.dataset.gaDelta = 'energy';
+    delta.dataset.gaValue = String(-action.cost);
+  }
+  if (kernel.S.mode === 'brush' && !action.idle) el.setAttribute('aria-describedby', 'stone-cost');
   position(el, placement);
   el.onclick = (event) => act(id, event.detail === 0);
 }
@@ -102,6 +132,24 @@ function paintMeter(el, value, max, key) {
   el.dataset.gaMax = String(max);
   el.dataset.gaLevel = value === 0 ? 'danger' : 'ok';
   el.dataset.gaMeterLabel = t(key);
+}
+
+// The notice sits under the object it is about; without one it keeps its corner.
+function placeNews(S) {
+  const anchor = newsWanted && noticeAnchor(S, layout);
+  ui.news.toggleAttribute('data-anchored', Boolean(anchor));
+  if (!anchor) {
+    ui.news.style.left = ui.news.style.top = '';
+    return;
+  }
+  const wasHidden = ui.news.hidden;
+  ui.news.hidden = false;
+  const { offsetWidth: w, offsetHeight: h } = ui.news;
+  ui.news.hidden = wasHidden;
+  const left = Math.max(8, Math.min(layout.w - w - 8, anchor.x - w / 2));
+  const top = Math.max(layout.top + 4, Math.min(layout.floor - h - 60, anchor.y));
+  ui.news.style.left = left + 'px';
+  ui.news.style.top = top + 'px';
 }
 
 function draw(now) {
@@ -129,7 +177,10 @@ function draw(now) {
       ? t('extraEnd', { extra: S.round - config.ends + 1 }) : t('endNumber', { current: S.round + 1 });
     ui.hammer.textContent = t(S.hammer === 0 ? 'hammerYou' : 'hammerRival');
     paintMeter(ui.energy, S.energy, config.stamina, 'sweepMeter');
-    paintMeter(ui.rocks, config.stones - S.throws, config.stones, 'rockMeter');
+    paintMeter(ui.rocks, S.left, config.stones, 'rockMeter');
+    const cost = $('#stone-cost');
+    cost.hidden = S.mode !== 'brush' || !live;
+    cost.querySelector('[data-ga-delta]').textContent = t('stoneCost', { n: '\u22121' });
     ui.objects.replaceChildren();
     ui.scenery.replaceChildren();
     ui.objects.setAttribute('aria-label', t('releaseAria'));
@@ -141,7 +192,8 @@ function draw(now) {
     const tally = S.ends.at(-1);
     const firstGuide = S.turn === 1 && S.selected?.id === 'draw-center' && guideStep < 2;
     ui.news.textContent = S.notice ? t(S.notice, { points: Math.max(tally?.player ?? 0, tally?.rival ?? 0) }) : '';
-    ui.news.hidden = !live || !S.notice || firstGuide;
+    newsWanted = live && Boolean(S.notice) && !firstGuide && S.mode !== 'brush';
+    placeNews(S);
     ui.news.dataset.tone = S.ok ? 'success' : 'danger';
     const outcome = status === 'won' ? 'win' : status === 'draw' ? 'draw' : 'loss';
     $('#end h2').textContent = t(outcome);
@@ -159,7 +211,9 @@ function draw(now) {
       focusAction = false;
     }
   }
-  const resultReady = !live && age >= 720;
+  const settled = age >= shotTime(S, effect);
+  if (ui.news.hidden === (newsWanted && settled)) ui.news.hidden = !(newsWanted && settled);
+  const resultReady = !live && age >= shotTime(S, effect) + 150;
   if (ui.end.hidden === resultReady) ui.end.hidden = !resultReady;
   ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
   paint(ctx, { S, layout, palette, time: reduced.matches ? 0 : time / 1000, age, effect, status });
@@ -175,9 +229,10 @@ kernel.on((event, action) => {
     }
   } else {
     if (tutorial.steps[guideStep]?.action === action.id) guidePending = action.id;
-    effect = { at: performance.now() - pausedTotal, id: action.id, before: previousStones };
+    effect = { at: clock() - pausedTotal, id: action.id, before: previousStones, from: previousMode, start: throwerAt() };
   }
   previousStones = kernel.S.stones;
+  previousMode = kernel.S.mode;
 });
 
 ui.locale.onclick = () => {
@@ -186,7 +241,7 @@ ui.locale.onclick = () => {
   history.replaceState(null, '', '?' + query);
   guidance?.setStrings(strings());
   dirty = true;
-  draw(performance.now());
+  draw(clock());
 };
 ui.sound.onclick = () => {
   sound = !sound;
@@ -195,7 +250,7 @@ ui.sound.onclick = () => {
 };
 function setPause(next) {
   if (G.status() !== 'playing' || paused === next) return;
-  const now = performance.now();
+  const now = clock();
   if (next) pauseStarted = now;
   else pausedTotal += now - pauseStarted;
   paused = next;
@@ -207,7 +262,7 @@ function restart() {
   paused = false;
   pausedTotal = 0;
   G.reset(seed);
-  draw(performance.now());
+  draw(clock());
   ui.objects.querySelector('[data-primary]')?.focus();
 }
 ui.pause.onclick = () => setPause(true);
@@ -216,7 +271,7 @@ ui.restart.onclick = ui.reset.onclick = restart;
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setPause(!paused);
 });
-function frame(now) { draw(now); requestAnimationFrame(frame); }
+function frame(now) { draw(now + clockBase); requestAnimationFrame(frame); }
 
 try {
   await Promise.all(['en', 'zh-CN'].map(async (locale) => {
@@ -225,8 +280,13 @@ try {
     dictionaries[locale] = await response.json();
   }));
   G.reset(seed);
-  guidance = createTutorial({ script: tutorial, strings: strings(), onReplay: restart });
-  draw(performance.now());
+  // Tips stay off the thrower and off every move on the sheet.
+  guidance = createTutorial({ script: tutorial, strings: strings(), onReplay: restart, keepClear: () => {
+    const box = window.__GA_ART_STAGE__?.()?.subjects?.[0]?.bounds;
+    const moves = [...ui.objects.querySelectorAll('[data-ga-action]')].map((el) => el.getBoundingClientRect());
+    return box ? [{ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }, ...moves] : moves;
+  } });
+  draw(clock());
   window.__GA_READY__ = true;
   requestAnimationFrame(frame);
 } catch (error) {

@@ -5,6 +5,7 @@
   "locales": {
     "en": {
       "title": "Trail Rescue",
+      "subtitle": "Card rescue on a mountain trail",
       "names": [
         "Wind gust",
         "Loose stone",
@@ -24,6 +25,7 @@
     },
     "zh-CN": {
       "title": "山路救援",
+      "subtitle": "卡牌山路救援",
       "names": [
         "阵风",
         "碎石",
@@ -52,5 +54,13 @@
     "scenery": "peaks",
     "actor": "worker",
     "obstacle": "rocks"
+  },
+  "firstlook": {
+    "en": {
+      "about": "A card game where you lead a mountain rescue crew past trail hazards."
+    },
+    "zh-CN": {
+      "about": "用卡牌带救援队闯过山路险情的游戏"
+    }
   }
 }

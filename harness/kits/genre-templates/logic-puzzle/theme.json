@@ -8,10 +8,10 @@
   "locales": {
     "en": {
       "goal": "Match each wire to its marks.",
-      "first": "Tap Cross 1–2 to light the first mark.",
+      "first": "Tap Cross 1–2 to light mark 1.",
       "confirm": "The first socket lights up.",
       "next": "Tap Cross 2–3 to light lane 2.",
-      "secondConfirm": "Two marks lit. Follow the wires to the next one.",
+      "secondConfirm": "Two marks lit. Follow the wires on.",
       "straight": "Straight",
       "cross-top": "Cross 1–2",
       "cross-bottom": "Cross 2–3",
@@ -133,6 +133,14 @@
       "bayChoices": "插槽 {bay} 可选{choices}。",
       "openLoss": "第 {board} 张板的步数用完时，还有空插槽。",
       "wireLoss": "第 {board} 张板，插槽 {bay} 应接 {want}，却接了 {actual}。"
+    }
+  },
+  "firstlook": {
+    "en": {
+      "about": "A wiring puzzle where you cross plugs on a patch board so each street lamp gets the right signal."
+    },
+    "zh-CN": {
+      "about": "在配线台上交叉插头、给街灯接对信号的接线谜题"
     }
   }
 }

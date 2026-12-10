@@ -120,15 +120,19 @@ export function createScene(canvas, R) {
     slower: [['danger', -1, 0], ['danger', -1, -18]],
     steeper: [['success', 1, -18]],
     shallower: [['surface', -1, 9]],
+    wait: [['on-accent', 1, 0], ['on-accent', 1, 0]],
   };
   const glyphMeshes = Object.fromEntries(Object.entries(glyphs).map(([id, parts]) => {
     const g = new THREE.Group();
     for (const [color, direction, offset] of parts) {
+      // Hold draws two level bars: the trim is set and the wing keeps its line.
       const geometry = id === 'steeper' ? new THREE.RingGeometry(21, 27, 32, 1, 0.5, 5) :
-        shape([[0, -11], [12, 0], [0, 11], [10, 11], [22, 0], [10, -11]], 1);
+        id === 'wait' ? shape([[-19, -3], [19, -3], [19, 3], [-19, 3]], 1) :
+          shape([[0, -11], [12, 0], [0, 11], [10, 11], [22, 0], [10, -11]], 1);
       if (id !== 'steeper') geometry.rotateX(-Math.PI / 2);
       const mark = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: colors[color], side: THREE.DoubleSide }));
       mark.position.x = offset;
+      if (id === 'wait') mark.position.y = g.children.length ? -10 : 10;
       mark.scale.x = direction;
       g.add(mark);
     }
@@ -363,14 +367,46 @@ export function createScene(canvas, R) {
     width = w;
     height = h;
     const phone = width < 680;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5));
+    // Full device resolution up to 3x: a scaled-up buffer blurs the wing and the plume rings.
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3));
     renderer.setSize(width, height, false);
     camera.aspect = width / Math.max(1, height);
     camera.fov = phone ? 54 : 44;
     camera.updateProjectionMatrix();
   }
 
-  function draw({ S, prev, age, motion, elapsed, action }) {
+  // Witness of the frame just painted: where the player's wing sits on screen and how it answers
+  // the last stick input. Coordinates are CSS pixels inside the world stage.
+  const box = new THREE.Box3();
+  const corner = new THREE.Vector3();
+  const poses = { faster: 'work', slower: 'work', steeper: 'react', shallower: 'react', wait: 'walk' };
+  let witness = { actors: [], subjects: [] };
+  function witnessFrame(S, age, action, revision) {
+    const stage = canvas.closest('[data-ga-world]') ?? canvas.parentElement;
+    const origin = stage.getBoundingClientRect(), frame = canvas.getBoundingClientRect();
+    box.setFromObject(me);
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+      const x = (corner.x + 1) / 2 * frame.width + frame.left - origin.left;
+      const y = (1 - corner.y) / 2 * frame.height + frame.top - origin.top;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    const height = bottom - top, width = right - left, cx = (left + right) / 2;
+    const state = S.status === 'won' ? 'celebrate' : S.status === 'lost' ? 'fail'
+      : action && age < 420 ? poses[action] ?? 'react' : 'idle';
+    witness = {
+      actors: [{ id: 'glider', role: 'player', state, x: cx, y: top, height, revision, action }],
+      subjects: [{ id: 'glider', kind: 'actor', layer: canvas, height, contact: null,
+        bounds: { x: left + origin.left, y: top + origin.top, width, height },
+        face: { x: cx - width * 0.12 + origin.left, y: top + origin.top, width: width * 0.24, height: height * 0.4 },
+        root: { x: cx + origin.left, y: bottom + origin.top } }],
+    };
+  }
+  window.__GA_LIFE__ = () => ({ actors: witness.actors });
+  window.__GA_ART_STAGE__ = () => ({ scene: art.scenery, subjects: witness.subjects });
+
+  function draw({ S, prev, age, motion, elapsed, move: action, moveAge, revision = 0 }) {
     layout(S);
     resize();
     const phone = width < 680;
@@ -381,16 +417,17 @@ export function createScene(canvas, R) {
     rival.visible = !['out', 'home'].includes(S.rival.mode);
     const position = me.position;
     const [dx, dy, dz] = art.camera;
-    const active = motion && age < 320 && action && action !== 'wait';
-    if (active && (action === 'faster' || action === 'slower')) me.rotation.z += Math.sin(age / 320 * Math.PI) * (action === 'faster' ? -0.14 : 0.13);
+    const active = motion && moveAge < 320 && action;
+    if (active && (action === 'faster' || action === 'slower')) me.rotation.z += Math.sin(moveAge / 320 * Math.PI) * (action === 'faster' ? -0.14 : 0.13);
     if (motion && age < 360 && S.events.some(({ k }) => k === 'stall')) me.rotation.z -= 0.22 * Math.sin(age / 360 * Math.PI);
-    const rumble = motion && active ? 4.2 * Math.sin(age / 27) * (1 - age / 320) : 0;
+    const rumble = active && action !== 'wait' ? 4.2 * Math.sin(moveAge / 27) * (1 - moveAge / 320) : 0;
     focus.copy(position);
     const end = S.status !== 'playing';
     camera.position.set(position.x + dx * (phone ? 1.08 : 1), Math.max(position.y + dy + rumble, 118),
       position.z + dz * (phone ? 0.74 : 1));
     focus.x += phone ? 105 : 249;
-    focus.y -= phone ? (height < 670 ? 29 : 71) : 53;
+    // On a phone the wing sits below the instruments and above the tutorial line and deck.
+    focus.y -= phone ? (height < 670 ? 0 : 50) : 53;
     focus.z -= phone ? 27 : 0;
     camera.lookAt(focus);
     sun.position.set(position.x + 5800, position.y + 2180, position.z - 2500);
@@ -418,9 +455,9 @@ export function createScene(canvas, R) {
     for (const [id, mark] of Object.entries(glyphMeshes)) {
       mark.visible = Boolean(active && action === id);
       if (mark.visible) {
-        mark.position.set(position.x + (id === 'slower' ? -74 : 64), position.y + 61, position.z + 3);
+        mark.position.set(position.x + (id === 'slower' ? -74 : id === 'wait' ? 0 : 64), position.y + (id === 'wait' ? 72 : 61), position.z + 3);
         mark.quaternion.copy(camera.quaternion);
-        mark.scale.setScalar(1 + Math.sin(age / 320 * Math.PI) * 0.21);
+        mark.scale.setScalar(1 + Math.sin(moveAge / 320 * Math.PI) * 0.21);
       }
     }
     const late = limit((S.t / S.tEnd - 0.63) / 0.37, 0, 1);
@@ -429,6 +466,7 @@ export function createScene(canvas, R) {
     sunlight.intensity = 2.0 - late * 0.66;
     instanceCount = 0;
     renderer.render(scene, camera);
+    witnessFrame(S, moveAge, action, revision);
   }
 
   return { draw, stats: () => ({

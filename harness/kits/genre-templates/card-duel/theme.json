@@ -18,31 +18,29 @@
   "locales": {
     "en": {
       "title": "Bench Current",
-      "setting": "Instrument trials",
+      "setting": "Resistor card duel",
+      "about": "Play resistor cards to get closer to the target resistance than your rival.",
       "component": "Resistor",
-      "measurement": "Resistance",
       "unit": "Ω",
       "series": "Series",
       "parallel": "Bypass",
       "rival": "Mora",
       "first": "Play the Series card.",
       "confirm": "Series raises the reading to {raised}.",
-      "next": "Play Bypass to hit {target}.",
-      "openingDone": "On target. Lock the reading."
+      "next": "Play Bypass to hit {target}."
     },
     "zh-CN": {
       "title": "电桥对决",
-      "setting": "仪表校准赛",
+      "setting": "电阻牌局",
+      "about": "打出电阻牌改变电路阻值，比对手更接近目标阻值。",
       "component": "电阻",
-      "measurement": "阻值",
       "unit": "Ω",
       "series": "串联",
       "parallel": "旁路",
       "rival": "莫拉",
       "first": "打出串联牌。",
       "confirm": "串联把读数提高到 {raised}。",
-      "next": "打出旁路牌，命中 {target}。",
-      "openingDone": "命中目标。锁定读数。"
+      "next": "打出旁路牌，命中 {target}。"
     }
   }
 }

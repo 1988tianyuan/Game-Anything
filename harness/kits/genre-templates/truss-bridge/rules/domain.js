@@ -570,9 +570,11 @@
     tags(S, a) {
       if (a.id === 'test') {
         const res = truckTest(S.site, S.site.mats);
-        // K1 triangulate, K3 cable tension-only, K4 buckling, K5 capacity (design/knowledge.json)
-        if (res.pass) return ['K1:follow', 'K5:follow'];
+        // K1 triangulate, K2 joint balance, K3 cable tension-only, K4 buckling, K5 capacity (design/knowledge.json).
+        // A crossing balances every free joint at every axle position; a mechanism leaves a joint with no balance.
+        if (res.pass) return ['K1:follow', 'K2:follow', 'K5:follow'];
         const tags = [{ unstable: 'K1:violate', slack: 'K3:violate' }[res.cause] || 'K5:violate'];
+        if (res.cause === 'unstable') tags.push('K2:violate');
         if (res.cause === 'buckle') tags.push('K4:violate');
         // K6: a cable in the bottom chord goes slack only where the chord is pushed, which is over a pier (hogging).
         if (res.cause === 'slack' && S.site.pier && res.broken.some((k) => S.site.slots[k].kind === 'bottom')) tags.push('K6:violate');

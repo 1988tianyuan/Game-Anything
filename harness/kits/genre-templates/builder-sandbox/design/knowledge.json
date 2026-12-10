@@ -8,7 +8,10 @@
       "misconception": "Using a light piece on a marked stretch can make the whole route fail its simulation.",
       "source": "Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.",
       "accuracy": "simplified",
-      "dependsOn": []
+      "dependsOn": [],
+      "boundary": "simplified",
+      "boundaryNote": "Each stretch is either marked or clear and each piece is light or heavy. Real wiring, pipes and bridges grade load, length and material continuously; the game keeps only the rule that a marked stretch needs the heavier piece.",
+      "verification": "Seed 1, browser tier: lay light wire on the middle row in columns 1, 3 and 4 and heavy wire on the marked middle joint in column 2, then test: the route passes. Replay with light wire on that marked joint: the test fails with too many weak stretches."
     },
     {
       "id": "K2",
@@ -17,7 +20,10 @@
       "misconception": "Spend the budget before finishing the route, or submit it when a connection still has a gap.",
       "source": "Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.",
       "accuracy": "simplified",
-      "dependsOn": []
+      "dependsOn": [],
+      "boundary": "simplified",
+      "boundaryNote": "Cost is a whole-number supply budget per job. Real projects price labour, length and material separately; the game keeps only the rule that the finished route must fit the job budget.",
+      "verification": "Seed 1, browser tier: the light-heavy-light-light middle route costs 7 of a 13 budget and passes. Heavy pieces in all four columns cost 16 and fail over budget; testing after three pieces fails because the route stops short."
     }
   ]
 }
