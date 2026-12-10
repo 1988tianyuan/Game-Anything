@@ -551,7 +551,7 @@
         setPose('lin', 'lin-cheer'); setPose('bao', 'bao-thumbs'); setPose('granny', 'granny-clap'); setPose('kid', 'kid-cheer');
         say('lin', 'result.cross.lin'); say('bao', 'result.cross.bao'); say('granny', 'result.cross.granny');
         burst(P(a.site.bays * 2 + 1, 0, ZD + 30), 60, [C.accent, C.red, C.teal, C.cream], 2.2);
-        toast(t('toast.cross', { coins: a.ev.left + 10 }), 'success');
+        toast(t('toast.cross', { coins: a.ev.left }), 'success');
       }
       const outro = el - driveEnd;
       if (outro > 2600) { wipe = 1; endAnim(); return null; }
@@ -986,7 +986,8 @@
     const siteNo = anim ? (anim.pass ? S.siteIndex : S.siteIndex + 1) : Math.min(S.siteIndex + 1, S.spec.sites.length);
     document.getElementById('hud-site').textContent = `${t('hud.site', { n: siteNo, total: S.spec.sites.length })} · ${t(`site.${site.id}`)}`;
     document.getElementById('goal').textContent = t('goal', { truck: truckName, weight: site.truck.weight, site: t(`site.${site.id}`) });
-    document.getElementById('hud-coins').textContent = String(S.site.budget);
+    // The coin count is this site's budget; each site starts a new one, and what is left is saved.
+    document.getElementById('hud-coins').textContent = `${t('hud.coins')} ${S.site.budget}`;
     const trucksEl = document.getElementById('hud-trucks');
     trucksEl.replaceChildren();
     for (let n = 0; n < S.trucksStart; n++) {

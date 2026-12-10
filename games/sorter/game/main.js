@@ -461,7 +461,7 @@
         enqueue(sortAnimation(S.last, e.kind !== 'shutdown'));
         const lower = S.last.lower;
         feedback = e.kind === 'spill' ? { key: 'receipt.spill', card: e.card, cost: e.cost }
-          : { key: 'receipt.sorted', card: S.last.card, cost: S.last.cost, lower };
+          : { key: 'receipt.sorted', card: S.last.card, cost: S.last.cost, lower, n: S.last.before.length };
         if (e.kind === 'spill') reaction = [e.card === 'count' ? 'lift.countbad' : 'lift.spacebad', 'worry'];
         else if (e.kind === 'shutdown') reaction = ['lift.lost', 'worry'];
         else if (S.last.card === 'quick' && S.last.cost >= 0.4 * (S.last.before.length * (S.last.before.length - 1)) / 2 && S.last.before.length >= 8) reaction = ['lift.quickbad', 'worry'];
@@ -1054,7 +1054,11 @@
     detail.hidden = receipt?.lower == null;
     if (!confirm.hidden) confirm.textContent = t('confirm.first', { cost: tutorial.cost, pay: tutorial.pay });
     if (!main.hidden) main.textContent = t(receipt.key, { card: receipt.card && t(`card.${receipt.card}.name`), cost: receipt.cost });
-    if (!detail.hidden) detail.textContent = t('receipt.min', { lower: receipt.lower });
+    // This truck's count and the worst-case bound for any order of n crates are separate facts.
+    if (!detail.hidden) {
+      detail.textContent = [t('receipt.min', { n: receipt.n, lower: receipt.lower }),
+        receipt.cost < receipt.lower ? t('receipt.under') : ''].filter(Boolean).join(t.lang === 'zh-CN' ? '' : ' ');
+    }
     // Result.
     const res = $('result');
     res.hidden = !(st !== 'playing' && resultShown);
