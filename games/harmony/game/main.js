@@ -743,6 +743,8 @@
   });
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    // A focused pad keeps the shortcuts (clicking a pad leaves focus on it); other buttons get the key.
+    if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.closest('button') && !padLayer.contains(document.activeElement)) return;
     const k = e.code === 'Space' ? 'Space' : e.key;
     const b = [...padLayer.querySelectorAll('[data-ga-action]')].find((x) => x.getAttribute('aria-keyshortcuts') === k);
     if (!b) return;
