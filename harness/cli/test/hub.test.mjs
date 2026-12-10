@@ -269,7 +269,7 @@ test('builds a validated listing, cover and isolated launcher together', async (
   }
   const gameHeaders = json(path.join(output, 'response-headers/hub-fixture.json'));
   assert.match(gameHeaders['/game/*']['Content-Security-Policy'], /frame-ancestors https:\/\/hub\.example\.com$/);
-  assert.equal(connect(gameHeaders['/game/*']['Content-Security-Policy']), "connect-src 'self'");
+  assert.equal(connect(gameHeaders['/game/*']['Content-Security-Policy']), "connect-src 'self' blob:");
 
   writeFileSync(path.join(root, 'games/hub-fixture/game/index.html'), 'Changed after recording evidence');
   const stale = build(path.join(root, 'stale'), root, settings);
@@ -457,7 +457,7 @@ test('ships launch packages, AI play guides and media, and withholds an erroring
     const config = await get('play/objection/launch.json').then((res) => res.json());
     assert.equal(config.id, 'objection');
     assert.equal(config.stats, stats);
-    assert.equal(connect((await fetch(config.entry)).headers.get('Content-Security-Policy')), "connect-src 'self'");
+    assert.equal(connect((await fetch(config.entry)).headers.get('Content-Security-Policy')), "connect-src 'self' blob:");
     assert.equal((await get('play/incoming/launch.json')).status, 404);
     assert.equal(await get(objection.documents[0].url).then((res) => res.text()), '# Environment');
     assert.equal((await get('catalog/objection/store/private.md')).status, 404);

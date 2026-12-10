@@ -11,7 +11,7 @@ export function gameHeaders(hubOrigin) {
     ...safeHeaders,
     'Content-Security-Policy': "default-src 'none'; sandbox allow-scripts allow-same-origin; " +
       "script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; " +
-      "media-src 'self' blob:; connect-src 'self'; object-src 'none'; worker-src 'none'; " +
+      "media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; worker-src 'none'; " +
       "frame-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; " +
       `frame-ancestors ${hubOrigin}`,
   };
