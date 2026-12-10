@@ -8,6 +8,23 @@ the decision and payoff the reviewer will compare. Keep the playable source and 
 across updates. A fishing game might compare reading a bite and recovering from a late strike.
 Use the new game's own rules, species, water, scene and controls.
 
+## Check the shipped build against the ledger
+
+`ga verify` cannot do this and does not claim to: it checks that the rules decide wins and losses,
+never that they match the world. A build can pass every check and still teach a false rule, so the
+builder re-checks the faithfulness ledger in `design/design.md` against the running build before
+any human session. Do not read the source and conclude — drive the shipped game.
+
+For each ledger row, reach a state where the mechanic reads that quantity, record what it read
+and what the true value is, and set the verdict. Use the three inputs the ledger names, including
+the one you least want to test, and do the arithmetic in a script rather than in your head.
+
+A mismatch is a design failure, not a display bug: take it back to the stage 5 mapping and
+redesign the beat. Do not nudge the number until the two agree, because a mapping tuned to fit
+was never doing the work. Any row still at E4 stays `unverified`, and a build carrying an
+unverified quantity may not be reported as passing — name the quantity and why it is unverified.
+Save the record with the build digest as `qa/faithfulness.md` beside the ledger's sources.
+
 ## Record a session on the release candidate
 
 1. Bind the required `ga verify` output to the candidate digest. A launch failure or dead control

@@ -5,6 +5,33 @@ description: Choose a genre and design a Game-Anything loop whose outcomes follo
 
 # Game design
 
+## Who this is for
+
+Two audiences play a learning game, and they need opposite things.
+
+**The willing learner** already wants the knowledge. They will sit through a plain explanation
+because the explanation is what they came for; terms, definitions and worked steps help them.
+
+**The reluctant learner** does not want the knowledge and did not choose the game. A teacher, a
+parent or a grade put them here. Nothing they feel is about the subject; everything they feel is
+about whether the next ten seconds are worth staying for. Terms repel them, being taught at
+repels them, and a clear explanation of something they never wanted is the exact shape of the
+thing they are avoiding.
+
+Unless `brief.md` states otherwise, design for the reluctant learner. The willing learner is
+served by the same game and simply moves faster. The reverse is not true: a game built for the
+willing learner loses the reluctant one inside the first minute, and no explanation recovers them.
+
+What follows, and it is not negotiable:
+
+- Interest comes from two feelings only — *I did that myself* and *it tricked me and I want it
+  back*. Clarity, good numbers and well-written feedback produce neither.
+- A knowledge point is playable when it contains something unfair, surprising or
+  counter-intuitive: a place where the obvious answer turns out to be wrong. A knowledge point
+  with no such place becomes a quiz, however the interface is dressed.
+- Name a concept only after the player has done the thing it names. The name is a reward, never
+  a door.
+
 Inputs: `brief.md`, `requirements.json`, `design/knowledge.json`.
 Outputs: `design/concept.md`, `design/design.md`.
 
@@ -41,6 +68,19 @@ at stake, and how the main skill rule decides wins and losses. Then veto any con
    obviously right move, or the screen marks the next move: veto. Put the procedure's laws in the
    world and give the player a problem they do not solve for them (see the plays-itself red flags
    in [experience first](references/mda.md)).
+7. **Explanation** – the concept's reason to exist is that it explains the rule clearly. Clear
+   explanation is a property of a lesson, not of a game. If stripping the explanatory text
+   leaves nothing worth doing, the design was a lesson with a skin: veto.
+8. **Named too early** – a term, definition or formula appears before the player has done the
+   thing it names: veto. Order is play, then consequence, then the name.
+9. **Unnamed next** – at the end of a beat or a run the player cannot point at the specific
+   thing they still want (a rival unseated, a route unopened, a number unexplained — not "the
+   next level"): veto.
+10. **Resemblance** – a quantity that decides the outcome stands in for the real one because it
+    *looks* like it: the height where two tangents cross stands in for a limit, a bar's length
+    stands in for a force, a full meter stands in for a probability. Resemblance is not identity:
+    two tangents through a shared point cross at that point whatever the limit is. Veto until the
+    faithfulness ledger in the Design stage shows the mechanism reads the quantity itself.
 
 Each concept names the location, era, player verb and camera. Describe who or what moves on
 screen, the targets of the player's actions, and the payoff the game should stage. Sketch two
@@ -62,12 +102,51 @@ concept and workflow to [production](../ga-production/SKILL.md).
 
 `design.md` holds, in this order:
 
+**Faithfulness ledger.** A game can be perfectly self-consistent and still teach a false rule.
+`ga verify` checks that the domain rules decide wins and losses; it never checks that those rules
+match the world, so a game can pass every check and still be wrong. This stage is where that is
+caught, and the tool cannot catch it for you.
+
+List every quantity that can decide a win or a loss, and answer three questions for each. A
+quantity that leaves any question unanswered is a fabrication: do not build that mechanism.
+
+1. **What is it called?** Its name, symbol and unit in the world outside the game. A quantity
+   with no name out there is decoration, not knowledge.
+2. **Where does its true value come from?** One source a reader could open: a formula, a clause,
+   a measured dataset, a dated case.
+3. **How does someone else check it without trusting you?** Name the action — substitute these
+   numbers and compare, open this clause and compare, replay this case and compare. "It is
+   obviously right" is not a check.
+
+Rate each quantity by where its truth lives:
+
+| Level | True value comes from | Check action | Passes when |
+|---|---|---|---|
+| **E1** | a closed-form result or a computable model | substitute numbers in a script, print mechanism output beside the true value | the numbers agree |
+| **E2** | an authoritative text: guideline, code, standard, textbook | cite the clause, compare the staged consequence to it | the consequence matches the clause |
+| **E3** | a real case that can be replayed | put the case in, see whether the same direction comes out | the direction agrees |
+| **E4** | none of the above | hand it to a domain expert | **mark it unverified; it never counts as passed** |
+
+Three rules hold at every level. Do the arithmetic with a script or a calculator, never in your
+head — mental arithmetic bends toward the answer the design needs. Check three inputs: a typical
+one, a boundary one, and the one you least want to test, because a wrong mechanism usually
+survives the first two. And if a check fails the mechanism is void and the beat is redesigned —
+never tune the mapping until it lands, since a mapping tuned to fit was never doing the work.
+
+Write the ledger under the mechanic table, one row per quantity:
+`quantity | unit | evidence level | source | check action | verdict`. An empty verdict, an E4 row
+presented as passed, or a source nobody can open are the same failure. "This field is too complex
+to check" decides which level applies, never whether one applies: complexity is not an exemption.
+
 **Experience targets.** The primary and secondary experience as moments a player would retell,
 the dynamic behind each and the behaviour a recording would show, copied from the passing
 concept with its rubric scores. Every later section serves these.
 
 **Knowledge → mechanic table.** One row per skill rule:
 `rule | the world object the player manipulates | the decision it creates | what the misconception does in play | the feedback that shows why`.
+Every row names the quantity the mechanic actually reads, and that quantity must already be a row
+of the faithfulness ledger. A mechanic that reads a proxy for the rule's quantity is the
+**Resemblance** veto, not a wording problem: named after the rule but measuring something else.
 Name an object in the scene such as a cart, valve or courtier. In a card battler, give the
 card a target in the world and stage its effect there. Name feedback the player can see or
 hear in the world, such as a queue forming, a wall cracking or a customer leaving.
