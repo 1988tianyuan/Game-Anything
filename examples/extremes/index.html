@@ -17,7 +17,7 @@
   </div>
   <div class="meters">
     <span class="m">标杆 <b id="postCount">0 / 0</b></span>
-    <span class="m">探针 <b id="probeCount">0</b></span>
+    <span class="m">记号 <b id="markCount">0</b></span>
     <span class="m dusk">离日落
       <span class="bar"><i id="duskFill"></i></span>
     </span>
@@ -29,7 +29,7 @@
   <div class="txt" id="dt"></div>
 </div>
 
-<div class="keys">← → 走　空格 量坡（读数留在原地）　E 插杆　回车 交卷</div>
+<div class="keys">← → 走　空格 钉记号　E 插杆　回车 交卷</div>
 
 <div id="ghosts"></div>
 
@@ -40,9 +40,9 @@
     <div class="t">极限勘测</div>
     <p>你被派到一条山脊上，标出它真正的<b>每一个最高点和最低点</b>。</p>
     <p>借给你的只有一台<b>坡度仪</b>：它告诉你脚下是平的还是斜的。它不会说谎——但它只知道坡。</p>
-    <p>它也不会自己读数。走到你想量的地方，<b>按空格</b>，它就停下来量一次，读数钉在原地，往后还看得见。</p>
-    <p>探针有限，天会黑：每量一处都要花掉一点天光。标杆有多，别把每一根都插出去。</p>
-    <p class="hint">← → 走　空格 量坡　E 插杆　回车 交卷</p>
+    <p>它随走随读，指针一直在动：走到哪儿，坡是多少，它就说多少。遇到尖的地方，它给不出数。</p>
+    <p>天会黑，走路本身就在耗天光；<b>空格</b>把此刻的读数钉在地上当记号，也花掉一点。标杆有多，别把每一根都插出去。</p>
+    <p class="hint">← → 走　空格 钉记号　E 插杆　回车 交卷</p>
     <button id="go">开工</button>
   </div>
 </div>

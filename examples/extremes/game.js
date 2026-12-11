@@ -11,7 +11,7 @@ const LEVELS = [
     view: [-0.6, 2.6],
     start: -0.3,
     extrema: [{ x: 1, type: 'min' }],
-    posts: 1, probes: 2, dusk: 20,
+    posts: 1, dusk: 20,
     script: [
       ['老测量员 秦', '第一天。这条梁子上只有一个真正的底。'],
       ['学徒 小满', '坡为零的地方就是顶吧？'],
@@ -25,7 +25,7 @@ const LEVELS = [
     view: [-1.7, 1.7],
     start: -1.55,
     extrema: [{ x: -1, type: 'min' }],
-    posts: 2, probes: 3, dusk: 22,
+    posts: 2, dusk: 22,
     script: [
       ['老测量员 秦', '第二天。这一段有两处坡是平的。'],
       ['学徒 小满', '两处都插上？'],
@@ -39,7 +39,7 @@ const LEVELS = [
     view: [-1.85, 1.85],
     start: -1.65,
     extrema: [{ x: 0, type: 'min' }, { x: -1, type: 'max' }, { x: 1, type: 'max' }],
-    posts: 4, probes: 4, dusk: 24,
+    posts: 4, dusk: 24,
     script: [
       ['老测量员 秦', '第三天。这道梁子有一处是尖的。'],
       ['学徒 小满', '尖的地方，坡度是多少？'],
@@ -49,7 +49,7 @@ const LEVELS = [
 ];
 
 const TOL = 0.07;
-const PROBE_COST = 2.2;
+const MARK_COST = 1.6;
 const WALK_SPEED = 0.82;
 const X_MIN = -2, X_MAX = 2;
 const XE = 2.15;
@@ -60,9 +60,9 @@ const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, MX = 0;
 
 const S = {
-  li: 0, px: -1.5, posts: [], probes: 0, dusk: 0, duskTotal: 0,
+  li: 0, px: -1.5, posts: [], dusk: 0, duskTotal: 0,
   t: 0, done: false, played: false,
-  gauge: { shown: 0, pop: 0, near: null },
+  gauge: { shown: 0, pop: 0, live: undefined },
   stations: [], pops: [], dust: [], poke: [],
   sayObj: null, scriptT: 0,
   clouds: [], birds: [], ridges: [], grass: [], rocks: [],
@@ -117,7 +117,6 @@ function buildLevel(i) {
   S.v0 = L.view[0];
   S.v1 = L.view[1];
   S.posts = [];
-  S.probes = L.probes;
   S.duskTotal = L.dusk;
   S.dusk = L.dusk;
   S.t = 0;
@@ -130,7 +129,7 @@ function buildLevel(i) {
   S.scriptT = 0;
   S.saidNull = false;
   S.script = L.script.map((s, i) => ({ at: 0.7 + i * 4.4, who: s[0], text: s[1] }));
-  S.gauge = { shown: 0, pop: 0, near: null };
+  S.gauge = { shown: 0, pop: 0, live: undefined };
   S.stations = [];
   S.sunT = 0;
   S.moving = false;
@@ -217,7 +216,7 @@ function hideSay() {
 function updateHud() {
   const L = cur();
   document.getElementById('postCount').textContent = `${S.posts.length} / ${L.posts}`;
-  document.getElementById('probeCount').textContent = String(S.probes);
+  document.getElementById('markCount').textContent = String(S.stations.length);
   const fill = document.getElementById('duskFill');
   const k = Math.max(0, S.dusk / S.duskTotal);
   fill.style.transform = `scaleX(${k})`;
@@ -231,7 +230,7 @@ addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(e.key)) e.preventDefault();
   if (keys.has(e.key)) return;
   keys.add(e.key);
-  if (e.key === ' ') probe();
+  if (e.key === ' ') mark();
   else if (e.key === 'e' || e.key === 'E') togglePost();
   else if (e.key === 'Enter') submit();
   else if (e.key === 'r' || e.key === 'R') { if (S.done) restart(); }
@@ -239,14 +238,12 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
 
-function probe() {
+function mark() {
   if (S.done || !S.played) return;
-  if (S.probes <= 0) { say('老测量员 秦', '探针用完了。剩下的路，只能靠眼睛。'); return; }
-  S.probes--;
-  S.dusk -= PROBE_COST;
+  S.dusk -= MARK_COST;
   const v = slope(S.px);
 
-  /* 读数不跟着人走：它在原地打一根标桩，往后回头还能对 */
+  /* 仪表随走随读；空格只是把眼下这一处的读数钉在地上，方便回头对 */
   const i = S.stations.findIndex(s => Math.abs(s.x - S.px) < 0.06);
   const st = { x: S.px, v, t: 0 };
   if (i >= 0) S.stations[i] = st; else S.stations.push(st);
@@ -254,10 +251,6 @@ function probe() {
 
   S.gauge.pop = 1;
   updateHud();
-  if (v === null && !S.saidNull) {
-    S.saidNull = true;
-    say('老测量员 秦', '这儿给不出数。别把它当成"没有问题"。');
-  }
 }
 
 function togglePost() {
@@ -331,7 +324,7 @@ function submit() {
       <div class="card">
         <h2>天黑了</h2>
         <p class="lede">日出之前量不完，这一段的记录作废。</p>
-        <p class="note">读一次坡要花 ${PROBE_COST} 秒的天光。你花在"确认每一个坡"上的时间，就是从走路的时间里扣的。</p>
+        <p class="note">天光是一笔总账：走路在耗，钉记号也在耗。</p>
         <button id="btnAgain">再来一次</button>
       </div>`;
   } else if (g.pass) {
@@ -399,7 +392,11 @@ function restart() {
 /* ---------------- 更新 ---------------- */
 
 function update(dt) {
-  if (!S.played) return;
+  if (!S.played) {
+    S.gauge.live = slope(S.px);
+    if (S.gauge.live !== null) S.gauge.shown = Math.max(-5, Math.min(5, S.gauge.live));
+    return;
+  }
   const L = cur();
 
   S.t += dt;
@@ -455,18 +452,17 @@ function update(dt) {
 
   S.gauge.pop = Math.max(0, S.gauge.pop - dt * 2.2);
 
-  /* 仪表只认得脚边那根标桩。走开就回空档——气泡随身晃，数不会跟着人走 */
-  let near = null, nd = 1e9;
-  for (const st of S.stations) {
-    st.t += dt;
-    const d = Math.abs(st.x - S.px);
-    if (d < nd) { nd = d; near = st; }
+  /* 仪表随走随读：指针永远指着脚下这一点的坡。尖点读不出就是读不出，不假装是 0 */
+  for (const st of S.stations) st.t += dt;
+  const live = slope(S.px);
+  S.gauge.live = live;
+  if (live === null && !S.saidNull && !S.done) {
+    S.saidNull = true;
+    say('老测量员 秦', '这儿给不出数。别把它当成"没有问题"。');
   }
-  S.gauge.near = nd <= 0.085 ? near : null;
-  let want = S.moving ? Math.sin(S.t * 13) * 0.06 : 0;
-  if (S.gauge.near) {
-    want = S.gauge.near.v === null ? 0 : Math.max(-5, Math.min(5, S.gauge.near.v));
-  }
+  const want = live !== null
+    ? Math.max(-5, Math.min(5, live))
+    : S.gauge.shown;
   S.gauge.shown += (want - S.gauge.shown) * Math.min(1, dt * 9);
 
   if (S.sayObj) {
@@ -704,7 +700,7 @@ function drawStations(k) {
 
   for (const st of S.stations) {
     const X = mapX(st.x), Y = mapY(f(st.x));
-    const here = S.gauge.near === st;
+    const here = Math.abs(st.x - S.px) < 0.06;
     const fresh = Math.min(1, st.t / 0.35);
 
     /* 钉进地里的标桩：杆 + 桩帽 */
@@ -790,23 +786,23 @@ function drawDust() {
 function drawGauge(k) {
   const w = 158, h = 78;
   const x = 22, y = H - h - 118;
-  const near = S.gauge.near;
-  const armed = !!near;
+  const v = S.gauge.live;
+  const atMark = S.stations.some(s => Math.abs(s.x - S.px) < 0.06);
 
-  ctx.fillStyle = armed ? 'rgba(9,14,18,0.9)' : 'rgba(9,14,18,0.72)';
+  ctx.fillStyle = 'rgba(9,14,18,0.88)';
   roundRect(x, y, w, h, 10);
   ctx.fill();
-  ctx.strokeStyle = armed ? 'rgba(217,164,65,0.55)' : 'rgba(122,140,158,0.3)';
+  ctx.strokeStyle = atMark ? 'rgba(217,164,65,0.55)' : 'rgba(122,140,158,0.32)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
 
   ctx.font = '11px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillStyle = armed ? '#d9b169' : '#8b9caa';
+  ctx.fillStyle = '#9fb0c0';
   ctx.fillText('坡度仪', x + 12, y + 20);
   ctx.font = '10px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(159,176,192,0.5)';
-  ctx.fillText(armed ? '已架在此处' : '空档', x + 56, y + 20);
+  ctx.fillText(v === null ? '此处无读数' : (atMark ? '已钉记号' : '随走随读'), x + 56, y + 20);
 
   const bx = x + 12, by = y + 30, bw = w - 24, bh = 10;
   ctx.fillStyle = 'rgba(8,14,19,0.9)';
@@ -823,30 +819,36 @@ function drawGauge(k) {
   ctx.lineTo(cx, by + bh + 3);
   ctx.stroke();
 
-  const s = S.gauge.shown;
-  /* 平方根压缩：陡坡不顶死，缓坡也分得开 */
-  const q = Math.sign(s) * Math.sqrt(Math.min(Math.abs(s), 5) / 5);
-  const bxp = cx + Math.max(-1, Math.min(1, q)) * (bw / 2 - 7);
-  ctx.fillStyle = armed ? '#e8c07a' : 'rgba(160,178,192,0.42)';
-  ctx.beginPath();
-  ctx.arc(bxp, by + bh / 2, armed ? 4.2 : 3.4, 0, 6.2832);
-  ctx.fill();
+  if (v === null) {
+    /* 读数不存在，就别画一个指针假装它存在 */
+    ctx.strokeStyle = 'rgba(232,160,90,0.75)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 3.5, by + bh / 2 - 3.5);
+    ctx.lineTo(cx + 3.5, by + bh / 2 + 3.5);
+    ctx.moveTo(cx + 3.5, by + bh / 2 - 3.5);
+    ctx.lineTo(cx - 3.5, by + bh / 2 + 3.5);
+    ctx.stroke();
 
-  if (!armed) {
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(159,176,192,0.7)';
-    ctx.fillText('空格 量这一处', x + 12, y + 64);
-  } else if (near.v === null) {
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = '#e8a05a';
     ctx.fillText('读不出', x + 12, y + 64);
     ctx.font = '10px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(232,160,90,0.65)';
-    ctx.fillText('尖的地方没有坡', x + 52, y + 64);
+    ctx.fillStyle = 'rgba(232,160,90,0.6)';
+    ctx.fillText('这一段没有坡', x + 52, y + 64);
   } else {
+    const s = S.gauge.shown;
+    /* 平方根压缩：陡坡不顶死，缓坡也分得开 */
+    const q = Math.sign(s) * Math.sqrt(Math.min(Math.abs(s), 5) / 5);
+    const bxp = cx + Math.max(-1, Math.min(1, q)) * (bw / 2 - 7);
+    ctx.fillStyle = '#e8c07a';
+    ctx.beginPath();
+    ctx.arc(bxp, by + bh / 2, 4.2, 0, 6.2832);
+    ctx.fill();
+
     ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = '#cfd9e2';
-    ctx.fillText('坡 ' + (near.v >= 0 ? '+' : '') + near.v.toFixed(2), x + 12, y + 64);
+    ctx.fillText('坡 ' + (v >= 0 ? '+' : '') + v.toFixed(2), x + 12, y + 64);
   }
 }
 
