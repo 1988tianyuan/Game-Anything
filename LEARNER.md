@@ -118,4 +118,4 @@ npx --no-install playwright install chromium
 
 ---
 
-想看一遍完整的例子再动手，读 [`examples/infinitesimal/walkthrough.md`](examples/infinitesimal/walkthrough.md) —— 那里面有一个人从"我卡在 sin x − x"到"做出来一款能玩的"，全程的记录，包括中间改错了什么。
+想看一个能跑的例子，直接开 [`examples/extremes/`](examples/extremes) —— 一个测量员在山脊上标极值点的三天小游戏：他手里只有一台能读坡度的仪器，而"坡是平的"并不等于"这里是顶"。跑起来只要一句 `node harness/cli/ga.mjs serve examples/extremes`。
