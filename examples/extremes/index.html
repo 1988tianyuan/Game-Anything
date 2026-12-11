@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>极限勘测 · 坡平的地方不一定是山顶</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23d9a441'/><path d='M3 12L8 5l5 7z' fill='%231d2a24'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<header class="hud">
+  <div class="lv">
+    <span class="lvt" id="lvTitle"></span>
+    <span class="lvs" id="lvSub"></span>
+  </div>
+  <div class="meters">
+    <span class="m">标杆 <b id="postCount">0 / 0</b></span>
+    <span class="m">探针 <b id="probeCount">0</b></span>
+    <span class="m dusk">离日落
+      <span class="bar"><i id="duskFill"></i></span>
+    </span>
+  </div>
+</header>
+
+<div class="dialog" id="dialog">
+  <div class="who" id="dw"></div>
+  <div class="txt" id="dt"></div>
+</div>
+
+<div class="keys">← → 走　空格 读坡　E 插杆／拔杆　回车 交卷</div>
+
+<div id="ghosts"></div>
+
+<div class="ending" id="ending" hidden></div>
+
+<div class="intro" id="intro">
+  <div class="card">
+    <div class="t">极限勘测</div>
+    <p>你被派到一条山脊上，标出它真正的<b>每一个最高点和最低点</b>。</p>
+    <p>借给你的只有一台<b>坡度仪</b>：它告诉你脚下是平的还是斜的。它不会说谎——但它只知道坡。</p>
+    <p>标杆有多，探针有限，天会黑。别把每一根都插出去。</p>
+    <p class="hint">← → 走　空格 读坡　E 插杆　回车 交卷</p>
+    <button id="go">开工</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
