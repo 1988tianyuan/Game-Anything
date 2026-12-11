@@ -49,7 +49,6 @@ const LEVELS = [
 ];
 
 const TOL = 0.07;
-const MARK_COST = 1.6;
 const WALK_SPEED = 0.82;
 const X_MIN = -2, X_MAX = 2;
 const XE = 2.15;
@@ -62,8 +61,8 @@ let W = 0, H = 0, DPR = 1, MX = 0;
 const S = {
   li: 0, px: -1.5, posts: [], dusk: 0, duskTotal: 0,
   t: 0, done: false, played: false,
-  gauge: { shown: 0, pop: 0, live: undefined },
-  stations: [], pops: [], dust: [], poke: [],
+  gauge: { shown: 0, live: undefined },
+  dust: [], poke: [],
   sayObj: null, scriptT: 0,
   clouds: [], birds: [], ridges: [], grass: [], rocks: [],
   yr: { lo: -1, hi: 1 }, sunT: 0, face: 1, walk: 0, moving: false
@@ -122,15 +121,14 @@ function buildLevel(i) {
   S.t = 0;
   S.done = false;
   S.lastGrade = null;
-  S.pops = [];
   S.dust = [];
   S.poke = [];
   S.sayObj = null;
   S.scriptT = 0;
   S.saidNull = false;
+  S.warnedEmpty = false;
   S.script = L.script.map((s, i) => ({ at: 0.7 + i * 4.4, who: s[0], text: s[1] }));
-  S.gauge = { shown: 0, pop: 0, live: undefined };
-  S.stations = [];
+  S.gauge = { shown: 0, live: undefined };
   S.sunT = 0;
   S.moving = false;
   S.walk = 0;
@@ -216,7 +214,6 @@ function hideSay() {
 function updateHud() {
   const L = cur();
   document.getElementById('postCount').textContent = `${S.posts.length} / ${L.posts}`;
-  document.getElementById('markCount').textContent = String(S.stations.length);
   const fill = document.getElementById('duskFill');
   const k = Math.max(0, S.dusk / S.duskTotal);
   fill.style.transform = `scaleX(${k})`;
@@ -230,28 +227,13 @@ addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(e.key)) e.preventDefault();
   if (keys.has(e.key)) return;
   keys.add(e.key);
-  if (e.key === ' ') mark();
+  if (e.key === ' ') togglePost();
   else if (e.key === 'e' || e.key === 'E') togglePost();
   else if (e.key === 'Enter') submit();
   else if (e.key === 'r' || e.key === 'R') { if (S.done) restart(); }
 });
 addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
-
-function mark() {
-  if (S.done || !S.played) return;
-  S.dusk -= MARK_COST;
-  const v = slope(S.px);
-
-  /* 仪表随走随读；空格只是把眼下这一处的读数钉在地上，方便回头对 */
-  const i = S.stations.findIndex(s => Math.abs(s.x - S.px) < 0.06);
-  const st = { x: S.px, v, t: 0 };
-  if (i >= 0) S.stations[i] = st; else S.stations.push(st);
-  S.stations.sort((a, b) => a.x - b.x);
-
-  S.gauge.pop = 1;
-  updateHud();
-}
 
 function togglePost() {
   if (S.done || !S.played) return;
@@ -311,7 +293,14 @@ function whyWrong(p) {
 
 function submit() {
   if (S.done || !S.played) return;
+  /* 一根杆都没有，先问一声：多半是按错了键 */
+  if (!S.posts.length && !S.warnedEmpty) {
+    S.warnedEmpty = true;
+    say('老测量员 秦', '一根杆都还没插。要交卷，再按一次回车。');
+    return;
+  }
   S.done = true;
+  hideSay();
   const g = grade();
   S.lastGrade = g;
   showGhosts(g.pass ? [] : g.missing);
@@ -324,7 +313,7 @@ function submit() {
       <div class="card">
         <h2>天黑了</h2>
         <p class="lede">日出之前量不完，这一段的记录作废。</p>
-        <p class="note">天光是一笔总账：走路在耗，钉记号也在耗。</p>
+        <p class="note">天光是一笔总账：走路就在耗，走得越细越慢，耗得越多。</p>
         <button id="btnAgain">再来一次</button>
       </div>`;
   } else if (g.pass) {
@@ -353,12 +342,12 @@ function submit() {
       }
     }
     for (const m of g.missing) {
-      lis.push(`<li class="bad"><em>x = ${fmtX(m.x)}</em>　这个${m.type === 'max' ? '最高点' : '最低点'}你没找到。（图上虚线圈的位置）</li>`);
+      lis.push(`<li class="bad"><em>x = ${fmtX(m.x)}</em>　这个${m.type === 'max' ? '最高点' : '最低点'}上没有杆。（图上虚线圈的位置）</li>`);
     }
     box.innerHTML = `
       <div class="card">
         <h2>没量对</h2>
-        <p class="lede">交上去的 ${S.posts.length} 根杆，只有一部分站得住。</p>
+        <p class="lede">${S.posts.length === 0 ? '你一根杆都没插就交了卷。走到地方要按 空格 或 E 才算插上。' : `交上去的 ${S.posts.length} 根杆，只有一部分站得住。`}</p>
         <ul>${lis.join('')}</ul>
         <button id="btnAgain">再量一次</button>
       </div>`;
@@ -450,10 +439,8 @@ function update(dt) {
   for (const p of S.poke) p.t += dt;
   S.poke = S.poke.filter(p => p.t < 0.9);
 
-  S.gauge.pop = Math.max(0, S.gauge.pop - dt * 2.2);
 
   /* 仪表随走随读：指针永远指着脚下这一点的坡。尖点读不出就是读不出，不假装是 0 */
-  for (const st of S.stations) st.t += dt;
   const live = slope(S.px);
   S.gauge.live = live;
   if (live === null && !S.saidNull && !S.done) {
@@ -510,7 +497,6 @@ function draw() {
   drawTerrain(k);
   drawRocks(k);
   drawGrass(k);
-  drawStations(k);
   drawPosts(k);
   drawSurveyor(k);
   drawDust();
@@ -693,50 +679,6 @@ function showGhosts(missing) {
   }
 }
 
-function drawStations(k) {
-  if (!S.stations.length) return;
-  const f = cur().f;
-  const fs = Math.max(9, Math.min(11, W * 0.0085));
-
-  for (const st of S.stations) {
-    const X = mapX(st.x), Y = mapY(f(st.x));
-    const here = Math.abs(st.x - S.px) < 0.06;
-    const fresh = Math.min(1, st.t / 0.35);
-
-    /* 钉进地里的标桩：杆 + 桩帽 */
-    const a = here ? 0.95 : 0.55;
-    ctx.strokeStyle = `rgba(217,164,65,${a})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(X, Y + 1);
-    ctx.lineTo(X, Y + 7);
-    ctx.stroke();
-
-    ctx.fillStyle = `rgba(217,164,65,${here ? 0.95 : 0.6})`;
-    ctx.beginPath();
-    ctx.arc(X, Y + 1, fresh < 1 ? 2 + fresh * 1.6 : 3, 0, 6.2832);
-    ctx.fill();
-
-    /* 数值写在地表以下，避开标杆与人物；贴边时往里收，别被裁掉 */
-    const txt = st.v === null ? '读不出' : (st.v >= 0 ? '+' : '') + st.v.toFixed(2);
-    ctx.font = `${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.textAlign = 'center';
-    const tw = ctx.measureText(txt).width + 10;
-    const lx = Math.max(MX + tw / 2, Math.min(W - MX - tw / 2, X));
-    const ly = Y + 18 + (1 - fresh) * 4;
-
-    ctx.fillStyle = `rgba(6,11,14,${here ? 0.85 : 0.62})`;
-    roundRect(lx - tw / 2, ly - 9.5, tw, 13, 3);
-    ctx.fill();
-
-    ctx.fillStyle = st.v === null
-      ? `rgba(232,160,90,${here ? 1 : 0.75})`
-      : `rgba(240,208,150,${here ? 1 : 0.78})`;
-    ctx.fillText(txt, lx, ly + 1);
-  }
-  ctx.textAlign = 'left';
-}
-
 function drawSurveyor(k) {
   const f = cur().f;
   const X = mapX(S.px), Y = mapY(f(S.px));
@@ -787,12 +729,11 @@ function drawGauge(k) {
   const w = 158, h = 78;
   const x = 22, y = H - h - 118;
   const v = S.gauge.live;
-  const atMark = S.stations.some(s => Math.abs(s.x - S.px) < 0.06);
 
   ctx.fillStyle = 'rgba(9,14,18,0.88)';
   roundRect(x, y, w, h, 10);
   ctx.fill();
-  ctx.strokeStyle = atMark ? 'rgba(217,164,65,0.55)' : 'rgba(122,140,158,0.32)';
+  ctx.strokeStyle = 'rgba(122,140,158,0.32)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
 
@@ -802,7 +743,7 @@ function drawGauge(k) {
   ctx.fillText('坡度仪', x + 12, y + 20);
   ctx.font = '10px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(159,176,192,0.5)';
-  ctx.fillText(v === null ? '此处无读数' : (atMark ? '已钉记号' : '随走随读'), x + 56, y + 20);
+  ctx.fillText(v === null ? '此处无读数' : '随走随读', x + 56, y + 20);
 
   const bx = x + 12, by = y + 30, bw = w - 24, bh = 10;
   ctx.fillStyle = 'rgba(8,14,19,0.9)';
