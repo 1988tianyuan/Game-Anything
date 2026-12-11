@@ -62,8 +62,8 @@ let W = 0, H = 0, DPR = 1, MX = 0;
 const S = {
   li: 0, px: -1.5, posts: [], probes: 0, dusk: 0, duskTotal: 0,
   t: 0, done: false, played: false,
-  gauge: { v: undefined, shown: undefined, pop: 0 },
-  pops: [], dust: [], poke: [],
+  gauge: { shown: 0, pop: 0, near: null },
+  stations: [], pops: [], dust: [], poke: [],
   sayObj: null, scriptT: 0,
   clouds: [], birds: [], ridges: [], grass: [], rocks: [],
   yr: { lo: -1, hi: 1 }, sunT: 0, face: 1, walk: 0, moving: false
@@ -130,7 +130,8 @@ function buildLevel(i) {
   S.scriptT = 0;
   S.saidNull = false;
   S.script = L.script.map((s, i) => ({ at: 0.7 + i * 4.4, who: s[0], text: s[1] }));
-  S.gauge = { v: undefined, shown: undefined, pop: 0 };
+  S.gauge = { shown: 0, pop: 0, near: null };
+  S.stations = [];
   S.sunT = 0;
   S.moving = false;
   S.walk = 0;
@@ -244,9 +245,14 @@ function probe() {
   S.probes--;
   S.dusk -= PROBE_COST;
   const v = slope(S.px);
-  S.gauge.v = v;
+
+  /* 读数不跟着人走：它在原地打一根标桩，往后回头还能对 */
+  const i = S.stations.findIndex(s => Math.abs(s.x - S.px) < 0.06);
+  const st = { x: S.px, v, t: 0 };
+  if (i >= 0) S.stations[i] = st; else S.stations.push(st);
+  S.stations.sort((a, b) => a.x - b.x);
+
   S.gauge.pop = 1;
-  S.pops.push({ x: S.px, v, life: 1 });
   updateHud();
   if (v === null && !S.saidNull) {
     S.saidNull = true;
@@ -436,9 +442,6 @@ function update(dt) {
     if (b.scare) { b.sy -= dt * 0.004; }
   }
 
-  for (const p of S.pops) p.life -= dt * 0.8;
-  S.pops = S.pops.filter(p => p.life > 0);
-
   for (const d of S.dust) {
     d.x += d.vx * dt / W * (W / 480);
     d.y += d.vy * dt;
@@ -451,12 +454,20 @@ function update(dt) {
   S.poke = S.poke.filter(p => p.t < 0.9);
 
   S.gauge.pop = Math.max(0, S.gauge.pop - dt * 2.2);
-  const target = S.gauge.v === undefined ? undefined : S.gauge.v;
-  if (target !== undefined) {
-    const want = target === null ? 0 : Math.max(-1.4, Math.min(1.4, target));
-    if (S.gauge.shown === undefined) S.gauge.shown = want;
-    S.gauge.shown += (want - S.gauge.shown) * Math.min(1, dt * 9);
+
+  /* 仪表只认得脚边那根标桩。走开就回空档——气泡随身晃，数不会跟着人走 */
+  let near = null, nd = 1e9;
+  for (const st of S.stations) {
+    st.t += dt;
+    const d = Math.abs(st.x - S.px);
+    if (d < nd) { nd = d; near = st; }
   }
+  S.gauge.near = nd <= 0.085 ? near : null;
+  let want = S.moving ? Math.sin(S.t * 13) * 0.06 : 0;
+  if (S.gauge.near) {
+    want = S.gauge.near.v === null ? 0 : Math.max(-5, Math.min(5, S.gauge.near.v));
+  }
+  S.gauge.shown += (want - S.gauge.shown) * Math.min(1, dt * 9);
 
   if (S.sayObj) {
     S.sayObj.t += dt;
@@ -503,10 +514,10 @@ function draw() {
   drawTerrain(k);
   drawRocks(k);
   drawGrass(k);
+  drawStations(k);
   drawPosts(k);
   drawSurveyor(k);
   drawDust();
-  drawPops();
   drawGauge(k);
   if (S.sunT > 0.9) drawDuskVeil(k);
 }
@@ -686,6 +697,50 @@ function showGhosts(missing) {
   }
 }
 
+function drawStations(k) {
+  if (!S.stations.length) return;
+  const f = cur().f;
+  const fs = Math.max(9, Math.min(11, W * 0.0085));
+
+  for (const st of S.stations) {
+    const X = mapX(st.x), Y = mapY(f(st.x));
+    const here = S.gauge.near === st;
+    const fresh = Math.min(1, st.t / 0.35);
+
+    /* 钉进地里的标桩：杆 + 桩帽 */
+    const a = here ? 0.95 : 0.55;
+    ctx.strokeStyle = `rgba(217,164,65,${a})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(X, Y + 1);
+    ctx.lineTo(X, Y + 7);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(217,164,65,${here ? 0.95 : 0.6})`;
+    ctx.beginPath();
+    ctx.arc(X, Y + 1, fresh < 1 ? 2 + fresh * 1.6 : 3, 0, 6.2832);
+    ctx.fill();
+
+    /* 数值写在地表以下，避开标杆与人物；贴边时往里收，别被裁掉 */
+    const txt = st.v === null ? '读不出' : (st.v >= 0 ? '+' : '') + st.v.toFixed(2);
+    ctx.font = `${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = 'center';
+    const tw = ctx.measureText(txt).width + 10;
+    const lx = Math.max(MX + tw / 2, Math.min(W - MX - tw / 2, X));
+    const ly = Y + 18 + (1 - fresh) * 4;
+
+    ctx.fillStyle = `rgba(6,11,14,${here ? 0.85 : 0.62})`;
+    roundRect(lx - tw / 2, ly - 9.5, tw, 13, 3);
+    ctx.fill();
+
+    ctx.fillStyle = st.v === null
+      ? `rgba(232,160,90,${here ? 1 : 0.75})`
+      : `rgba(240,208,150,${here ? 1 : 0.78})`;
+    ctx.fillText(txt, lx, ly + 1);
+  }
+  ctx.textAlign = 'left';
+}
+
 function drawSurveyor(k) {
   const f = cur().f;
   const X = mapX(S.px), Y = mapY(f(S.px));
@@ -732,41 +787,26 @@ function drawDust() {
   ctx.globalAlpha = 1;
 }
 
-function drawPops() {
-  const f = cur().f;
-  for (const p of S.pops) {
-    const X = mapX(p.x), Y = mapY(f(p.x)) - 42 - (1 - p.life) * 26;
-    const txt = p.v === null ? '读不出' : (p.v >= 0 ? '+' : '') + p.v.toFixed(2);
-    ctx.globalAlpha = Math.min(1, p.life * 1.6);
-    ctx.font = `500 ${Math.max(12, Math.min(15, W * 0.011))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.textAlign = 'center';
-    const w = ctx.measureText(txt).width + 16;
-    ctx.fillStyle = 'rgba(9,15,19,0.95)';
-    roundRect(X - w / 2, Y - 14, w, 23, 6);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(120,140,158,0.45)';
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
-    ctx.fillStyle = p.v === null ? '#e8a05a' : '#f2e8d8';
-    ctx.fillText(txt, X, Y + 3);
-  }
-  ctx.globalAlpha = 1;
-}
-
 function drawGauge(k) {
   const w = 158, h = 78;
   const x = 22, y = H - h - 118;
-  ctx.fillStyle = 'rgba(9,14,18,0.86)';
+  const near = S.gauge.near;
+  const armed = !!near;
+
+  ctx.fillStyle = armed ? 'rgba(9,14,18,0.9)' : 'rgba(9,14,18,0.72)';
   roundRect(x, y, w, h, 10);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(122,140,158,0.38)';
+  ctx.strokeStyle = armed ? 'rgba(217,164,65,0.55)' : 'rgba(122,140,158,0.3)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
 
   ctx.font = '11px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#9fb0c0';
+  ctx.fillStyle = armed ? '#d9b169' : '#8b9caa';
   ctx.fillText('坡度仪', x + 12, y + 20);
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(159,176,192,0.5)';
+  ctx.fillText(armed ? '已架在此处' : '空档', x + 56, y + 20);
 
   const bx = x + 12, by = y + 30, bw = w - 24, bh = 10;
   ctx.fillStyle = 'rgba(8,14,19,0.9)';
@@ -783,29 +823,30 @@ function drawGauge(k) {
   ctx.lineTo(cx, by + bh + 3);
   ctx.stroke();
 
-  const v = S.gauge.v;
-  if (v === undefined) {
+  const s = S.gauge.shown;
+  /* 平方根压缩：陡坡不顶死，缓坡也分得开 */
+  const q = Math.sign(s) * Math.sqrt(Math.min(Math.abs(s), 5) / 5);
+  const bxp = cx + Math.max(-1, Math.min(1, q)) * (bw / 2 - 7);
+  ctx.fillStyle = armed ? '#e8c07a' : 'rgba(160,178,192,0.42)';
+  ctx.beginPath();
+  ctx.arc(bxp, by + bh / 2, armed ? 4.2 : 3.4, 0, 6.2832);
+  ctx.fill();
+
+  if (!armed) {
     ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(159,176,192,0.75)';
-    ctx.fillText('未读', x + 12, y + 64);
-  } else if (v === null) {
+    ctx.fillStyle = 'rgba(159,176,192,0.7)';
+    ctx.fillText('空格 量这一处', x + 12, y + 64);
+  } else if (near.v === null) {
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = '#e8a05a';
     ctx.fillText('读不出', x + 12, y + 64);
-    ctx.fillStyle = 'rgba(232,160,90,0.5)';
-    ctx.beginPath();
-    ctx.arc(cx, by + bh / 2, 4, 0, 6.2832);
-    ctx.fill();
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(232,160,90,0.65)';
+    ctx.fillText('尖的地方没有坡', x + 52, y + 64);
   } else {
-    const s = S.gauge.shown === undefined ? 0 : S.gauge.shown;
-    const bxp = cx + Math.max(-1, Math.min(1, s / 1.4)) * (bw / 2 - 7);
-    ctx.fillStyle = '#e8c07a';
-    ctx.beginPath();
-    ctx.arc(bxp, by + bh / 2, 4.2, 0, 6.2832);
-    ctx.fill();
     ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = '#cfd9e2';
-    ctx.fillText('坡 ' + (v >= 0 ? '+' : '') + v.toFixed(2), x + 12, y + 64);
+    ctx.fillText('坡 ' + (near.v >= 0 ? '+' : '') + near.v.toFixed(2), x + 12, y + 64);
   }
 }
 
